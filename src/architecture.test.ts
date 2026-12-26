@@ -92,6 +92,20 @@ const ALLOWED_EDGES: Record<string, readonly string[]> = {
 
 /** Module đã áp điều 8(b) (SQL đăng ký qua defineSql). Module cũ nằm ở LEGACY cho tới hạn ghi kèm. */
 const STRICT: readonly { module: string; file: string }[] = [
+  // ADR-0291 (migration 0244): phần của module trong «Xoá hẳn» từng loại — tệp MÁY SINH từ scripts/xoa-han/khai.mjs.
+  { module: "billing", file: "modules/billing/xoa-han-loai-repo.ts" },
+  { module: "dang-ky", file: "modules/dang-ky/xoa-han-loai-repo.ts" },
+  { module: "dispatch", file: "modules/dispatch/xoa-han-loai-repo.ts" },
+  { module: "locations", file: "modules/locations/xoa-han-loai-repo.ts" },
+  { module: "parties", file: "modules/parties/xoa-han-loai-repo.ts" },
+  { module: "pricing", file: "modules/pricing/xoa-han-loai-repo.ts" },
+  { module: "staff", file: "modules/staff/xoa-han-loai-repo.ts" },
+  { module: "auth", file: "modules/auth/xoa-han-loai-repo.ts" },
+  { module: "feedback", file: "modules/feedback/xoa-han-loai-repo.ts" },
+  { module: "thongbao", file: "modules/thongbao/xoa-han-loai-repo.ts" },
+  { module: "tro-ly", file: "modules/tro-ly/xoa-han-loai-repo.ts" },
+  { module: "van-chuyen", file: "modules/van-chuyen/xoa-han-loai-repo.ts" },
+  { module: "ve-dien-tu", file: "modules/ve-dien-tu/xoa-han-loai-repo.ts" },
   { module: "auth", file: "modules/auth/repository.ts" },
   { module: "auth", file: "modules/auth/mfa-repo.ts" }, // ADR-0074 (migration 0101): SQL yếu tố hai lớp, mã dự phòng, máy tin — nghiêm từ ngày đầu (defineSql + EXPLAIN)
   { module: "auth", file: "modules/auth/email-dang-nhap-repo.ts" }, // ADR-0259 (migration 0229): SQL mã email đăng nhập tự thêm ở trang «Tôi» — nghiêm từ ngày đầu (siết, không nới)
@@ -252,6 +266,10 @@ const NUA_NGHIEM: readonly { module: string; file: string }[] = [
   { module: "catalog", file: "modules/catalog/nhom-repo.ts" },
   // ADR-0152 Đ1, Đ6 (f): SQL của ba bảng đặc điểm dịch vụ (`ctl_attribute*`, migration 0128) chỉ ở tệp này — bài (f) `src/dac-diem-chi-mot-tep.test.ts` canh phần còn lại.
   { module: "catalog", file: "modules/catalog/dac-diem-repo.ts" },
+  // ADR-0291 (migration 0244): phần của module trong «Xoá hẳn» từng loại — tệp MÁY SINH từ scripts/xoa-han/khai.mjs.
+  { module: "catalog", file: "modules/catalog/xoa-han-loai-repo.ts" },
+  { module: "orders", file: "modules/orders/xoa-han-loai-repo.ts" },
+  { module: "audit", file: "modules/audit/xoa-han-repo.ts" }, // ADR-0291: vé xoá, sổ xoá, hàng chờ gỡ tệp
 ];
 
 /**
@@ -277,6 +295,10 @@ const BANG_KY_THUAT_XOA_DUOC: readonly string[] = ["dk_email_code", "dk_upload_a
  * chặn xoá mà chỉ vé xoá mở được (trừ bảng vốn không có trigger chặn xoá — có tên).
  */
 const laXoaHanDon = (key: string, sql: string, ghi: ReadonlySet<string>): boolean => {
+  // ADR-0291: `xoa_han_loai_<loại>__<bảng>` — cùng khuôn, vé riêng theo loại, tên bảng và tên loại phải khớp câu.
+  const l = /^[a-z-]+\.xoa_han_loai_([a-z_]+?)__(\w+)$/.exec(key);
+  if (l) return ghi.has(l[2]!) && ghi.size === 1 && (sql.includes(`(SELECT code FROM v_aud_purge_ticket WHERE kind = '${l[1]}')`) || (l[1] === "ho_so" && sql.endsWith("staff_id IN (SELECT a.staff_id FROM v_stf_purge_account a)"))) && !sql.includes("?");
+  if (key === "audit.xoa_han_loai_ve_rut") return ghi.size === 1 && ghi.has("aud_purge_ticket") && !sql.includes("?");
   const m = /^[a-z-]+\.xoa_han_(\w+)$/.exec(key);
   return m !== null && (ghi.has(m[1]!) || key === "orders.xoa_han_ve_rut") && ghi.size === 1 && sql.includes("(SELECT order_id FROM v_ord_purge_ticket)") && !sql.includes("?");
 };
@@ -308,7 +330,7 @@ const DOC_AUDIT_LOG_WONGUARD = {
 // ctl_/catalog: ADR-0058 điều 1 (nhóm dịch vụ; bảng cũ catalog_* giữ tên) — NỚI hàng rào đã duyệt (Điều 9.4), chủ duyệt ADR-0058 ngày 2026-09-30 (lượt 1a).
 // ky_/ky-so (ADR-0080 D1, sổ đại lý đợt 1): khoá tháng. NỚI hàng rào đã duyệt (Điều 9.4) — chủ duyệt C12 2026-10-01, xem docs/superpowers/specs/2026-10-01-de-xuat-adr-so-tien-luot-2/de-xuat-luat.md.
 // VIEW_PREFIX thêm `ctl` (view công bố v_ctl_service_group của catalog) và `ky` (v_ky_closed_period của ky-so) — cùng khoản nới đã duyệt.
-const TABLE_PREFIX: Record<string, string> = { ctl_: "catalog", prc_: "pricing", pty_: "parties", loc_: "locations", stf_: "staff", fbk_: "feedback", dsp_: "dispatch", bil_: "billing", mnt_: "maintenance", aut_: "auth", ntf_: "thongbao", vc_: "van-chuyen", ord_: "orders", tl_: "tro-ly", gd_: "giao-dien", lg_: "lan-gui", ky_: "ky-so", vdt_: "ve-dien-tu", dk_: "dang-ky", abg_: "anh-ban-giao" };
+const TABLE_PREFIX: Record<string, string> = { ctl_: "catalog", prc_: "pricing", pty_: "parties", loc_: "locations", stf_: "staff", fbk_: "feedback", dsp_: "dispatch", bil_: "billing", mnt_: "maintenance", aut_: "auth", ntf_: "thongbao", vc_: "van-chuyen", ord_: "orders", tl_: "tro-ly", gd_: "giao-dien", lg_: "lan-gui", ky_: "ky-so", vdt_: "ve-dien-tu", dk_: "dang-ky", abg_: "anh-ban-giao", aud_: "audit" };
 const VIEW_PREFIX: Record<string, string> = { prc: "pricing", pty: "parties", loc: "locations", stf: "staff", ord: "orders", dsp: "dispatch", bil: "billing", aud: "audit", vc: "van-chuyen", ctl: "catalog", ky: "ky-so", dk: "dang-ky" }; // dk: ADR-0264 Đ2 — view công bố đầu tiên của dang-ky (v_dk_registration_trash), cùng tiền tố bảng dk_
 
 // ---------------------------------------------------------------------------------------------------------------------
@@ -1097,7 +1119,10 @@ test("R-N1-9 ngoại lệ «Xoá hẳn» đơn (ADR-0288): mỗi câu THẬT là
   for (const s of STRICT) await import(pathToFileURL(join(SRC, s.file)).href);
   const cau = registeredSql().filter((e) => /^xoa_han_/.test(e.name) && isHardDelete(e.sql));
   assert.ok(cau.length >= 40, `chống bài rỗng: ${cau.length} câu`);
-  const KHONG_TRIGGER = ["dsp_assignment", "ord_xac_nhan_phi_gac", "ord_purge_ticket"]; // vốn không chặn xoá; vé xoá có trigger riêng (chỉ rút khi đã xong)
+  const KHONG_TRIGGER = ["dsp_assignment", "ord_xac_nhan_phi_gac", "ord_purge_ticket", "aud_purge_ticket",
+    // ADR-0291: bảng đăng nhập và kỹ thuật của tài khoản vốn không chặn xoá
+    "stf_thanh_duoi", "stf_permission_adjustment", "aut_passkey", "aut_mfa_recovery_code", "aut_mfa_factor", "aut_mfa_email_code", "aut_login_email_code", "aut_pin_reset_code", "aut_trusted_device",
+    "aut_session", "ntf_read_mark", "ntf_push_sub", "fbk_team_member", "fbk_ticket_read", "pty_contact_point", "pty_party_role", "pty_party_relationship"]; // vốn không chặn xoá; vé xoá có trigger riêng (chỉ rút khi đã xong)
   const trig = db.prepare("SELECT tbl_name, sql FROM sqlite_master WHERE type = 'trigger'").all() as { tbl_name: string; sql: string }[];
   for (const e of cau) {
     assert.ok(violations(e, { exceptions: false }).some((v) => v.startsWith("xoá cứng bảng")) || dict.tables.find((t) => touched(e.sql).writes.has(t.name))?.legacy, `${e.module}.${e.name}: không còn xoá cứng`);
@@ -1105,7 +1130,7 @@ test("R-N1-9 ngoại lệ «Xoá hẳn» đơn (ADR-0288): mỗi câu THẬT là
     const chan = trig.filter((t) => t.tbl_name === bang && /BEFORE\s+DELETE/i.test(t.sql));
     if (KHONG_TRIGGER.includes(bang!)) continue;
     assert.ok(chan.length > 0, `${bang}: không có trigger chặn xoá`);
-    for (const t of chan) assert.match(t.sql, /v_ord_purge_(ticket|leg)/, `${bang}: trigger chặn xoá không nhường cho vé xoá`);
+    for (const t of chan) if (!t.sql.includes("'goc: ")) assert.match(t.sql, e.name.startsWith("xoa_han_loai_") ? /v_aud_purge_ticket|v_stf_purge_account/ : /v_ord_purge_(ticket|leg)/, `${bang}: trigger chặn xoá không nhường cho vé xoá`);
   }
   assert.ok(violations({ module: "billing", name: "xoa_han_bil_posting", sql: "DELETE FROM bil_posting WHERE order_id = ?1" }).some((v) => /xoá cứng/.test(v)), "thiếu vé trong câu ⇒ vẫn bị bắt");
   assert.ok(violations({ module: "billing", name: "xoa_han_bil_posting", sql: "DELETE FROM bil_debt_line WHERE order_id IN (SELECT order_id FROM v_ord_purge_ticket)" }).some((v) => /xoá cứng/.test(v)), "tên một bảng, xoá bảng khác ⇒ vẫn bị bắt");
@@ -1225,6 +1250,7 @@ const VIEW_CHO_TRIGGER_VC = [
   "v_ord_leg_key", "v_ord_order_flag", "v_ord_passenger_key", "v_ord_passenger_row", "v_pty_carrier_driver", "v_pty_carrier", "v_pty_owner_company",
   "v_ky_closed_period",
   "v_ord_purge_leg", // ADR-0288 (nới theo quyết định chủ duyệt 2026-12-26): trigger chặn xoá / chặn sửa của suất, bản chốt, điểm dừng, sự kiện chỉ nhường khi chặng thuộc đơn có vé xoá
+  "v_aud_purge_ticket", // ADR-0291: mọi trigger chặn xoá / chặn sửa của xe, giấy tờ xe, chuyến và dòng con chỉ nhường khi bản ghi có vé «Xoá hẳn»
   "v_stf_toan_quyen", // ADR-0184 (nới Điều 9.4, chủ dự án duyệt 2026-11-08): trigger dòng cho phép chạy thiếu giấy tờ xét Toàn quyền thật của người ghi
 ] as const;
 /** Tên bảng / view (khác `vc_*` và khác tám view đã liệt kê ở VIEW_CHO_TRIGGER_VC) xuất hiện trong thân một trigger — câu báo trong dấu nháy đơn bỏ qua. */

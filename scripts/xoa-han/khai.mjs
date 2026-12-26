@@ -21,10 +21,17 @@ const boTroMuc = (dk) => ["pricing", "prc_commission_rule", "replaces_id", `repl
 const phi = (khoa) => `rule_id IN (SELECT id FROM prc_transfer_fee_rule WHERE valid_to_date IS NULL) AND key_code = '${khoa}' AND value {x}`;
 const XOA_SO = (cot) => `CASE WHEN ${cot} IS NULL THEN NULL ELSE 'XOA' || upper(replace(id, '-', '')) END`;
 
+/** Tài khoản của người bị xoá hẳn: đếm theo hồ sơ; xoá qua view `v_stf_purge_account` (tài khoản của hồ sơ đang có vé) để module không cần cạnh tới audit. */
+const CUA_NGUOI = "staff_id IN (SELECT a.id FROM v_stf_staff_label a WHERE a.party_id {x})";
+const TK = (mod, bang) => [mod, bang, CUA_NGUOI, { xoaDk: "staff_id IN (SELECT a.staff_id FROM v_stf_purge_account a)" }];
+
 export const KHAI = {
   dich_vu: {
     module: "catalog", goc: "catalog_item", khoa: "code", dau: "ctl_service_trash", cotDau: "catalog_code",
     rong: "name = '', unit = '', price_adult = 0, price_child = NULL, price_senior = NULL, price_infant = NULL, note_child = NULL, note_senior = NULL, note_infant = NULL, sheet_row = NULL, first_seen_at = ?1, updated_at = ?1",
+    // Dòng ghi đè «ngừng bán» ở lại với giá ghi đè bỏ rỗng: lớp chặn bán thứ hai sau dấu «đã xoá» (bất biến R-CTL-XOA-1).
+    rongKem: [["catalog_override", "code", "hidden = 1, prices_json = NULL, base_json = NULL"]],
+    giu: { "catalog_override.code": "ghi rỗng cùng dòng gốc, giữ cờ ngừng bán" },
     rieng: [
       ["billing", "bil_service_credit_rule", "target_kind = 'SERVICE' AND target_code {x}"],
       ["orders", "ord_checkin_service_rule", "target_kind = 'SERVICE' AND target_code {x}"],
@@ -42,7 +49,6 @@ export const KHAI = {
       ["catalog", "ctl_service_ticket_source", "code {x}"],
       ["catalog", "ctl_service_detail", "code {x}", { tep: ["ANH_DICH_VU", "image_key"] }],
       ["catalog", "ctl_service_support_phone", "code {x}"],
-      ["catalog", "catalog_override", "code {x}"],
     ],
     boTro: [boTroMuc("catalog_code {x}")],
     chan: [
@@ -121,7 +127,7 @@ export const KHAI = {
   },
   loai_doi_tac: {
     module: "parties", goc: "pty_role_type", khoa: "code", dau: "pty_role_type_trash", cotDau: "role_type_code",
-    rong: `name = '—', sort_order = 0, active = 0, role_group = 'OTHER', is_partner_label = 0, note = NULL, ${DAU_VET}`,
+    rong: `name = '—', sort_order = 0, active = 0, note = NULL, ${DAU_VET}`,
     rieng: [
       ...MUC_THEO("target_role_code {x}"),
       ["pricing", "prc_role_tier", "role_type_code {x}"],
@@ -141,13 +147,21 @@ export const KHAI = {
   },
   ho_so: {
     module: "parties", goc: "pty_party", khoa: "id", dau: "pty_party_trash", cotDau: "party_id",
-    rong: `display_name = '—', active = 0, merged_into_id = NULL, merged_at = NULL, ${DAU_VET}`,
+    rong: `display_name = CASE party_kind WHEN 'PERSON' THEN 'Người dùng đã xoá' ELSE '—' END, active = 0, merged_into_id = NULL, merged_at = NULL, ${DAU_VET}`,
     // Hai bảng một–một với hồ sơ: ghi rỗng, không xoá (giấy tờ đã xoá hẳn trước đó còn trỏ tới chúng; bất biến R-N1-2 đòi có dòng).
     rongKem: [
-      ["pty_person", "party_id", "family_name = NULL, middle_name = NULL, given_name = '—', gender = NULL, birth_date = NULL"],
+      ["pty_person", "party_id", "family_name = NULL, middle_name = NULL, given_name = 'Người dùng đã xoá', gender = NULL, birth_date = NULL"],
       ["pty_organization", "party_id", "legal_name = NULL, tax_code = NULL, address = NULL, invoice_email = NULL"],
     ],
+    // Tài khoản của người đó (đã ngưng, đã ở «Dữ liệu đã xoá»): ghi rỗng cùng lô, giữ mã để nhật ký còn chỗ trỏ; không mở lại được.
+    rongNgoai: [["staff", "staff", "party_id", "purged_at = ?1, phone = 'xoa-han-' || id, pin_hash = '', active = 0, last_login_at = NULL, mfa_grace_until = NULL, mfa_enroll_until = NULL, login_email = NULL"]],
     rieng: [
+      TK("auth", "aut_passkey"), TK("auth", "aut_mfa_recovery_code"), TK("auth", "aut_mfa_factor"), TK("auth", "aut_mfa_email_code"), TK("auth", "aut_login_email_code"), TK("auth", "aut_pin_reset_code"),
+      TK("auth", "aut_trusted_device"), TK("auth", "aut_session"),
+      TK("thongbao", "ntf_ack"), TK("thongbao", "ntf_read_mark"), TK("thongbao", "ntf_push_sub"),
+      TK("tro-ly", "tl_luot_hoi"), TK("tro-ly", "tl_hoi_dap"),
+      TK("feedback", "fbk_team_member"), TK("feedback", "fbk_ticket_read"),
+      TK("staff", "stf_thanh_duoi"), TK("staff", "stf_permission_adjustment"), TK("staff", "stf_permission"),
       ["billing", "bil_credit_reminder", "party_id {x}"],
       ["billing", "bil_credit_guard", "party_id {x}"],
       ["billing", "bil_credit_limit", "party_id {x}"],
@@ -175,8 +189,18 @@ export const KHAI = {
       ["parties", "pty_contact_point", "party_id {x}"],
     ],
     boTro: [boTroMuc("target_party_id {x}")],
+    // ĐÓNG tới khi chủ duyệt câu chữ Hiến chương 4.5, 5.5 (docs/superpowers/specs/2026-12-26-de-xuat-sua-luat-xoa-han-nguoi.md): hằng số XOA_HAN_NGUOI_CO_TAI_KHOAN ở src/shared/xoa-han-loai.ts.
+    chanDong: [["staff", "staff", "tai_khoan", "party_id {x}"]],
     chan: [
-      ["staff", "staff", "tai_khoan", "party_id {x}"],
+      // Bốn giới hạn của Hiến chương 4.5 mới (a), (b); «chính mình» xét ở route vì cần biết người bấm.
+      ["staff", "staff", "tai_khoan_chua_ngung", "party_id {x} AND (active = 1 OR id NOT IN (SELECT t.staff_id FROM v_stf_staff_trash t))"],
+      ["staff", "staff", "tai_khoan_goc", "party_id {x} AND id IN (SELECT g.staff_id FROM v_stf_tai_khoan_goc g)"],
+      ["staff", "staff", "toan_quyen_cuoi", "party_id {x} AND NOT EXISTS (SELECT 1 FROM stf_permission p JOIN staff k ON k.id = p.staff_id WHERE p.permission_type_code = 'SUPER_ADMIN' AND p.valid_to_at IS NULL AND k.active = 1 AND k.id <> staff.id)"],
+      ["auth", "aut_session", "phien_mo", `ended_at IS NULL AND ${CUA_NGUOI}`],
+      ["parties", "pty_party_role", "cong_ty_chu", "role_type_code = 'OWNER_COMPANY' AND party_id {x}"],
+      ["orders", "orders", "don", `purged_at IS NULL AND ${CUA_NGUOI}`],
+      ["orders", "ord_member_submit", "don", CUA_NGUOI.replace("staff_id IN", "member_staff_id IN")],
+      ["dang-ky", "dk_registration", "phieu_dang_ky", `purged_at IS NULL AND ${CUA_NGUOI}`],
       ["parties", "pty_party", "ho_so_gop", "merged_into_id {x}"],
       ["parties", "pty_party_relationship", "quan_he_mo", "valid_to_date IS NULL AND (from_party_id {x} OR to_party_id {x})"],
       ["parties", "pty_erasure_request", "phieu_xoa_du_lieu", "status = 'CHO_XU_LY' AND party_id {x}"],
@@ -208,6 +232,10 @@ export const KHAI = {
       "audit_log.acting_party_id": "nhật ký không bao giờ sửa",
       "pty_party.party_kind": "loại hồ sơ, không phải con trỏ",
       "pty_erasure_request.party_id": "phiếu yêu cầu xoá đã quyết là bằng chứng tuân thủ (Hiến chương 5.24); phiếu đang chờ thì chặn",
+      "staff.party_id": "tài khoản ghi rỗng cùng lô, giữ con trỏ tới dòng rỗng để nhật ký hiện nhãn chung",
+      "audit_log.staff_id": "nhật ký không bao giờ sửa", "lg_lan_gui.staff_id": "vé chống gửi trùng của máy, tự hết hạn", "stf_staff_trash.staff_id": "dấu «đã xoá» vẫn mở",
+      "vc_transfer_request.proposed_by_staff_id": "cùng người với proposed_by_party_id (bắt buộc), cột đó đã chặn",
+      "stf_tai_khoan_goc.staff_id": "vết các lần chuyển tài khoản gốc", "pty_org_transfer_request.requested_by_staff_id": "vết ai bấm", "pty_org_invite.used_by_staff_id": "vết ai dùng lời mời",
       "pty_person.party_id": "ghi rỗng cùng dòng gốc", "pty_organization.party_id": "ghi rỗng cùng dòng gốc",
     },
   },
@@ -342,3 +370,5 @@ export const KHAI = {
 };
 /** Thứ tự module trong một lô: bên trỏ tới trước, bên được trỏ sau; module chủ của loại luôn cuối cùng (sinh.mjs xếp). */
 export const THU_TU_MODULE = ["billing", "orders", "dispatch", "van-chuyen", "ve-dien-tu", "dang-ky", "pricing", "catalog", "parties", "locations", "staff"];
+/** Module chỉ có dữ liệu của tài khoản (loại `ho_so`). */
+THU_TU_MODULE.splice(THU_TU_MODULE.indexOf("staff"), 0, "auth", "thongbao", "tro-ly", "feedback");

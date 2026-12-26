@@ -37,7 +37,11 @@ import { xoaHanLoaiVanChuyen } from "./modules/van-chuyen";
 import { xoaHanLoaiVeDienTu } from "./modules/ve-dien-tu";
 import { goTepXoaHanLoai } from "./modules/audit";
 import type { PhanMotLoai, PhanLoaiXoaHan } from "./shared/xoa-han-loai-sql";
-import { CAU_XOA_HAN_LOAI, type LoaiXoaHan } from "./shared/xoa-han-loai";
+import { xoaHanLoaiAuth } from "./modules/auth";
+import { xoaHanLoaiFeedback } from "./modules/feedback";
+import { xoaHanLoaiThongBao } from "./modules/thongbao";
+import { xoaHanLoaiTroLy } from "./modules/tro-ly";
+import { CAU_XOA_HAN_LOAI, XOA_HAN_NGUOI_CO_TAI_KHOAN, type LoaiXoaHan } from "./shared/xoa-han-loai";
 import type { XoaHanCtx, XoaHanLoaiCtx } from "./shared/router";
 import { CAU_XOA_HAN } from "./shared/xoa-han";
 import type { PhanXoaHan } from "./shared/xoa-han-sql";
@@ -141,14 +145,16 @@ const lapRapXoaHan = (env: Env, request: Request, soDienThoai: string): XoaHanCt
  */
 const PHAN_XOA_HAN_LOAI: readonly PhanLoaiXoaHan[] = [
   xoaHanLoaiBilling, xoaHanLoaiOrders, xoaHanLoaiDispatch, xoaHanLoaiVanChuyen, xoaHanLoaiVeDienTu, xoaHanLoaiDangKy, xoaHanLoaiPricing, xoaHanLoaiCatalog, xoaHanLoaiParties,
-  xoaHanLoaiLocations, xoaHanLoaiStaff,
+  xoaHanLoaiLocations, xoaHanLoaiAuth, xoaHanLoaiThongBao, xoaHanLoaiTroLy, xoaHanLoaiFeedback, xoaHanLoaiStaff,
 ];
 export const phanCuaLoai = (loai: LoaiXoaHan): PhanMotLoai[] => {
   const ds = PHAN_XOA_HAN_LOAI.flatMap((p) => { const x = p[loai]; return x ? [x] : []; });
   return [...ds.filter((p) => !p.doc), ...ds.filter((p) => p.doc)];
 };
-const lapRapXoaHanLoai = (env: Env, request: Request, soDienThoai: string): XoaHanLoaiCtx => ({
+/** `moNguoi` chỉ khung thử truyền (thử trạng thái mở); mã chạy thật luôn theo hằng số. */
+export const lapRapXoaHanLoai = (env: Env, request: Request, soDienThoai: string, moNguoi: boolean = XOA_HAN_NGUOI_CO_TAI_KHOAN): XoaHanLoaiCtx => ({
   phan: phanCuaLoai,
+  moNguoi,
   kiemPin: async (pin) => {
     const kq = await verifyPinThrottled(request, env, soDienThoai, pin);
     return kq.ok ? null : kq.response.status === 401 ? error(401, "invalid_pin", CAU_XOA_HAN_LOAI.pin_sai) : kq.response;
@@ -947,7 +953,7 @@ const APP_OPTIONS: AppOptions = {
     // THÙNG RÁC (ADR-0238 Đ3, Đ4; ADR-0164 Đ2): lệnh Xoá đơn của orders hỏi ba điều của module khác — orders không import billing / van-chuyen / ve-dien-tu (khuôn isAssigned).
     donDaCoTien: (env, id) => donDaCoDongTien(env.DB, id),
     xoaHan: lapRapXoaHan, // ADR-0288
-    xoaHanLoai: lapRapXoaHanLoai, // ADR-0291
+    xoaHanLoai: (e, r, sdt) => lapRapXoaHanLoai(e, r, sdt), // ADR-0291
     donConKhachTrenChuyenMo: (env, id) => soKhachTrenChuyenChuaXong(env.DB, id),
     donConVeMo: (env, id) => veDaCapChuaDongCuaDon(env.DB, id),
     donTrongThungRac: (env, id) => donTrongThungRac(env.DB, id), // cổng ghi đơn đã xoá (`chanGhiDonDaXoa` — ADR-0238 Đ1, ADR-0164 Đ4)

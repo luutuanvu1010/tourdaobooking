@@ -5,7 +5,7 @@
 --     Bảng đặt ở module nhật ký (audit) vì mọi module đều đã được phép đọc view của nó; điều kiện «đang ở dữ liệu đã xoá» vì vậy nằm ở trigger của từng bảng gốc (`*_xoa_han_can_ve`).
 -- (2) SỔ XOÁ `aud_purge_log`: chỉ thêm; loại, mã, ai, lúc nào, lý do, số dòng theo bảng. Không tên, không số tiền.
 -- (3) `purged_at` ở 16 bảng gốc: dòng ở lại chỉ còn mã và giá trị giữ chỗ; dấu «đã xoá» vẫn mở nên mọi đường đọc tiếp tục lọc. `aud_purge_file`: hàng chờ gỡ tệp khỏi kho.
--- (4) 161 trigger dựng lại NGUYÊN VĂN, chỉ thêm vế «trừ khi có vé» (bài src/migrations-xoa-han-moi-loai.test.ts). `audit_log` KHÔNG nhường.
+-- (4) 167 trigger dựng lại NGUYÊN VĂN, chỉ thêm vế «trừ khi có vé» (bài src/migrations-xoa-han-moi-loai.test.ts). `audit_log` KHÔNG nhường.
 
 CREATE TABLE aud_purge_ticket (
   kind TEXT NOT NULL,
@@ -45,6 +45,8 @@ CREATE TABLE aud_purge_file (
   UNIQUE (bucket, storage_key)
 );
 CREATE VIEW v_aud_purge_ticket AS SELECT kind, code FROM aud_purge_ticket;
+-- Tài khoản của người đang có vé «Xoá hẳn» hồ sơ: câu xoá của các module giữ dữ liệu theo tài khoản đọc view này.
+CREATE VIEW v_stf_purge_account AS SELECT s.id AS staff_id FROM staff s JOIN v_aud_purge_ticket ve ON ve.kind = 'ho_so' AND ve.code = s.party_id;
 
 CREATE TRIGGER aud_purge_ticket_once BEFORE INSERT ON aud_purge_ticket WHEN EXISTS (SELECT 1 FROM aud_purge_log l WHERE l.kind = NEW.kind AND l.code = NEW.code)
 BEGIN SELECT RAISE(ABORT, 'xoa_han_khong_o_da_xoa: bản ghi đã xoá hẳn'); END;
@@ -76,7 +78,12 @@ ALTER TABLE loc_location ADD COLUMN purged_at TEXT;
 ALTER TABLE loc_zone ADD COLUMN purged_at TEXT;
 ALTER TABLE loc_destination ADD COLUMN purged_at TEXT;
 ALTER TABLE vc_trip ADD COLUMN purged_at TEXT;
+ALTER TABLE staff ADD COLUMN purged_at TEXT;
 
+DROP TRIGGER ntf_ack_frozen_delete;
+CREATE TRIGGER ntf_ack_frozen_delete BEFORE DELETE ON ntf_ack
+WHEN NOT EXISTS (SELECT 1 FROM ntf_ack WHERE rowid = OLD.rowid AND ((staff_id IN (SELECT a.staff_id FROM v_stf_purge_account a))))
+BEGIN SELECT RAISE(ABORT, 'append_only: xác nhận đã hiểu không xoá được'); END;
 DROP TRIGGER pty_person_document_no_delete;
 CREATE TRIGGER pty_person_document_no_delete BEFORE DELETE ON pty_person_document
 WHEN NOT EXISTS (SELECT 1 FROM pty_person_document WHERE rowid = OLD.rowid AND ((purged_at IS NULL AND party_id IN (SELECT code FROM v_aud_purge_ticket WHERE kind = 'ho_so'))))
@@ -220,6 +227,14 @@ WHEN NOT EXISTS (SELECT 1 FROM v_aud_purge_ticket ve WHERE ve.kind = 'chuyen_xe'
   EXISTS (SELECT 1 FROM vc_trip_allocation a WHERE a.trip_id = NEW.id AND a.valid_to_at IS NULL AND a.status IN ('WAITING', 'BOARDED'))
   OR EXISTS (SELECT 1 FROM vc_trip_stop s WHERE s.trip_id = NEW.id AND s.status IN ('PENDING', 'ARRIVED'))))
 BEGIN SELECT RAISE(ABORT, 'lc16_unsettled: còn khách hoặc điểm chưa xong'); END;
+DROP TRIGGER tl_luot_hoi_no_delete;
+CREATE TRIGGER tl_luot_hoi_no_delete BEFORE DELETE ON tl_luot_hoi
+WHEN NOT EXISTS (SELECT 1 FROM tl_luot_hoi WHERE rowid = OLD.rowid AND ((staff_id IN (SELECT a.staff_id FROM v_stf_purge_account a))))
+BEGIN SELECT RAISE(ABORT, 'tl_append_only: lượt hỏi trợ lý không xoá'); END;
+DROP TRIGGER tl_hoi_dap_no_delete;
+CREATE TRIGGER tl_hoi_dap_no_delete BEFORE DELETE ON tl_hoi_dap
+WHEN NOT EXISTS (SELECT 1 FROM tl_hoi_dap WHERE rowid = OLD.rowid AND ((staff_id IN (SELECT a.staff_id FROM v_stf_purge_account a))))
+BEGIN SELECT RAISE(ABORT, 'tl_append_only: lịch sử hỏi đáp không xoá'); END;
 DROP TRIGGER ctl_service_group_no_delete;
 CREATE TRIGGER ctl_service_group_no_delete BEFORE DELETE ON ctl_service_group
 WHEN NOT EXISTS (SELECT 1 FROM ctl_service_group WHERE rowid = OLD.rowid AND ((service_code IN (SELECT code FROM v_aud_purge_ticket WHERE kind = 'dich_vu'))))
@@ -790,14 +805,29 @@ WHEN NOT EXISTS (SELECT 1 FROM v_aud_purge_ticket ve WHERE ve.kind = 'phieu_dang
   OR (NEW.org_match_party_id IS NOT OLD.org_match_party_id AND EXISTS (SELECT 1 FROM v_pty_party_trash t WHERE t.party_id = NEW.org_match_party_id))
   OR (NEW.party_id IS NOT OLD.party_id AND EXISTS (SELECT 1 FROM v_pty_party_trash t WHERE t.party_id = NEW.party_id)))
 BEGIN SELECT RAISE(ABORT, 'da_xoa: Dữ liệu này đã bị xoá'); END;
+DROP TRIGGER xoa_hs_sua_staff;
+CREATE TRIGGER xoa_hs_sua_staff BEFORE UPDATE OF party_id ON staff
+WHEN NOT EXISTS (SELECT 1 FROM staff WHERE rowid = OLD.rowid AND ((party_id IN (SELECT code FROM v_aud_purge_ticket WHERE kind = 'ho_so'))))
+  AND (NEW.party_id IS NOT OLD.party_id AND EXISTS (SELECT 1 FROM v_pty_party_trash t WHERE t.party_id = NEW.party_id))
+BEGIN SELECT RAISE(ABORT, 'da_xoa: Dữ liệu này đã bị xoá'); END;
+DROP TRIGGER xoa_tk_khong_mo_lai;
+CREATE TRIGGER xoa_tk_khong_mo_lai BEFORE UPDATE OF active ON staff
+WHEN NOT EXISTS (SELECT 1 FROM staff WHERE rowid = OLD.rowid AND ((party_id IN (SELECT code FROM v_aud_purge_ticket WHERE kind = 'ho_so'))))
+  AND (NEW.active = 1 AND EXISTS (SELECT 1 FROM v_stf_staff_trash t WHERE t.staff_id = OLD.id))
+BEGIN SELECT RAISE(ABORT, 'da_xoa: Dữ liệu này đã bị xoá'); END;
+DROP TRIGGER xoa_tk_sua;
+CREATE TRIGGER xoa_tk_sua BEFORE UPDATE ON staff
+WHEN NOT EXISTS (SELECT 1 FROM staff WHERE rowid = OLD.rowid AND ((party_id IN (SELECT code FROM v_aud_purge_ticket WHERE kind = 'ho_so'))))
+  AND ((NEW.phone IS NOT OLD.phone OR NEW.party_id IS NOT OLD.party_id) AND EXISTS (SELECT 1 FROM v_stf_staff_trash t WHERE t.staff_id = OLD.id))
+BEGIN SELECT RAISE(ABORT, 'da_xoa: Dữ liệu này đã bị xoá'); END;
 DROP TRIGGER xoa_muc_trash_no_delete;
 CREATE TRIGGER xoa_muc_trash_no_delete BEFORE DELETE ON prc_commission_rule_trash
 WHEN NOT EXISTS (SELECT 1 FROM prc_commission_rule_trash WHERE rowid = OLD.rowid AND ((rule_id IN (SELECT id FROM prc_commission_rule WHERE purged_at IS NULL AND catalog_code IN (SELECT code FROM v_aud_purge_ticket WHERE kind = 'dich_vu'))) OR (rule_id IN (SELECT id FROM prc_commission_rule WHERE purged_at IS NULL AND group_code IN (SELECT code FROM v_aud_purge_ticket WHERE kind = 'nhom_dich_vu'))) OR (rule_id IN (SELECT id FROM prc_commission_rule WHERE purged_at IS NULL AND target_tier_code IN (SELECT code FROM v_aud_purge_ticket WHERE kind = 'cap'))) OR (rule_id IN (SELECT id FROM prc_commission_rule WHERE purged_at IS NULL AND target_role_code IN (SELECT code FROM v_aud_purge_ticket WHERE kind = 'loai_doi_tac'))) OR (rule_id IN (SELECT id FROM prc_commission_rule WHERE purged_at IS NULL AND target_party_id IN (SELECT code FROM v_aud_purge_ticket WHERE kind = 'ho_so')))))
 BEGIN SELECT RAISE(ABORT, 'thung_rac: không xoá được dòng Thùng rác, lịch sử xoá và khôi phục được giữ mãi'); END;
-DROP TRIGGER xoa_dv_bo_catalog_override;
-CREATE TRIGGER xoa_dv_bo_catalog_override BEFORE DELETE ON catalog_override
+DROP TRIGGER xoa_dv_sua_catalog_override;
+CREATE TRIGGER xoa_dv_sua_catalog_override BEFORE UPDATE ON catalog_override
 WHEN NOT EXISTS (SELECT 1 FROM catalog_override WHERE rowid = OLD.rowid AND ((code IN (SELECT code FROM v_aud_purge_ticket WHERE kind = 'dich_vu'))))
-  AND (EXISTS (SELECT 1 FROM v_ctl_service_trash t WHERE t.catalog_code = OLD.code))
+  AND (EXISTS (SELECT 1 FROM v_ctl_service_trash t WHERE t.catalog_code IN (OLD.code, NEW.code)))
 BEGIN SELECT RAISE(ABORT, 'da_xoa: Dữ liệu này đã bị xoá'); END;
 DROP TRIGGER xoa_ld_sua_pty_role_type;
 CREATE TRIGGER xoa_ld_sua_pty_role_type BEFORE UPDATE ON pty_role_type
@@ -1148,3 +1178,13 @@ CREATE TRIGGER vc_trip_xoa_han_dong_cung BEFORE UPDATE ON vc_trip WHEN OLD.purge
 BEGIN SELECT RAISE(ABORT, 'da_xoa: Dữ liệu này đã bị xoá'); END;
 CREATE TRIGGER vc_trip_trash_xoa_han_khong_khoi_phuc BEFORE UPDATE OF restored_at ON vc_trip_trash WHEN EXISTS (SELECT 1 FROM vc_trip g WHERE g.id = OLD.trip_id AND g.purged_at IS NOT NULL)
 BEGIN SELECT RAISE(ABORT, 'xoa_han_khong_khoi_phuc: bản ghi đã xoá hẳn, không khôi phục được'); END;
+CREATE TRIGGER staff_xoa_han_can_ve BEFORE UPDATE OF purged_at ON staff
+WHEN NEW.purged_at IS NOT OLD.purged_at AND (OLD.purged_at IS NOT NULL OR OLD.active <> 0 OR NOT EXISTS (SELECT 1 FROM v_aud_purge_ticket ve WHERE ve.kind = 'ho_so' AND ve.code = OLD.party_id)
+  OR NOT EXISTS (SELECT 1 FROM stf_staff_trash t WHERE t.staff_id = OLD.id AND t.restored_at IS NULL) OR EXISTS (SELECT 1 FROM v_stf_tai_khoan_goc g WHERE g.staff_id = OLD.id))
+BEGIN SELECT RAISE(ABORT, 'xoa_han_khong_o_da_xoa: chỉ ghi rỗng tài khoản đã ngưng, đang ở dữ liệu đã xoá, không phải tài khoản gốc'); END;
+CREATE TRIGGER staff_xoa_han_chen BEFORE INSERT ON staff WHEN NEW.purged_at IS NOT NULL
+BEGIN SELECT RAISE(ABORT, 'xoa_han_ve: dòng mới không mang dấu đã xoá hẳn'); END;
+CREATE TRIGGER staff_xoa_han_dong_cung BEFORE UPDATE ON staff WHEN OLD.purged_at IS NOT NULL
+BEGIN SELECT RAISE(ABORT, 'da_xoa: Dữ liệu này đã bị xoá'); END;
+CREATE TRIGGER stf_staff_trash_xoa_han_khong_khoi_phuc BEFORE UPDATE OF restored_at ON stf_staff_trash WHEN EXISTS (SELECT 1 FROM staff g WHERE g.id = OLD.staff_id AND g.purged_at IS NOT NULL)
+BEGIN SELECT RAISE(ABORT, 'xoa_han_khong_khoi_phuc: tài khoản đã xoá hẳn, không khôi phục được'); END;

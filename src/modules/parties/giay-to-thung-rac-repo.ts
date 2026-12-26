@@ -125,12 +125,12 @@ const DANH_SACH = defineSql(
    SELECT d.id, d.party_id, p.display_name, p.party_kind, t.name AS type_name, d.expiry_date, x.deleted_by, x.deleted_at, x.reason
    FROM pty_person_document_trash x JOIN pty_person_document d ON d.id = x.person_document_id JOIN pty_party p ON p.id = d.party_id
      JOIN pty_person_document_type t ON t.code = d.document_type_code
-   WHERE x.restored_at IS NULL AND d.party_id NOT IN (SELECT h.party_id FROM v_pty_party_trash h)
+   WHERE x.restored_at IS NULL AND d.purged_at IS NULL AND d.party_id NOT IN (SELECT h.party_id FROM v_pty_party_trash h)
    UNION ALL
    SELECT d.id, d.party_id, p.display_name, p.party_kind, t.name AS type_name, d.expiry_date, x.deleted_by, x.deleted_at, x.reason
    FROM pty_organization_document_trash x JOIN pty_organization_document d ON d.id = x.organization_document_id JOIN pty_party p ON p.id = d.party_id
      JOIN pty_organization_document_type t ON t.code = d.document_type_code
-   WHERE x.restored_at IS NULL AND d.party_id NOT IN (SELECT h.party_id FROM v_pty_party_trash h))
+   WHERE x.restored_at IS NULL AND d.purged_at IS NULL AND d.party_id NOT IN (SELECT h.party_id FROM v_pty_party_trash h))
    ORDER BY deleted_at DESC, id`,
 );
 export async function danhSachThungRacGiayToHoSo(db: D1Database): Promise<GiayToHoSoTrongThungRacRow[]> {

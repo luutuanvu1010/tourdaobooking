@@ -20,8 +20,9 @@ export function tepModule(m) {
   const them = (ten, sql) => { const bien = ten.toUpperCase(); cau.push(`const ${bien} = defineSql(${JSON.stringify(m)}, ${JSON.stringify(ten)}, ${JSON.stringify(sql)});`); return bien; };
   for (const [loai, k] of Object.entries(KHAI)) {
     const rieng = k.rieng.filter((r) => r[0] === m), chan = k.chan.filter((c) => c[0] === m), bo = (k.boTro ?? []).filter((b) => b[0] === m);
+    const dong = (k.chanDong ?? []).filter((c) => c[0] === m), rn = (k.rongNgoai ?? []).filter((c) => c[0] === m);
     const chu = k.module === m;
-    if (!rieng.length && !chan.length && !bo.length && !chu) continue;
+    if (!rieng.length && !chan.length && !bo.length && !chu && !dong.length && !rn.length) continue;
     const p = [];
     if (rieng.length) {
       const d = rieng.map((r) => `(SELECT count(*) FROM ${r[1]} WHERE ${dem(r[2])})`);
@@ -31,6 +32,12 @@ export function tepModule(m) {
       if (tep.length) p.push(`tep: [${tep.map((r) => { const [kho, cot, them2] = r[3].tep; return `{ kho: "${kho}", sql: ${them(`xoa_han_loai_${loai}_tep_${r[1]}`, `SELECT DISTINCT ${cot} AS khoa FROM ${r[1]} WHERE ${cot} IS NOT NULL AND ${them2 ? `${them2} AND ` : ""}${dem(r[2])}`)} }`; }).join(", ")}]`);
       p.push(`xoa: [${rieng.map((r) => them(`xoa_han_loai_${loai}__${r[1]}`, `DELETE FROM ${r[1]} WHERE ${xoa(r[3]?.xoaDk ?? r[2], loai)}`)).join(", ")}]`);
     }
+    if (dong.length) {
+      const [, bang, khoa, dk] = dong[0];
+      p.push(`chanDong: ${them(`xoa_han_loai_${loai}_chan_dong`, `SELECT (SELECT count(*) FROM ${bang} WHERE ${dem(dk)}) AS ${khoa}`)}`);
+      p.push(`gacChanDong: ${them(`xoa_han_loai_${loai}_gac_chan_dong`, `SELECT json_extract('{}', 'xoa_han_con_dung') WHERE EXISTS (SELECT 1 FROM ${bang} WHERE ${dem(dk)})`)}`);
+    }
+    if (rn.length) p.push(`rong: [${rn.map(([, b, cot, set]) => them(`xoa_han_loai_${loai}_rong_${b}`, `UPDATE ${b} SET ${set} WHERE ${cot} ${veCua(loai)}`)).join(", ")}]`);
     if (chan.length) {
       const theo = new Map();
       for (const [, bang, khoa, dk, cot] of chan) theo.set(khoa, [...(theo.get(khoa) ?? []), [bang, dk, cot]]);
@@ -73,6 +80,7 @@ export function dieuKienNhuong() {
   for (const [loai, k] of Object.entries(KHAI)) {
     for (const r of k.rieng) day(xoaB, r[1], [loai, r[3]?.xoaDk ?? r[2]]);
     for (const b of k.boTro ?? []) day(suaB, b[1], [loai, b[3]]);
+    for (const [, b, cot] of k.rongNgoai ?? []) day(suaB, b, [loai, `${cot} {x}`]);
     for (const [b, cot] of k.rongKem ?? []) day(suaB, b, [loai, `${cot} {x}`]);
     day(suaB, k.goc, [loai, null]);
   }
@@ -95,6 +103,7 @@ export function themVe(sql, dk) {
 export function triggerNhuong(db) {
   const { xoa: x, sua: s } = dieuKienNhuong();
   return db.prepare("SELECT name, tbl_name, sql FROM sqlite_master WHERE type = 'trigger' ORDER BY rowid").all().flatMap((t) => {
+    if (/^goc_/.test(t.name)) return []; // tài khoản gốc: không lệnh nào được nhường (ADR-0270; Phần B mục 4 của đề xuất sửa luật)
     const dau = t.sql.replace(/\s+/g, " ").split(/\bBEGIN\b/)[0];
     const dk = /\bBEFORE DELETE\b/.test(dau) ? x.get(t.tbl_name) : /\b(BEFORE|AFTER) UPDATE\b/.test(dau) && !/_money_integer_/.test(t.name) ? s.get(t.tbl_name) : undefined;
     return dk ? [{ ...t, moi: themVe(t.sql, dk) }] : [];
@@ -146,6 +155,8 @@ CREATE TABLE aud_purge_file (
   UNIQUE (bucket, storage_key)
 );
 CREATE VIEW v_aud_purge_ticket AS SELECT kind, code FROM aud_purge_ticket;
+-- Tài khoản của người đang có vé «Xoá hẳn» hồ sơ: câu xoá của các module giữ dữ liệu theo tài khoản đọc view này.
+CREATE VIEW v_stf_purge_account AS SELECT s.id AS staff_id FROM staff s JOIN v_aud_purge_ticket ve ON ve.kind = 'ho_so' AND ve.code = s.party_id;
 
 CREATE TRIGGER aud_purge_ticket_once BEFORE INSERT ON aud_purge_ticket WHEN EXISTS (SELECT 1 FROM aud_purge_log l WHERE l.kind = NEW.kind AND l.code = NEW.code)
 BEGIN SELECT RAISE(ABORT, 'xoa_han_khong_o_da_xoa: bản ghi đã xoá hẳn'); END;
@@ -162,6 +173,7 @@ BEGIN SELECT RAISE(ABORT, 'purge_file_one_way: hàng chờ gỡ tệp chỉ đó
 CREATE TRIGGER aud_purge_file_no_delete BEFORE DELETE ON aud_purge_file BEGIN SELECT RAISE(ABORT, 'purge_file_no_delete: hàng chờ gỡ tệp không xoá dòng'); END;
 `);
   for (const k of Object.values(KHAI)) ra.push(`ALTER TABLE ${k.goc} ADD COLUMN purged_at TEXT;`);
+  ra.push("ALTER TABLE staff ADD COLUMN purged_at TEXT;");
   ra.push("");
   // Trigger cũ dựng lại TRƯỚC, ba cửa mới của bảng gốc SAU.
   for (const t of trg) ra.push(`DROP TRIGGER ${t.name};\n${t.moi};`);
@@ -178,6 +190,17 @@ BEGIN SELECT RAISE(ABORT, 'da_xoa: Dữ liệu này đã bị xoá'); END;
 CREATE TRIGGER ${k.dau}_xoa_han_khong_khoi_phuc BEFORE UPDATE OF restored_at ON ${k.dau} WHEN EXISTS (SELECT 1 FROM ${k.goc} g WHERE g.${k.khoa} = OLD.${k.cotDau} AND g.purged_at IS NOT NULL)
 BEGIN SELECT RAISE(ABORT, 'xoa_han_khong_khoi_phuc: bản ghi đã xoá hẳn, không khôi phục được'); END;`);
   }
+  // Tài khoản: ghi rỗng chỉ cùng lô xoá hẳn hồ sơ, khi đã ngưng và đang ở dữ liệu đã xoá; sau đó đông cứng, không khôi phục.
+  ra.push(`CREATE TRIGGER staff_xoa_han_can_ve BEFORE UPDATE OF purged_at ON staff
+WHEN NEW.purged_at IS NOT OLD.purged_at AND (OLD.purged_at IS NOT NULL OR OLD.active <> 0 OR NOT EXISTS (SELECT 1 FROM v_aud_purge_ticket ve WHERE ve.kind = 'ho_so' AND ve.code = OLD.party_id)
+  OR NOT EXISTS (SELECT 1 FROM stf_staff_trash t WHERE t.staff_id = OLD.id AND t.restored_at IS NULL) OR EXISTS (SELECT 1 FROM v_stf_tai_khoan_goc g WHERE g.staff_id = OLD.id))
+BEGIN SELECT RAISE(ABORT, 'xoa_han_khong_o_da_xoa: chỉ ghi rỗng tài khoản đã ngưng, đang ở dữ liệu đã xoá, không phải tài khoản gốc'); END;
+CREATE TRIGGER staff_xoa_han_chen BEFORE INSERT ON staff WHEN NEW.purged_at IS NOT NULL
+BEGIN SELECT RAISE(ABORT, 'xoa_han_ve: dòng mới không mang dấu đã xoá hẳn'); END;
+CREATE TRIGGER staff_xoa_han_dong_cung BEFORE UPDATE ON staff WHEN OLD.purged_at IS NOT NULL
+BEGIN SELECT RAISE(ABORT, 'da_xoa: Dữ liệu này đã bị xoá'); END;
+CREATE TRIGGER stf_staff_trash_xoa_han_khong_khoi_phuc BEFORE UPDATE OF restored_at ON stf_staff_trash WHEN EXISTS (SELECT 1 FROM staff g WHERE g.id = OLD.staff_id AND g.purged_at IS NOT NULL)
+BEGIN SELECT RAISE(ABORT, 'xoa_han_khong_khoi_phuc: tài khoản đã xoá hẳn, không khôi phục được'); END;`);
   return ra.join("\n") + "\n";
 }
 

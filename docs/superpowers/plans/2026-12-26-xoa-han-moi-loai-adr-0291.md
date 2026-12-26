@@ -29,3 +29,4 @@ Không phát hành khi chủ chưa xác nhận Đ4 A và hai điều kèm (ADR-0
 ## Nhật ký thi công
 
 - **Lời chủ 26/12/2026** (đáp câu hỏi về cách A và hai rủi ro), nguyên văn: «không, xoá ở đây tức là giống như đơn hàng : xoá khỏi giao diện đồng thời có bước xoá hẳn khỏi thùng rác, áp dụng với cả 15 loại dữ liệu». Ghi đúng: chủ không nhận cách A, muốn đủ hai bước cho 15 loại. Ruling 5 giữ trong mã (luật gốc còn cấm), ở một dòng của `scripts/xoa-han/khai.mjs`.
+- **Lời chủ 26/12/2026 về luật gốc**, nguyên văn: «sửa luật gốc để đảm bảo thực thi kế hoạch được». Câu chữ sửa luật còn chờ chủ duyệt; phần hồ sơ người có tài khoản xây sau một hằng số, mặc định đóng.

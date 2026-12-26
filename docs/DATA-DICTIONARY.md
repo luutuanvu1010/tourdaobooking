@@ -15,6 +15,9 @@
 | Đối tượng | Loại | Ghi chú |
 |---|---|---|
 | `audit_log` | bảng | tên cũ, giữ nguyên (ADR-0002 điều 2); acting_role (ADR-0180, migration 0145): mã vai đang đóng lúc ghi dòng, rỗng ngoài đóng vai; chỉ mã vai, không dữ liệu cá nhân. agent_code (ADR-0186, migration 0148): mã tác nhân tự động ghi dòng (DONG_BO_DANH_MUC, NHAC_HAN_TRA_SAU, DON_ANH_VE — danh sách kiểm ở mã), khi đó staff_id rỗng; dòng của người để rỗng; không bao giờ có cả hai. Không gửi về trình duyệt. tu_ghi_don_minh_lap (ADR-0187 Đ3 mức a, migration 0150): 1 khi hành động thuộc tập ghi tiền HANH_DONG_GHI_TIEN và người làm là người lập đơn — insertStatement điền tự động; rỗng = không dấu acting_party_id (ADR-0213 Đ3.5, migration 0175): mã hồ sơ tổ chức mà người làm đang thay mặt (dòng gắn đơn: lấy từ v_ord_order_acting; dòng quản trị tổ chức: mã tổ chức); rỗng ngoài thay mặt. Chỉ mã hồ sơ. |
+| `aud_purge_ticket` | bảng | Vé xoá của lệnh «Xoá hẳn» từng loại (ADR-0291; migration 0244): khoá (loại, mã), chèn ở ĐẦU lô, rút ở CUỐI cùng lô; trigger chặn xoá / chặn sửa của mọi module chỉ nhường khi dòng thuộc bản ghi đang có vé. Không cấp khi đã có dòng aud_purge_log, không rút khi chưa ghi sổ. Ngoài lô luôn rỗng (R-XH-1). Module khác đọc qua v_aud_purge_ticket. |
+| `aud_purge_log` | bảng | Sổ xoá của lệnh «Xoá hẳn» từng loại (ADR-0291 Đ5; Hiến pháp N5 điều kiện (3); migration 0244), CHỈ-THÊM: loại, mã, ai, lúc nào, lý do, có tiền hay không, lời xác nhận về chứng từ, số dòng đã xoá theo bảng (JSON). KHÔNG tên, KHÔNG số tiền. purged_by là id tài khoản (tham chiếu logic). Đơn hàng ghi ở ord_purge_log. |
+| `aud_purge_file` | bảng | Hàng chờ gỡ tệp của bản ghi đã xoá hẳn khỏi kho (ADR-0291 Đ5, HC 5.16; migration 0244): kho (HO_SO, ANH_DICH_VU) và khoá tệp, r2_deleted_at đóng dấu một lần sau khi gỡ. |
 | `v_aud_order_event` | view công bố | cột: id, order_id, staff_id, action, created_at |
 | `v_aud_order_notice_direct` | view công bố | cột: id, order_id, staff_id, action, target_id, created_at |
 | `v_aud_trip_event` | view công bố | cột: id, trip_id, staff_id, action, created_at |
@@ -26,6 +29,7 @@
 | `v_aud_order_cmd` | view công bố | cột: id, order_id, action |
 | `v_aud_phi_don_cmd` | view công bố | cột: id, order_id, action |
 | `v_aud_order_ban_hang` | view công bố | cột: id, order_id |
+| `v_aud_purge_ticket` | view công bố | cột: kind, code |
 
 ## auth
 
@@ -346,6 +350,7 @@
 | `v_stf_tai_khoan_goc` | view công bố | cột: staff_id, valid_from_at |
 | `v_stf_staff_trash` | view công bố | cột: staff_id, deleted_at |
 | `v_stf_staff_xung_ho` | view công bố | cột: id, given_name, gender |
+| `v_stf_purge_account` | view công bố | cột: staff_id |
 
 ## thongbao
 
@@ -535,6 +540,8 @@
 | `ord_purge_log` |  | `reason` |  |  |
 | `bil_purge_file` |  |  | `storage_key` |  |
 | `abg_purge_file` |  |  | `storage_key` |  |
+| `aud_purge_log` |  | `reason` |  |  |
+| `aud_purge_file` |  |  | `storage_key` |  |
 | `ord_order_trash` |  | `reason`, `restore_reason` |  |  |
 | `ord_confirm_request` |  | `note` |  |  |
 | `ctl_seasonal_price` |  | `note` |  |  |

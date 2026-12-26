@@ -53,6 +53,8 @@ export interface XoaHanCtx {
 export interface XoaHanLoaiCtx {
   /** Phần của các module có dữ liệu của loại này, đúng thứ tự chạy trong lô (module chủ cuối cùng). */
   phan: (loai: LoaiXoaHan) => readonly PhanMotLoai[];
+  /** Hồ sơ của người có tài khoản: `XOA_HAN_NGUOI_CO_TAI_KHOAN` (khung thử tiêm `true` để thử trạng thái mở). */
+  moNguoi: boolean;
   kiemPin: (pin: string) => Promise<Response | null>;
   donTep: () => Promise<void>;
 }

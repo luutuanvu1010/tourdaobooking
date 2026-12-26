@@ -5,8 +5,9 @@ import assert from "node:assert/strict";
 // tệp .mjs không có khai kiểu; typecheck không phủ *.test.ts
 import { KHAI } from "../scripts/xoa-han/khai.mjs";
 import { A, ACC, ADM, B, SUP, setup } from "../tests/audit/xac-nhan-khung.mjs";
+import { CHECKS, demViPham } from "../scripts/audit-checks.mjs";
 import { hashPin } from "./modules/staff/password.ts";
-import { LOAI_XOA_HAN } from "./shared/xoa-han-loai.ts";
+import { LOAI_XOA_HAN, XOA_HAN_NGUOI_CO_TAI_KHOAN } from "./shared/xoa-han-loai.ts";
 
 type W = ReturnType<typeof setup>;
 const PIN = "246810", BAM = await hashPin(PIN), AT = "2026-01-02T03:04:05.000Z";
@@ -62,8 +63,11 @@ function giaTri(w: W, dk: string, ma: string): Record<string, unknown> {
   for (const m of truocNgoai.matchAll(/(\w+) = '([A-Z_]+)'/g)) gt[m[1]!] = m[2];
   return gt;
 }
-function dung(loai: string): W {
-  const w = setup();
+/** Phần của hồ sơ người CÓ TÀI KHOẢN: chỉ có dòng khi hồ sơ có tài khoản — thử riêng ở cuối tệp (trạng thái mở). */
+const cuaTaiKhoan = (dk: string): boolean => /v_stf_staff_label/.test(dk);
+const riengCua = (loai: string, coTk = false): any[][] => (KHAI as any)[loai].rieng.filter((r: any[]) => coTk || !cuaTaiKhoan(r[2]));
+function dung(loai: string, tuyChon = {}): W {
+  const w = setup(tuyChon);
   w.sqlite.prepare("UPDATE staff SET pin_hash = ?").run(BAM);
   for (const t of w.q("SELECT name, sql FROM sqlite_master WHERE type = 'trigger'") as { name: string; sql: string }[]) if (/\b(BEFORE|AFTER)\s+INSERT\b/.test(t.sql.split(/\bBEGIN\b/)[0]!) && !/^aud_|_xoa_han_/.test(t.name)) w.sqlite.exec(`DROP TRIGGER "${t.name}"`);
   w.sqlite.exec("PRAGMA foreign_keys = OFF; PRAGMA ignore_check_constraints = ON");
@@ -83,9 +87,8 @@ function dung(loai: string): W {
 }
 const xong = (w: W) => w.sqlite.exec("PRAGMA ignore_check_constraints = OFF; PRAGMA foreign_keys = ON");
 /** Chèn một dòng ở mọi bảng thuộc riêng, cha trước con. */
-function dungRieng(w: W, loai: string, ma: string): void {
-  const k = (KHAI as any)[loai];
-  const ds = [...k.rieng].reverse();
+function dungRieng(w: W, loai: string, ma: string, coTk = false): void {
+  const ds = [...riengCua(loai, coTk)].reverse();
   // Ảnh giấy tờ: điều kiện đếm đi qua bảng nối ⇒ chèn ảnh rồi mới chèn dòng nối.
   for (const [, bang, dk] of ds) {
     if (bang === "pty_attachment" && loai !== "ho_so") {
@@ -94,11 +97,13 @@ function dungRieng(w: W, loai: string, ma: string): void {
       continue;
     }
     if (bang === "pty_attachment_link" && loai !== "ho_so") { chen(w, bang, { attachment_id: `anh-${ma}`, target_kind: loai === "giay_to_nguoi" ? "PERSON_DOCUMENT" : "ORG_DOCUMENT", target_id: ma, created_by: SUP }); continue; }
-    chen(w, bang, { ...(bang === "dk_identity" ? { id: `id-${ma}` } : {}), ...(bang === "pty_attachment" || bang === "pty_registration_attachment" ? { storage_key: `ho-so/${ma}` } : {}), ...(bang === "pty_party_relationship" ? { valid_to_date: "2026-01-31" } : {}), ...(bang === "ctl_service_detail" ? { image_key: `dich-vu/${ma}` } : {}), ...(bang === "prc_commission_rule" ? { target_role_code: null, valid_to_date: "2026-01-31" } : {}), ...giaTri(w, dk, ma) });
+    chen(w, bang, { ...(bang === "dk_identity" ? { id: `id-${ma}` } : {}), ...(bang === "pty_attachment" || bang === "pty_registration_attachment" ? { storage_key: `ho-so/${ma}` } : {}), ...(bang === "pty_party_relationship" ? { valid_to_date: "2026-01-31" } : {}), ...(bang === "catalog_override" ? { hidden: 1 } : {}), ...(bang === "prc_beneficiary_role" ? { active: 0 } : {}), ...(bang === "ctl_service_detail" ? { image_key: `dich-vu/${ma}` } : {}), ...(bang === "prc_commission_rule" ? { target_role_code: null, valid_to_date: "2026-01-31" } : {}), ...giaTri(w, dk, ma) });
   }
 }
-const demRieng = (w: W, loai: string, ma: string): Record<string, number> =>
-  Object.fromEntries((KHAI as any)[loai].rieng.map(([, b, dk]: string[]) => [b, Number(w.sqlite.prepare(`SELECT count(*) AS n FROM ${b} WHERE ${dk!.replaceAll("{x}", "= ?1")}`).get(ma)!.n)]));
+/** Số vi phạm của mọi kiểm dữ liệu (cả mức cảnh báo): sau khi xoá hẳn không kiểm nào được TĂNG — dòng rỗng không sinh cảnh báo giả (bài học 91 cảnh báo của 3.121). */
+const soatHet = (w: W): Record<string, number> => Object.fromEntries((CHECKS as any[]).map((c) => [c.code + "|" + c.what, demViPham(c, w.sqlite.prepare(c.sql.replace(/\s+/g, " ").trim()).all())]));
+const demRieng = (w: W, loai: string, ma: string, coTk = false): Record<string, number> =>
+  Object.fromEntries(riengCua(loai, coTk).map(([, b, dk]: string[]) => [b, Number(w.sqlite.prepare(`SELECT count(*) AS n FROM ${b} WHERE ${dk!.replaceAll("{x}", "= ?1")}`).get(ma)!.n)]));
 const goi = (w: W, loai: string, ma: string[], as = SUP, them: Record<string, unknown> = {}) => w.call("POST", "/api/xoa-han", { as, body: { loai, ma, lyDo: "Dọn thử", pin: PIN, xacNhanChungTu: true, ...them } });
 
 test("khai.mjs có đủ mọi loại của giao diện, và ngược lại", () => assert.deepEqual(Object.keys(KHAI).sort(), [...LOAI_XOA_HAN].sort()));
@@ -111,6 +116,8 @@ for (const loai of LOAI_XOA_HAN) {
     for (const [bang, n] of Object.entries(demRieng(w, loai, a))) assert.ok(n > 0, `chống bài rỗng: ${bang} chưa có dòng của ${a}`);
     const hangXom = demRieng(w, loai, b), gocB = w.q(`SELECT * FROM ${k.goc} WHERE ${k.khoa} = ?`, b);
     const nk = w.q("SELECT * FROM audit_log ORDER BY rowid");
+    const truoc = soatHet(w);
+    if (process.env.XEM) console.log(loai, JSON.stringify(Object.entries(truoc).filter(([, n]) => n > 0).map(([c, n]) => `${c.split("|")[0]}:${n}`)));
     const r = await goi(w, loai, [a]);
     assert.equal(r.status, 200, r.text);
     assert.deepEqual(r.json, { daXoa: [a], boQua: [] });
@@ -121,6 +128,7 @@ for (const loai of LOAI_XOA_HAN) {
     assert.ok(goc.purged_at);
     assert.doesNotMatch(JSON.stringify(goc), /bí mật|0792|4200|79A|1234/);
     if (loai === "ho_so") assert.doesNotMatch(JSON.stringify(w.q("SELECT * FROM pty_person WHERE party_id = ?", a)), /bí mật|1990/);
+    assert.deepEqual(Object.entries(soatHet(w)).filter(([c, n]) => n > truoc[c]!).map(([c, n]) => `${c}: ${truoc[c]} → ${n}`), [], "kiểm dữ liệu không được xấu đi");
     assert.equal(w.q("SELECT count(*) AS n FROM aud_purge_ticket")[0].n, 0);
     const so = w.q("SELECT kind, code, purged_by, reason, row_counts FROM aud_purge_log");
     assert.equal(so.length, 1);
@@ -134,6 +142,7 @@ for (const loai of LOAI_XOA_HAN) {
     assert.throws(() => w.sqlite.exec(`UPDATE ${k.goc} SET purged_at = NULL WHERE ${k.khoa} = '${a}'`), /da_xoa|xoa_han|lc06|voided|close|append_only/);
   });
   for (const [mod, bang, khoa, dk] of (KHAI as any)[loai].chan as string[][]) {
+    if (cuaTaiKhoan(dk!) || bang === "staff") continue; // cần tài khoản: thử ở cuối tệp
     test(`${loai}: còn ${bang} (${khoa}) thì từ chối, không dòng nào mất`, async () => {
       const w = dung(loai), k = (KHAI as any)[loai], [a, b] = MA[loai]!;
       if (/prc_transfer_fee_rule/.test(dk!)) chen(w, "prc_transfer_fee_rule", { valid_from_date: "2026-01-01" });
@@ -164,4 +173,72 @@ test("quyền, PIN, lý do: chỉ Quản trị hệ thống và Quản trị; sa
   assert.equal(w.q("SELECT count(*) AS n FROM aud_purge_log")[0].n, 0);
   const r = await goi(w, "dac_diem", [a], ADM);
   assert.deepEqual(r.json?.daXoa, [a], r.text);
+});
+
+// ---- Hồ sơ của người CÓ TÀI KHOẢN: ĐÓNG tới khi chủ duyệt câu chữ sửa Hiến chương 4.5, 5.5; thử cả hai trạng thái. ----
+const TK = U(81);
+function dungNguoi(mo: boolean, them: (w: W) => void = () => {}): W {
+  const w = dung("ho_so", mo ? { moXoaHanNguoi: true } : {}), a = MA.ho_so![0];
+  chen(w, "staff", { id: TK, full_name: "", phone: "0909999999", pin_hash: "bam-pin-cu", role: "sales", active: 0, party_id: a, login_email: "bimat@example.com" });
+  chen(w, "stf_staff_trash", { staff_id: TK, deleted_at: AT, deleted_by: SUP });
+  dungRieng(w, "ho_so", a, true);
+  w.sqlite.prepare("UPDATE aut_session SET ended_at = ?, end_reason = 'ngung' WHERE staff_id = ?").run(AT, TK);
+  chen(w, "audit_log", { id: "nk-cu", staff_id: TK, action: "confirmed" });
+  them(w);
+  xong(w);
+  return w;
+}
+test("người có tài khoản, trạng thái ĐÓNG (mặc định của mã chạy thật): từ chối, không dòng nào mất, dù mọi thứ khác đã đủ", async () => {
+  assert.equal(XOA_HAN_NGUOI_CO_TAI_KHOAN, false, "chỉ mở khi chủ đã duyệt câu chữ sửa luật gốc");
+  const w = dungNguoi(false), a = MA.ho_so![0], truoc = demRieng(w, "ho_so", a, true);
+  const r = await goi(w, "ho_so", [a]);
+  assert.match(r.json.boQua[0].lyDo, /đã có tài khoản, nhật ký còn cần/);
+  assert.deepEqual(demRieng(w, "ho_so", a, true), truoc);
+  assert.equal(w.q("SELECT phone FROM staff WHERE id = ?", TK)[0].phone, "0909999999");
+});
+test("người có tài khoản, trạng thái MỞ: hồ sơ và tài khoản ghi rỗng cùng lô, mọi thông tin đăng nhập mất, nhật ký giữ mã và hiện nhãn chung, không khôi phục được", async () => {
+  const w = dungNguoi(true), a = MA.ho_so![0];
+  for (const [b, n] of Object.entries(demRieng(w, "ho_so", a, true))) assert.ok(n > 0, `chống bài rỗng: ${b}`);
+  const xem = await w.call("POST", "/api/xoa-han/xem-truoc", { as: SUP, body: { loai: "ho_so", ma: [a] } });
+  assert.deepEqual(xem.json.muc, [{ ma: a, coTien: false, vuong: null, matTenNhatKy: true }], "hộp xác nhận phải báo trước");
+  const truoc = soatHet(w);
+  const r = await goi(w, "ho_so", [a]);
+  assert.deepEqual(r.json, { daXoa: [a], boQua: [] }, r.text);
+  assert.deepEqual(Object.entries(demRieng(w, "ho_so", a, true)).filter(([, n]) => n > 0), []);
+  const tk = w.q("SELECT * FROM staff WHERE id = ?", TK)[0];
+  assert.ok(tk.purged_at && tk.active === 0);
+  assert.doesNotMatch(JSON.stringify(tk), /0909999999|bam-pin-cu|bimat/);
+  assert.equal(w.q("SELECT staff_id FROM audit_log WHERE id = 'nk-cu'")[0].staff_id, TK, "nhật ký giữ mã người");
+  assert.equal(w.q("SELECT label FROM v_stf_staff_label WHERE id = ?", TK)[0].label, "Người dùng đã xoá");
+  assert.deepEqual(Object.entries(soatHet(w)).filter(([c, n]) => n > truoc[c]!).map(([c]) => c), []);
+  for (const s of [`UPDATE staff SET active = 1 WHERE id = '${TK}'`, `UPDATE staff SET phone = '0909999999' WHERE id = '${TK}'`]) assert.throws(() => w.sqlite.exec(s), /da_xoa/);
+  assert.throws(() => w.sqlite.exec(`UPDATE stf_staff_trash SET restored_at = 'x', restored_by = 'x', restore_reason = 'x' WHERE staff_id = '${TK}'`), /xoa_han_khong_khoi_phuc|thung_rac/);
+});
+const CHO_TK: [string, RegExp, (w: W) => void][] = [
+  ["tài khoản còn hoạt động", /tài khoản chưa ngưng/, (w) => w.sqlite.exec(`DROP TRIGGER xoa_tk_khong_mo_lai; UPDATE staff SET active = 1 WHERE id = '${TK}'`)],
+  ["tài khoản ngưng mà chưa «Xoá»", /tài khoản chưa ngưng/, (w) => w.sqlite.exec(`DROP TRIGGER IF EXISTS xoa_tk_trash_no_delete; DELETE FROM stf_staff_trash WHERE staff_id = '${TK}'`)],
+  ["còn phiên đăng nhập", /còn phiên đăng nhập/, (w) => chen(w, "aut_session", { staff_id: TK, method: "PIN", single: 0 })],
+  ["tài khoản gốc", /tài khoản gốc/, (w) => chen(w, "stf_tai_khoan_goc", { staff_id: TK, valid_from_at: "2999-01-01T00:00:00.000Z" })],
+  ["Quản trị hệ thống cuối cùng", /Quản trị hệ thống cuối cùng/, (w) => w.sqlite.exec("UPDATE stf_permission SET valid_to_at = valid_from_at WHERE permission_type_code = 'SUPER_ADMIN'")],
+  ["hồ sơ công ty chủ", /công ty chủ/, (w) => chen(w, "pty_party_role", { party_id: MA.ho_so![0], role_type_code: "OWNER_COMPANY", valid_from_date: "2026-01-01" })],
+  ["người lập một đơn còn đó", /còn 1 đơn/, (w) => chen(w, "orders", { staff_id: TK })],
+  ["người thu tiền ở lần thu còn sống", /sổ tiền/, (w) => chen(w, "bil_payment_receipt", { collector_party_id: MA.ho_so![0] })],
+  ["phiếu đăng ký sinh ra tài khoản", /phiếu đăng ký/, (w) => chen(w, "dk_registration", { id: "DK_CCCCCCCC", staff_id: TK })],
+  ["đơn thành viên gửi lên", /đơn/, (w) => chen(w, "ord_member_submit", { member_staff_id: TK })],
+];
+for (const [ten, cau, lam] of CHO_TK) test(`người có tài khoản, trạng thái MỞ: ${ten} ⇒ từ chối`, async () => {
+  const w = dungNguoi(true, lam), a = MA.ho_so![0];
+  const r = await goi(w, "ho_so", [a], ten.startsWith("Quản trị hệ thống") ? ADM : SUP);
+  assert.equal(r.status, 200, r.text);
+  assert.match(r.json.boQua[0]?.lyDo ?? "", cau);
+  assert.equal(w.q("SELECT purged_at FROM pty_party WHERE id = ?", a)[0].purged_at, null);
+});
+test("người có tài khoản, trạng thái MỞ: không xoá được hồ sơ của chính mình; bản xoá thẳng ở CSDL cũng bị từ chối khi tài khoản còn hoạt động", async () => {
+  const w = dung("ho_so", { moXoaHanNguoi: true });
+  const cua = w.q("SELECT party_id FROM staff WHERE id = ?", ADM)[0].party_id;
+  chen(w, "pty_party_trash", { party_id: cua, nguon: "TAI_KHOAN", deleted_at: AT, deleted_by: SUP });
+  xong(w);
+  assert.match((await goi(w, "ho_so", [cua], ADM)).json.boQua[0].lyDo, /hồ sơ của chính bạn/);
+  w.sqlite.prepare("INSERT INTO aud_purge_ticket (kind, code, created_at, updated_at) VALUES ('ho_so', ?, 'x', 'x')").run(cua);
+  assert.throws(() => w.sqlite.prepare("UPDATE staff SET purged_at = 'x' WHERE id = ?").run(ADM), /xoa_han_khong_o_da_xoa/);
 });

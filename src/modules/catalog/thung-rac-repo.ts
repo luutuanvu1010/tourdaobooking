@@ -51,7 +51,7 @@ const DANH_SACH = defineSql(
   "thung_rac_dich_vu_danh_sach",
   `SELECT t.catalog_code AS code, i.name, t.deleted_by, t.deleted_at, t.reason
    FROM ctl_service_trash t JOIN catalog_item i ON i.code = t.catalog_code
-   WHERE t.restored_at IS NULL
+   WHERE t.restored_at IS NULL AND i.purged_at IS NULL
    ORDER BY t.deleted_at DESC, t.catalog_code`,
 );
 export async function danhSachThungRacDichVu(db: D1Database): Promise<DichVuTrongThungRacRow[]> {

@@ -45,7 +45,7 @@ const NGOAI_LE_TEN: Record<string, string> = {
 };
 const N3_GHIM = [
   "abg_photo.content_hash", "abg_photo.hidden_reason", "abg_photo.purge_note", "abg_photo.thumb_key", "abg_photo.view_key", // ADR-0232: Ảnh bàn giao (mặt người, có thể lọt giấy tờ) — cùng hạng với bil_receipt_proof; lý do ẩn có thể nhắc giấy tờ
-  "abg_purge_file.storage_key", "bil_purge_file.storage_key", // ADR-0288: khoá tệp ảnh của đơn đã xoá hẳn, chờ gỡ khỏi kho — cùng hạng với ảnh gốc
+  "abg_purge_file.storage_key", "aud_purge_file.storage_key", "bil_purge_file.storage_key", // ADR-0288: khoá tệp ảnh của đơn đã xoá hẳn, chờ gỡ khỏi kho — cùng hạng với ảnh gốc
   "bil_receipt_proof.content_hash", "bil_receipt_proof.storage_key", // ADR-0196: ảnh biên lai có số tài khoản, tên người chuyển — cùng hạng với fbk_attachment
   "bil_remittance_proof.content_hash", "bil_remittance_proof.storage_key", // ADR-0182 phần B: ảnh biên lai khoản nộp — cùng hạng
   "dk_submission.document_number", "dk_submission.issued_place", "dk_submission.number_key", // ADR-0206 Đ3: bản khai đăng ký chép giấy tờ một–một sang pty_person_document — cùng hạng

@@ -14,20 +14,23 @@ import { cauCapVe, cauGhiSo, cauRutVe, cauTepVaoHangCho } from "./xoa-han-repo";
 const CHI_QUAN_TRI = () => error(403, "forbidden", CAU_XOA_HAN_LOAI.khong_co_quyen);
 const CHUA_KIEM = () => error(503, "unavailable", CAU_XOA_HAN_LOAI.chua_kiem);
 
-interface MucXet { ma: string; coTien: boolean; vuong: string | null }
+interface MucXet { ma: string; coTien: boolean; vuong: string | null; matTenNhatKy: boolean }
 /** null = không còn ở «Dữ liệu đã xoá». */
-async function xetMuc(db: D1Database, xh: XoaHanLoaiCtx, loai: LoaiXoaHan, ma: string): Promise<MucXet | null> {
+async function xetMuc(db: D1Database, xh: XoaHanLoaiCtx, loai: LoaiXoaHan, ma: string, cuaMinh: string | null): Promise<MucXet | null> {
   const phan = xh.phan(loai);
   const chu = phan.find((p) => p.doc);
   if (!chu?.doc) throw new Error("xoa_han_loai_thieu_module_chu");
   if (!(await db.prepare(chu.doc).bind(ma).first())) return null;
-  const chan = await Promise.all(phan.flatMap((p) => (p.chan ? [db.prepare(p.chan).bind(ma).first<Record<string, number>>()] : [])));
+  const chan = await Promise.all(phan.flatMap((p) => [p.chan, xh.moNguoi ? undefined : p.chanDong].flatMap((s) => (s ? [db.prepare(s).bind(ma).first<Record<string, number>>()] : []))));
   if (chan.some((c) => c === null)) throw new Error("xoa_han_loai_dem_rong");
   const tien = chu.tien ? ((await db.prepare(chu.tien).bind(ma).first<{ n: number }>())?.n ?? 0) > 0 : false;
-  return { ma, coTien: tien, vuong: cauConDung(loai, gopConDung(chan as Record<string, number>[])) };
+  // «Chính mình» chỉ có nghĩa với hồ sơ; người bấm luôn có tài khoản nên khi phần này đóng câu «đã có tài khoản» chặn trước.
+  const tuMinh = loai === "ho_so" && cuaMinh === ma ? [{ chinh_minh: 1 }] : [];
+  const nguoi = await Promise.all(phan.flatMap((p) => (p.chanDong ? [db.prepare(p.chanDong).bind(ma).first<Record<string, number>>()] : [])));
+  return { ma, coTien: tien, vuong: cauConDung(loai, gopConDung([...(chan as Record<string, number>[]), ...tuMinh])), matTenNhatKy: nguoi.some((n) => Object.values(n ?? {}).some((x) => x > 0)) };
 }
 
-async function xoaMotMuc(db: D1Database, xh: XoaHanLoaiCtx, loai: LoaiXoaHan, x: MucXet, v: { by: string; lyDo: string; xacNhanChungTu: boolean }): Promise<string | null> {
+async function xoaMotMuc(db: D1Database, xh: XoaHanLoaiCtx, loai: LoaiXoaHan, x: MucXet, v: { by: string; cuaMinh: string | null; lyDo: string; xacNhanChungTu: boolean }): Promise<string | null> {
   const at = new Date().toISOString(), phan = xh.phan(loai), ma = x.ma;
   try {
     const dem = await Promise.all(phan.map(async (p): Promise<SoDong | null> => {
@@ -37,7 +40,7 @@ async function xoaMotMuc(db: D1Database, xh: XoaHanLoaiCtx, loai: LoaiXoaHan, x:
       return r;
     }));
     // Tiền chen vào sau lúc xét mà trước lúc đếm thì câu gác số dòng không thấy ⇒ xét lại sau khi đếm; đổi thì dừng để người bấm xem lại (khuôn ADR-0288).
-    const lai = await xetMuc(db, xh, loai, ma);
+    const lai = await xetMuc(db, xh, loai, ma, v.cuaMinh);
     if (!lai) return CAU_XOA_HAN_LOAI.khong_o_da_xoa;
     if (lai.coTien !== x.coTien) return CAU_XOA_HAN_LOAI.vua_doi;
     if (lai.vuong) return lai.vuong;
@@ -46,7 +49,7 @@ async function xoaMotMuc(db: D1Database, xh: XoaHanLoaiCtx, loai: LoaiXoaHan, x:
     await db.batch([
       cauCapVe(db, loai, ma, at, v.by),
       ...phan.flatMap((p, i) => (p.gac && dem[i] ? [db.prepare(p.gac).bind(ma, tongDong(dem[i]))] : [])),
-      ...phan.flatMap((p) => (p.gacChan ? [db.prepare(p.gacChan).bind(ma)] : [])),
+      ...phan.flatMap((p) => [p.gacChan, xh.moNguoi ? undefined : p.gacChanDong].flatMap((s) => (s ? [db.prepare(s).bind(ma)] : []))),
       ...tep.map((t) => cauTepVaoHangCho(db, t.kho, t.khoa, at, v.by)),
       ...phan.flatMap((p) => (p.boTro ?? []).map((s) => db.prepare(s))),
       ...phan.flatMap((p) => (p.xoa ?? []).map((s) => db.prepare(s))),
@@ -72,7 +75,7 @@ export const xoaHanLoaiRoutes = () => [
     const m = docMaXoaHan(await readJson(request));
     if (!m) return error(400, "invalid_input", CAU_XOA_HAN_LOAI.chon);
     if (!xoaHanLoai) return CHUA_KIEM();
-    const ds = await Promise.all(m.ma.map((ma) => xetMuc(env.DB, xoaHanLoai, m.loai, ma)));
+    const ds = await Promise.all(m.ma.map((ma) => xetMuc(env.DB, xoaHanLoai, m.loai, ma, staff.partyId)));
     return json({ muc: ds.filter((d): d is MucXet => d !== null) } satisfies XemTruocXoaHanLoaiResponse);
   }),
   // 403 → 400 → 503 thiếu tiêm → PIN (401 / 429) → 409 thiếu xác nhận chứng từ → từng bản ghi một lô.
@@ -84,7 +87,7 @@ export const xoaHanLoaiRoutes = () => [
     const { loai, ma, lyDo, pin, xacNhanChungTu } = doc.lenh;
     const chanPin = await xoaHanLoai.kiemPin(pin);
     if (chanPin) return chanPin;
-    const xet = await Promise.all(ma.map(async (m) => [m, await xetMuc(env.DB, xoaHanLoai, loai, m)] as const));
+    const xet = await Promise.all(ma.map(async (m) => [m, await xetMuc(env.DB, xoaHanLoai, loai, m, staff.partyId)] as const));
     if (!xacNhanChungTu && xet.some(([, x]) => x?.coTien)) return error(409, "chua_xac_nhan_chung_tu", CAU_XOA_HAN_LOAI.chung_tu);
     const daXoa: string[] = [];
     const loiCuoi = new Map<string, string>(xet.filter(([, x]) => !x).map(([m]) => [m, CAU_XOA_HAN_LOAI.khong_o_da_xoa]));
@@ -94,7 +97,7 @@ export const xoaHanLoaiRoutes = () => [
       them = false;
       const sau: MucXet[] = [];
       for (const x of con) {
-        const loi = await xoaMotMuc(env.DB, xoaHanLoai, loai, x, { by: staff.id, lyDo, xacNhanChungTu });
+        const loi = await xoaMotMuc(env.DB, xoaHanLoai, loai, x, { by: staff.id, cuaMinh: staff.partyId, lyDo, xacNhanChungTu });
         if (loi === null) { daXoa.push(x.ma); loiCuoi.delete(x.ma); them = true; } else { loiCuoi.set(x.ma, loi); sau.push(x); }
       }
       con = sau;

@@ -981,7 +981,8 @@ export interface KetQuaXoaHanResponse {
 }
 /** ADR-0291: xem trước «Xoá hẳn» mục cùng loại — `vuong` là câu nói còn dữ liệu nào đang dùng mục đó (null = xoá được). Mục không còn ở «Dữ liệu đã xoá» thì vắng. */
 export interface XemTruocXoaHanLoaiResponse {
-  muc: { ma: string; coTien: boolean; vuong: string | null }[];
+  /** `matTenNhatKy`: người này có tài khoản, nhật ký cũ sẽ hiện nhãn chung — hộp xác nhận phải nêu. */
+  muc: { ma: string; coTien: boolean; vuong: string | null; matTenNhatKy: boolean }[];
 }
 export interface KetQuaXoaHanLoaiResponse {
   daXoa: string[];

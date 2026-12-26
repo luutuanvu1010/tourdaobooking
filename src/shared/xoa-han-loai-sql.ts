@@ -14,6 +14,9 @@ export interface PhanMotLoai {
   chan?: string;
   /** Cùng điều kiện với `chan`, chạy TRONG lô: có người vừa trỏ tới ⇒ ném `xoa_han_con_dung`. */
   gacChan?: string;
+  /** Như `chan`, `gacChan` nhưng chỉ dùng khi phần hồ sơ người có tài khoản còn ĐÓNG (`XOA_HAN_NGUOI_CO_TAI_KHOAN`). */
+  chanDong?: string;
+  gacChanDong?: string;
   boTro?: readonly string[];
   /** Chỉ module chủ: đọc bản ghi còn ở «Dữ liệu đã xoá», ghi rỗng dòng gốc (?1 = giờ, ?2 = người bấm), câu gác «đã ghi rỗng», câu đếm tiền riêng. */
   doc?: string;

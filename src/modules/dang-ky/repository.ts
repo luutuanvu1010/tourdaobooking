@@ -1216,7 +1216,7 @@ const DS_THUNG_RAC = defineSql(
   "registration_trash_list",
   `SELECT r.id, r.status, r.role_code, r.org_role_code, r.submitted_at, t.deleted_at, t.deleted_by, l.label AS nguoi_xoa, t.reason, r.staff_id
    FROM dk_registration_trash t JOIN dk_registration r ON r.id = t.registration_id LEFT JOIN v_stf_staff_label l ON l.id = t.deleted_by
-   WHERE t.restored_at IS NULL ORDER BY t.deleted_at DESC, r.id LIMIT 500`,
+   WHERE t.restored_at IS NULL AND r.purged_at IS NULL ORDER BY t.deleted_at DESC, r.id LIMIT 500`,
 );
 export async function danhSachThungRacPhieu(db: D1Database): Promise<ThungRacPhieuRow[]> {
   return (await db.prepare(DS_THUNG_RAC).all<ThungRacPhieuRow>()).results;

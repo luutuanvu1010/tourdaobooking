@@ -112,7 +112,7 @@ export const dangKyModule: AppModule = {
     // THÙNG RÁC CỦA PHIẾU (ADR-0264 Đ2): cổng `staff` như hàng chờ (người xác minh cổng office, người duyệt cổng accounts); «Quyền xoá» / «khôi phục» hỏi trong thân (thung-rac-route.ts).
     // Đặt TRƯỚC `GET /api/dang-ky/phieu/:id` để đường «thung-rac» không bị `:id` nuốt.
     route("GET", "/api/dang-ky/thung-rac", "staff", async (ctx) => {
-      if (!can(ctx.staff, "data.restore")) return CHI_TOAN_QUYEN(); // chỉ Quản trị hệ thống
+      if (!can(ctx.staff, "data.restore") && !can(ctx.staff, "data.purge")) return CHI_TOAN_QUYEN(); // ADR-0291 Đ1: Quản trị xem để «Xoá hẳn»
       return dsThungRacPhieu(ctx);
     }),
     route("POST", "/api/dang-ky/phieu/:id/xoa", "staff", async (ctx) => {

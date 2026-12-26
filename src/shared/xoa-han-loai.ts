@@ -2,6 +2,13 @@
 import { kiemLyDoXoa } from "./thung-rac.ts";
 import { CAU_XOA_HAN, TOI_DA_XOA_HAN } from "./xoa-han.ts";
 
+/**
+ * Xoá hẳn hồ sơ của người ĐÃ CÓ TÀI KHOẢN (từng thao tác trên Nền tảng). ĐÓNG: luật gốc (Hiến chương 4.5, 5.5) còn cấm; chủ dự án đã quyết sửa luật (26/12/2026) nhưng CHƯA duyệt câu chữ
+ * (docs/superpowers/specs/2026-12-26-de-xuat-sua-luat-xoa-han-nguoi.md). Chỉ đổi thành true khi chủ đã duyệt câu chữ đó và luật gốc đã có hiệu lực.
+ */
+export const XOA_HAN_NGUOI_CO_TAI_KHOAN: boolean = false;
+export const CAU_NHAT_KY_MAT_TEN = "Nhật ký cũ của người này sẽ hiện «Người dùng đã xoá».";
+
 export const LOAI_XOA_HAN = [
   "dich_vu", "nhom_dich_vu", "dac_diem", "muc", "cap", "loai_doi_tac", "ho_so", "giay_to_nguoi", "giay_to_to_chuc", "phieu_dang_ky", "xe", "giay_to_xe", "dia_diem", "khu_vuc", "diem_den", "chuyen_xe",
 ] as const;
@@ -30,6 +37,12 @@ export const CAU_CON_DUNG: Readonly<Record<string, (n: number) => string>> = {
   phieu_dang_ky: (n) => `còn ${n} phiếu đăng ký`,
   chinh_sach_dang_ky: () => "đang mở cho đăng ký đối tác",
   tai_khoan: () => "đã có tài khoản, nhật ký còn cần để biết ai đã làm gì",
+  tai_khoan_chua_ngung: () => "tài khoản chưa ngưng hoặc chưa «Xoá»",
+  tai_khoan_goc: () => "đây là tài khoản gốc của Nền tảng",
+  toan_quyen_cuoi: () => "đây là Quản trị hệ thống cuối cùng",
+  phien_mo: () => "còn phiên đăng nhập đang mở",
+  chinh_minh: () => "đây là hồ sơ của chính bạn",
+  cong_ty_chu: () => "đây là hồ sơ công ty chủ",
   ho_so_gop: (n) => `còn ${n} hồ sơ đã gộp vào`,
   quan_he_mo: (n) => `còn ${n} quan hệ hoặc thành viên`,
   phieu_xoa_du_lieu: () => "có yêu cầu xoá dữ liệu đang chờ",
@@ -51,11 +64,13 @@ export function gopConDung(ds: readonly ConDung[]): ConDung {
   for (const d of ds) for (const [k, n] of Object.entries(d)) if (n > 0) ra[k] = Math.max(ra[k] ?? 0, n);
   return ra;
 }
+/** Chỗ vướng mà «xoá hẳn mục kia trước» không gỡ được. */
+const KHONG_GO_DUOC = new Set(["tai_khoan", "tai_khoan_chua_ngung", "tai_khoan_goc", "toan_quyen_cuoi", "phien_mo", "chinh_minh", "cong_ty_chu"]);
 /** null = xoá được. Câu nêu mọi chỗ vướng; mục trong «Dữ liệu đã xoá» vẫn tính là còn dùng. */
 export function cauConDung(loai: LoaiXoaHan, d: ConDung): string | null {
   const y = Object.entries(d).filter(([, n]) => n > 0).map(([k, n]) => (CAU_CON_DUNG[k] ?? (() => "còn dữ liệu khác trỏ tới"))(n));
   if (y.length === 0) return null;
-  return `Chưa xoá hẳn được ${TEN_LOAI_XOA_HAN[loai]} này: ${y.join("; ")}.${(d["tai_khoan"] ?? 0) > 0 ? "" : " Hãy xoá hẳn những mục đó trước."}`;
+  return `Chưa xoá hẳn được ${TEN_LOAI_XOA_HAN[loai]} này: ${y.join("; ")}.${Object.entries(d).some(([k, n]) => n > 0 && KHONG_GO_DUOC.has(k)) ? "" : " Hãy xoá hẳn những mục đó trước."}`;
 }
 
 export const CAU_XOA_HAN_LOAI = {
