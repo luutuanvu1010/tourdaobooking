@@ -326,9 +326,14 @@ test("ADR-0294 Đ1: GET chi tiết đơn gửi cờ `khongDuaDon` CHỈ khi mọ
   const caHai = await tao(w, [svc(), svcB()]);
   assert.equal(await co(chiZA1.id), undefined, "dịch vụ có đưa đón");
   tat(w);
+  assert.equal(await co(chiZA1.id), undefined, "nháp chưa chọn đón: khối còn hiện để chọn");
+  for (const d of [chiZA1, caHai]) chonDonKhopLuot(w, d.id);
   assert.equal(await co(chiZA1.id), true);
   assert.equal(await co(caHai.id), undefined, "còn một dịch vụ có đưa đón");
   assert.equal(await co(coChang.id), undefined, "đơn cũ còn chặng");
+  // nhánh người xét duyệt đơn đang chờ cũng nhận cờ
+  const cho = (await import("node:fs")).readFileSync(new URL("./index.ts", import.meta.url), "utf8");
+  assert.equal((cho.match(/\.\.\.coKhongDuaDon,/g) ?? []).length, 2, "gửi ở phản hồi chính và nhánh xét duyệt");
 });
 
 test("ADR-0294 Đ1: trang đơn ẩn khối «Đưa đón» theo đúng cờ máy chủ, vắng cờ thì hiện", async () => {

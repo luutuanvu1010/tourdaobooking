@@ -7,7 +7,7 @@
 
 ## Quyết định
 
-**Đ1 — Trang đơn ẩn khối «Đưa đón» khi đơn không có đưa đón.** (người soạn) Nghĩa là: đơn có dịch vụ, mọi dịch vụ là dịch vụ danh mục đang tắt đưa đón (theo nhóm hoặc ô riêng «Không đón»), và đơn không còn chặng nào. Đơn cũ còn chặng, hoặc có dịch vụ nhập tay, thì khối vẫn hiện để không giấu dữ liệu. Máy chủ tính, gửi cờ `khongDuaDon` ở phản hồi của riêng trang đơn và chỉ khi đúng; biên nhận, sổ tiền, danh sách không đổi. Nhờ gửi hẹp như vậy, bài sổ vàng «đơn dấu 0 không đổi» **không phải bỏ qua trường nào**: lời cho phép của chủ không dùng tới.
+**Đ1 — Trang đơn ẩn khối «Đưa đón» khi đơn không có đưa đón.** (người soạn) Nghĩa là: đơn có dịch vụ, mọi dịch vụ là dịch vụ danh mục đang tắt đưa đón (theo nhóm hoặc ô riêng «Không đón»), và đơn không còn chặng nào. Đơn cũ còn chặng, hoặc có dịch vụ nhập tay, thì khối vẫn hiện để không giấu dữ liệu; đơn chưa xác nhận còn dịch vụ chưa chọn «Đón» hay «Không đón» cũng vậy, vì bước xác nhận còn đòi chọn. Máy chủ tính, gửi cờ `khongDuaDon` ở phản hồi của riêng trang đơn và chỉ khi đúng; biên nhận, sổ tiền, danh sách không đổi. Nhờ gửi hẹp như vậy, bài sổ vàng «đơn dấu 0 không đổi» **không phải bỏ qua trường nào**: lời cho phép của chủ không dùng tới.
 
 **Đ2 — Ảnh gửi khách của đơn đối tác giữ như hiện nay.** Không nhập phần ảnh của PR 11.
 

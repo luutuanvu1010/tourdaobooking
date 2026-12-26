@@ -256,10 +256,12 @@ test("lyDoKhongSuaBieuMau (ADR-0238, Task 7 vòng sửa 1): đơn ở Thùng rá
 test("ADR-0294: khongCoDuaDon — chỉ khi mọi dịch vụ danh mục đều tắt đưa đón và không còn chặng", async () => {
   const { khongCoDuaDon } = await import("./order-view.ts");
   const tat = new Set(["VE", "PHAO"]);
-  const dv = (catalogCode: string | null, legs: unknown[] = []) => ({ catalogCode, legs });
-  assert.equal(khongCoDuaDon([dv("VE"), dv("PHAO")], tat), true);
-  assert.equal(khongCoDuaDon([dv("VE"), dv("TOUR")], tat), false, "một dịch vụ có đưa đón");
-  assert.equal(khongCoDuaDon([dv("VE", [{}])], tat), false, "đơn cũ còn chặng");
-  assert.equal(khongCoDuaDon([dv(null)], tat), false, "dịch vụ nhập tay");
-  assert.equal(khongCoDuaDon([], tat), false);
+  const dv = (catalogCode: string | null, legs: unknown[] = [], pickupChoice: string | null = "KHONG_DON") => ({ catalogCode, legs, pickupChoice });
+  assert.equal(khongCoDuaDon([dv("VE"), dv("PHAO")], tat, true), true);
+  assert.equal(khongCoDuaDon([dv("VE"), dv("TOUR")], tat, true), false, "một dịch vụ có đưa đón");
+  assert.equal(khongCoDuaDon([dv("VE", [{}])], tat, true), false, "đơn cũ còn chặng");
+  assert.equal(khongCoDuaDon([dv(null)], tat, true), false, "dịch vụ nhập tay");
+  assert.equal(khongCoDuaDon([], tat, true), false);
+  assert.equal(khongCoDuaDon([dv("VE", [], null)], tat, true), false, "nháp chưa chọn đón: còn việc phải làm ở khối");
+  assert.equal(khongCoDuaDon([dv("VE", [], null)], tat, false), true, "đơn đã xác nhận trước ADR-0134");
 });

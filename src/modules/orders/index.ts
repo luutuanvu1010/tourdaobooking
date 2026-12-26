@@ -1969,6 +1969,9 @@ export const ordersModule: AppModule = {
       if (choXem) return choXem.status === 403 && (await donThanhVienCungToChuc(env.DB, staff, order.id, tuCachCuaToi)) ? NOT_FOUND() : choXem; // Q3 (chủ 17/11)
       // Task 3.5: trạng thái bước xác nhận theo người xem (đơn nháp) — giao diện chỉ ẩn/hiện theo khối này.
       const xacNhan = await xacNhanTrenDon(env.DB, { staff, order, moc, nowMs: Date.now(), banHang });
+      // ADR-0294 Đ1: cùng nguồn với chốt chặn `kiemNhomChoPhepDuaDon`; còn chặng thì khỏi đọc. Gửi ở cả nhánh người xét duyệt.
+      const coKhongDuaDon = order.services.every((s) => s.legs.length === 0)
+        && khongCoDuaDon(order.services, await dichVuTatDuaDon(env.DB, order.services.flatMap((s) => (s.catalogCode ? [s.catalogCode] : []))), order.status === "draft") ? { khongDuaDon: true as const } : {};
       // ADR-0136 Đ6 — NHÁNH RIÊNG cho người xét duyệt KHÔNG phải người lập đọc đơn ĐANG CHỜ: bỏ qua cổng `money.view` / `contact.view` (HDV chưa phụ trách vẫn mở được), KHÔNG dùng DTO hẹp của Đối tác (kể cả
       // tài khoản lai) mà CẮT trường (SĐT, email, tên, ghi chú); không lịch sử, không bảng sửa số khách, không nút sửa. Tiền giữ nguyên (chỉ đọc).
       if (dangCho && xetDuyetDuoc) {
@@ -1978,6 +1981,7 @@ export const ordersModule: AppModule = {
         return json({
           order: dtoBenDat(staff, catChoXetDuyet(order, { cheGhiChu: await nguoiLapGiuDoiTac(env.DB, order.staffId) })), history: [], canModify: false, mocToiThieuPhut: moc?.phut ?? null, suaSoKhach: null, canhBaoKhuyenMai: null, lichSuSoKhach: null, canhBaoGiamGia: null, xacNhan, laBanHangPhuTrach: false,
           ...(xoaCho.daXoa ? { daXoa: true as const } : {}),
+          ...coKhongDuaDon,
         } satisfies OrderDetailResponse);
       }
       // ADR-0019 điều 2: chi tiết đơn trả tiền và liên hệ khách — hỏi hai ô với phạm vi CỦA ĐƠN NÀY; sai thì 403 (không cắt bớt trường).
@@ -2049,8 +2053,7 @@ export const ordersModule: AppModule = {
         ...((await nutDuyetTraSau(duyetTraSauBat, staff, order, duocGiaoTheoO("credit.order.approve", { laNguoiPhuTrach: assigned, laBanHangPhuTrach: laBanHang }))) ? { duyetTraSau: true as const } : {}),
         ...(lamThay ? { lamThayBenDat: true as const } : {}),
         ...(xemPhieu ? { xemPhieu: true as const } : {}),
-        // ADR-0294 Đ1: cùng nguồn với chốt chặn `kiemNhomChoPhepDuaDon`; còn chặng thì khỏi đọc.
-        ...(order.services.every((s) => s.legs.length === 0) && khongCoDuaDon(order.services, await dichVuTatDuaDon(env.DB, order.services.flatMap((s) => (s.catalogCode ? [s.catalogCode] : [])))) ? { khongDuaDon: true as const } : {}),
+        ...coKhongDuaDon,
         ...(holdsPartner(staff) ? await coVeDaMoTrenDon(veDaMoCuaDon, order.id) : {}), // ADR-0170 Đ3: chỉ để giao diện ẩn nút Huỷ (không đọc được ⇒ bỏ khoá, nút còn và máy chủ nói «chưa kiểm tra được»); máy chủ vẫn chặn ở hai đường huỷ
         // ADR-0142: Bán hàng người lập đã mời — CHỈ người lập đơn nháp thấy (tên + mã tài khoản để chọn lại), và chỉ khi người đó còn mời được.
         ...(order.status === "draft" && order.staffId === staff.id ? { banHangMoi: await banHangMoiCuaNhap(env.DB, banHang, order.id) } : {}),

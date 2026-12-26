@@ -215,7 +215,7 @@ export function cauChuaCoNgay(services: readonly Pick<OrderServiceDto, "departDa
 
 /**
  * ADR-0294 Đ1: đơn không có đưa đón ⇔ có dịch vụ, MỌI dịch vụ là dịch vụ danh mục đang tắt đưa đón (`tat`: mã tắt theo nhóm hoặc ô riêng «Không đón», ADR-0118 / ADR-0149) và không còn chặng nào.
- * Còn chặng (đơn cũ) hoặc dịch vụ nhập tay thì coi là có, để không giấu dữ liệu.
+ * Còn chặng (đơn cũ) hoặc dịch vụ nhập tay thì coi là có, để không giấu dữ liệu. Đơn NHÁP còn dịch vụ chưa chọn Đón / Không đón cũng coi là có: cổng xác nhận còn đòi chọn (ADR-0134 Đ2).
  */
-export const khongCoDuaDon = (services: readonly { catalogCode: string | null; legs: readonly unknown[] }[], tat: ReadonlySet<string>): boolean =>
-  services.length > 0 && services.every((s) => s.legs.length === 0 && s.catalogCode !== null && tat.has(s.catalogCode));
+export const khongCoDuaDon = (services: readonly { catalogCode: string | null; legs: readonly unknown[]; pickupChoice: string | null }[], tat: ReadonlySet<string>, nhap: boolean): boolean =>
+  services.length > 0 && services.every((s) => s.legs.length === 0 && s.catalogCode !== null && tat.has(s.catalogCode) && !(nhap && s.pickupChoice === null));

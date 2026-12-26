@@ -26,7 +26,7 @@ export interface PhanDoiTacVao {
   /** Sổ đại lý đợt 2 (Task 12): sau «Chụp bù» thành công, trang đơn tải lại cả đơn (lý do giữ «Đã giao» đổi theo). */
   daChupBu?: () => void;
   /**
-   * H3 (đặc tả 2026-11-20-sua-giao-dien-bon-y-cua-chu.md): nút «Thanh toán đơn này cho công ty Tour Đảo» của tài khoản Đối tác. Khối «Hoa hồng của bạn» dựng xong thì dời nút
+   * H3 (đặc tả 2026-11-20-sua-giao-dien-bon-y-cua-chu.md): nút phiếu công nợ của tài khoản Đối tác. Khối «Hoa hồng của bạn» dựng xong thì dời nút
    * xuống cuối khối (dưới «Tổng giá đại lý»); khối ẩn hoặc lỗi thì trả nút về chỗ gốc `veCho` ở thẻ Thanh toán — nút không bao giờ mất.
    */
   nutCuoi?: { el: HTMLElement; veCho: HTMLElement } | null;
