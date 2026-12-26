@@ -35,11 +35,23 @@ Người thi công thứ nhất dừng giữa chừng vì hết ngữ cảnh; ng
 | Nhật ký thay đổi 3.129, SYSTEM-DESIGN (z3), KICH-BAN-CHROME, runbook | xong | 7eb662921, sau đó | số bản 3.129 vì 3.128 đã có trên main (ADR-0294) |
 | Cherry-pick 76f2ba9eb | xong, một xung đột ở tiêu đề runbook 3.126, giải tay | dfed3609c | |
 | typecheck | 0 lỗi | | |
-| npm test | thoát 0 (13497 xanh) lúc 7eb662921 | | chạy lại sau khi sửa tài liệu, kịch bản |
-| e2e trọn bộ | đang chạy | | hai kịch bản đã sửa câu của Đối tác |
-| Kịch bản Chrome `gon-giao-dien-smoke.mjs` | đã thêm soi C–F, CHƯA chạy lại | | |
-| Sổ hàng rào (bài quét C2) | CHƯA: cần quan sát đỏ rồi ghi dòng | | |
-| Đo khung, ảnh trước/sau | CHƯA | | ảnh cũ của người trước ở `docs/evidence/2026-12-26-gon-giao-dien/anh/` |
+| npm test | bộ chính xanh ở lần chạy cuối (13498 xanh, 0 đỏ). Bài đo giờ của hook (`claude-guard-thoi-gian`) ĐỎ ở lần cuối vì máy bận (tải 11–21; «lần nhanh nhất 3198 ms CPU»); hai lần chạy trọn trước đó (trước các commit tài liệu) bài này xanh; hook và bài không đổi ở nhánh này | | chạy lại lúc máy rảnh |
+| e2e trọn bộ | 120/120 xanh, thoát 0 (2843 giây), ở commit 7eb662921 + sửa hai kịch bản câu của Đối tác | | sau đó chỉ đổi `web/thung-rac.ts` (một dòng) và tài liệu, CHƯA chạy lại e2e |
+| Kịch bản Chrome `gon-giao-dien-smoke.mjs` | TẤT CẢ ĐẠT, 73 ô (390 + 1280), thoát 0 | 470cfbf64 | ảnh: `docs/evidence/2026-12-26-gon-giao-dien/anh/sau` (trước: `anh/truoc`, của người thứ nhất, chụp trên bản nền) |
+| Tám kịch bản Chrome phiếu công nợ, khoản nộp, biên lai | đều thoát 0 (trợ lý phụ chạy, sửa kịch bản) | commit «Tám kịch bản Chrome…» | bốn kịch bản lỗi thời từ ADR-0289 chưa sửa (`docs/KICH-BAN-CHROME.md`) |
+| Sổ hàng rào (bài quét C2) | xong, quan sát đỏ 27/12/2026 | 470cfbf64 | |
+| Đo khung toàn bộ (`do-khung-ci.mjs --song-song 8`, không chia mảnh) | lần 1: thoát 1, 79 ô đỏ ở «Dữ liệu đã xoá» (lỗi THẬT của nhóm B, đã sửa ở da54a3659). Lần 2: thoát 1, 5 ô ở `/help` «không đo được: CDP không trả lời sau 45 s» (máy chậm, không phải lệch khung); mọi màn khác 0 ô không đạt, «Dữ liệu đã xoá» đạt | da54a3659 | đo lại `/help` lúc máy rảnh |
+
+## Nợ, việc để lại
+- A, B: chưa đọc soát từng dòng; chỉ có bài kiểm và kịch bản Chrome.
+- E5 mới một phần (trần dung lượng gói trang Đơn hàng).
+- F2: kịch bản `gon-giao-dien-smoke.mjs` không có khoản thu kèm ảnh; «Ảnh chuyển khoản» được soi ở `khoan-nop-smoke.mjs`.
+- Chuông thông báo: axe `label-content-name-mismatch: .bell` khi có số tin chưa đọc (có từ trước đợt này), kịch bản của đợt bỏ qua đúng dòng đó.
+- Sổ vàng `golden/` (C-5, SV-TG-01..03) vẫn ghi một câu cho mọi người nhập; nay câu của Đối tác khác — có thêm cột câu Đối tác hay không là việc của chủ / Kế toán.
+- Chú thích `web/order-form.ts` ~1900, ~1916 còn trích câu cũ.
+- Tên hộp «Ảnh gửi khách» chưa đổi theo tên nút «Biên lai khách lẻ».
+- Chữ «biên lai» (nghĩa ảnh chuyển khoản) còn ở: «Ảnh biên lai chuyển khoản» (ô chọn tệp), «Chọn ảnh biên lai chuyển khoản trước khi lưu…», «Ảnh biên lai không được quá 10 MB.», «Biên lai đã được gỡ», «Chưa có biên lai», «…chuyển tiền và gửi biên lai ở mục Quét QR thanh toán.», «Ảnh biên lai này trùng…» — đứng cùng trang đơn với nút «Biên lai khách lẻ».
+- Chưa có người kiểm độc lập; chưa có người chấm giao diện.
 
 ## Ruling, giả định, nợ
 - 27/12: đọc lại việc dở. typecheck 0 lỗi; `src/hdv-khong-nhan-gia.test.ts` 6/6. Phần dở đã có: C1, C2 (máy chủ + bài quét), C4, C5, C6, C7, C8, D1, D2, E1 (khối tính thử, câu trần giảm giá, Hướng dẫn). Chưa thấy: E5, bài kiểm cho C4–C8/D/E1, tài liệu.
