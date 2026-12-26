@@ -51,7 +51,7 @@ import { CHIEU_LABEL } from "../src/shared/chang-dua-don";
 import { CAU_VAN_PHONG_DIEN_NOI_DON, laNoiDonTam, nhanNoiDon } from "../src/shared/noi-don-tam";
 import { CHU_MIEN_PHI, dongPhiTrenDon } from "../src/shared/phi-don-hien-thi";
 import { nhanCamKet } from "../src/shared/cam-ket-xe";
-import { can, holdsPartner, seesOnlyAssignedOrders } from "../src/shared/permissions";
+import { can, holdsPartner, laTaiKhoanBenNgoai, seesOnlyAssignedOrders } from "../src/shared/permissions";
 import { anTienNhapNguoiKhac } from "../src/shared/tu-cach-hien-thi";
 import { CAU_NHAC_NOP_TIEN, CAU_PHIEU_CHUA_XAC_NHAN, NHAN_DA_TRA_LAI, TEN_PHIEU_CONG_NO, cauMayGhiKhachDaTra, dongDaThu, laTaiKhoanDoiTac, soCanChuyen, soVuotCongNo } from "../src/shared/cong-no-dai-ly";
 import { khoiKhoanNop } from "./khoan-nop-ui";
@@ -1791,7 +1791,10 @@ function render(order: Order, history: AuditEntry[], canModify: boolean, handler
   // thanh việc (có «⋯» ở cuối), hai cột (tệp kiểu đưa cột phụ lên trước khi vùng nội dung hẹp), nút chính dính đáy. Vùng nội dung từ 560: thanh việc lên đầu
   // trang, ngay dưới dòng đầu trang (CT-4, luật `order` ở khối Chi tiết đơn của public/app.css); từ 800: hai cột 7/5, từ 1040: 8/4. Cột chính mở đầu bằng «Dịch vụ»,
   // «Lịch sử» nằm cuối; hai khối «ai lo đơn này» ở cột phụ ngay dưới «Thanh toán» (CT-5, CT-6).
-  const phuTrach = [banHangCard(order), handlerCard(order, handler)].filter((x): x is HTMLElement => x !== null);
+  // Nhập PR 5 của kho nhóm (chủ dự án bên kho nhóm 17/12/2026): vai bên ngoài (Đối tác, Cộng tác viên, Hướng dẫn viên độc lập, Tài xế đối tác…) không thấy khối «Người phụ trách» và không có dòng tên
+  // dịch vụ nhắc lại ở đầu thẻ «Dịch vụ». Chỉ ẩn ở giao diện; máy chủ không đổi.
+  const laBenNgoai = laTaiKhoanBenNgoai(staff!);
+  const phuTrach = [laBenNgoai ? null : banHangCard(order), handlerCard(order, handler)].filter((x): x is HTMLElement => x !== null);
   replaceChildren(
     root,
     // Mã đơn nằm ở thanh trên (khung gốc); h1 ở đây chỉ còn phục vụ trình đọc màn hình (axe page-has-heading-one), ẩn khỏi mắt (CSS `.detail-head h1`).
@@ -1816,7 +1819,7 @@ function render(order: Order, history: AuditEntry[], canModify: boolean, handler
           const xe = khoiXe(order, sid);
           const dg = khoiChang(order, sid, canDatGap, duocDatGap);
           return xe && dg ? h("div", null, xe, dg) : xe ?? dg;
-        }, chiCanThuCua(order)),
+        }, chiCanThuCua(order), laBenNgoai),
 
         // CT-5: «Khách hàng» rồi «Đưa đón», mỗi khối kín hàng (chia đôi ở 1280 làm số điện thoại khách gãy dòng — người chấm giao diện 05/12).
         khoiKhung(

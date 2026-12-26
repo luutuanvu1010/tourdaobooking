@@ -40,6 +40,9 @@ export const EXTERNAL_PERMISSIONS = ["PARTNER", "DRIVER_PARTNER"] as const satis
 /** Mã quyền này có thuộc EXTERNAL_PERMISSIONS không (đọc hằng trên — không phải tập thứ hai). */
 export const isExternalPermission = (p: PermissionCode): boolean => (EXTERNAL_PERMISSIONS as readonly PermissionCode[]).includes(p);
 
+/** Tài khoản BÊN NGOÀI công ty: có quyền và MỌI quyền đều thuộc `EXTERNAL_PERMISSIONS` (Đối tác, Cộng tác viên, Hướng dẫn viên độc lập, Công ty lữ hành, Tài xế đối tác…). Tài khoản lai có thêm quyền nội bộ là nội bộ. Chỉ hỏi DANH TÍNH để ẩn/hiện ở giao diện, không cấp hay chặn thao tác nào. */
+export const laTaiKhoanBenNgoai = (who: { readonly permissions: readonly PermissionCode[] }): boolean => who.permissions.length > 0 && who.permissions.every(isExternalPermission);
+
 /**
  * Phạm vi của một ô: `none` không được; `own` chỉ đơn của mình (`orders.staff_id`); `assigned` chỉ việc đang được giao (N2);
  * `ownOrAssigned` một trong hai; `any` tất cả.
