@@ -30,7 +30,7 @@ test("ai có mục mới thì «Trả sau của tôi» chỉ còn hai câu; ai K
   assert.equal(coMucCongNo(nguoi("SALES")), false);
   assert.match(doc("web/tra-sau-cua-toi.ts"), /!coMucCongNo\(staff\) && \(r\.don\.length === 0/);
   assert.match(doc("web/cong-no-cua-toi.ts"), /if \(!coMucCongNo\(staff\)\) return;/);
-  assert.match(doc("src/modules/billing/index.ts"), /"\/api\/cong-no\/cua-toi"[^\n]*\n\s*if \(!coMucCongNo\(staff\)\) return FORBIDDEN_VIEW\(\);/);
+  assert.match(doc("src/modules/billing/index.ts"), /"\/api\/cong-no\/cua-toi"[^\n]*\n\s*if \(!coMucCongNo\(staff\) \|\| !can\(staff, "credit\.own\.view", \{ ownerId: staff\.id \}\)\) return FORBIDDEN_VIEW\(\);/);
 });
 
 test("mọi luật kiểu của mục đều khoanh trong #cong-no-cua-toi (26/12/2026: một luật chung của tiêu đề khối từng làm hỏng màn khác)", () => {

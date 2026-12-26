@@ -37,9 +37,9 @@ Bỏ lọc theo tư cách: 6 bài đỏ. Thay luật đối tác thuần bằng 
 
 ## Chờ chủ
 
-1. (Đã đóng 26/12: chủ «đồng ý».) Đơn đã «Hoàn thành» còn nợ được tính ở thẻ và ở mục; luật nằm ở một câu đọc (`doi_tac_no_orders`) và một dòng lọc ở `donNoDoiTac`.
+1. (Đã đóng 26/12: chủ «đồng ý».) Đơn đã «Hoàn thành» còn nợ được tính ở thẻ và ở mục; luật nằm ở câu chọn đơn (`donXongCanTinh`) và một dòng lọc ở `donNoDoiTac`.
    - Nợ kiểu này sinh ra sau bước «Hoàn thành», bằng yêu cầu điều chỉnh có người thứ hai duyệt (đã thử qua lệnh thật: huỷ khoản nộp đã xác nhận, huỷ khoản thu sau bước chốt đều bị từ chối).
-   - Tốc độ, 3.000 đơn «Hoàn thành» hết nợ, SQLite trong bộ nhớ: cách ghi sổ mới 14 ms (bỏ ngay ở câu đọc); cách cũ khoảng 450 ms. Số câu truy vấn không tăng. D1 thật chưa đo. Đơn không mang dấu cách mới vẫn được tính lại mỗi lần Kế toán mở thẻ: xem lại khi tới vài nghìn đơn.
+   - Tốc độ, 3.000 đơn «Hoàn thành» hết nợ, SQLite trong bộ nhớ: cách ghi sổ mới 14 ms (bỏ trước khi tính); cách cũ khoảng 450 ms. Số câu truy vấn không tăng. D1 thật chưa đo. Đơn không mang dấu cách mới vẫn được tính lại mỗi lần Kế toán mở thẻ: xem lại khi tới vài nghìn đơn.
    - Phá có chủ ý: bỏ vế giá vốn, bỏ vế đơn cách cũ, đảo dấu số dư, tính cả số âm đều làm bài đỏ; đã hoàn nguyên.
    - **Còn chờ chủ:** đơn «Hoàn thành» mà Tour Đảo cần trả lại đối tác vẫn không hiện ở thẻ hay ở mục.
 2. (Đã đóng 26/12.) Đơn đang ân hạn: mục mới ghi lại «Quá hạn, đang trong ân hạn tới …», cùng câu với danh sách cũ (`cauDangAnHan`); đơn «chờ vé» giữ «Hạn trả: tính khi đủ vé».

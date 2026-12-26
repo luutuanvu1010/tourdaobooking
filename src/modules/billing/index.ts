@@ -825,7 +825,7 @@ export const billingModule: AppModule = {
     // giữ ô `credit.own.view` phạm vi own (`coMucCongNo`, cùng vị từ với giao diện; KHÔNG dùng `laTaiKhoanDoiTac`, nó chỉ loại Kế toán). Hồ sơ LẤY TỪ PHIÊN: route không đọc tham số,
     // thân hay header nào. Tư cách tổ chức tính MỘT lần theo tập, lọc trong bộ nhớ bằng cùng vị từ với route Phiếu (`xemDuocPhieuCongNo`).
     route("GET", "/api/cong-no/cua-toi", "orders", async ({ env, staff, toChucToiQuanLy, tuCachCuaToi }) => {
-      if (!coMucCongNo(staff)) return FORBIDDEN_VIEW();
+      if (!coMucCongNo(staff) || !can(staff, "credit.own.view", { ownerId: staff.id })) return FORBIDDEN_VIEW();
       const [quanLy, tuCach] = await Promise.all([toChucToiQuanLy(), tuCachCuaToi()]);
       return json((await congNoCuaToi(env.DB, staff, { quanLy, dangGan: tuCach.filter((t) => t.laToChuc).map((t) => t.partyId) })) satisfies CongNoCuaToiResponse);
     }),
