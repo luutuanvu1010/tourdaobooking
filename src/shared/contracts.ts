@@ -2967,7 +2967,8 @@ export interface OrderPaymentsResponse {
    * VẮNG khi người xem không thuộc nhóm được nhận số nợ ở danh sách (ADR-0279 Đ3 mục 2), đơn chưa xác nhận / đã huỷ, hoặc đơn thuộc hai nhóm của ADR-0280 Đ1 mục 9 — khi đó trang
    * đơn giữ như bản 3.115. Có trường này thì phần giá bán cho khách KHÔNG in dòng «Còn lại». Giao diện vẽ đúng trường này, không tự tính.
    */
-  noDoiTac?: { no: number; nhan: string };
+  /** `coQr` (ADR-0295 Đ-D1): phiếu công nợ của đơn đang có mã QR (còn số phải chuyển và công ty đã cài tài khoản nhận tiền) ⇒ nút mở phiếu tên «Quét QR thanh toán»; không thì «Xem phiếu công nợ». */
+  noDoiTac?: { no: number; nhan: string; coQr: boolean };
   quyenHoanThanh: boolean;
   coTheHoanThanh: boolean;
   /** Người xem được chọn người thu khác mình / Công ty, và chọn ngày phát sinh khác hôm nay (Kế toán, Toàn quyền). */

@@ -2,6 +2,7 @@
 // Việc 1 của kế hoạch `docs/superpowers/plans/2026-12-22-adr-0280-don-doi-tac-theo-no-ke-hoach.md`: công thức «Đã thu» của hàm «Công nợ đại lý» thêm (d) tiền quầy nhà cung cấp đã
 // được Kế toán xác nhận (Đ2) và (e) phần nộp của bên đặt vượt tiền đang giữ (Đ3 mục 2). Các việc sau thêm bài vào tệp này. Tên người, SĐT là GIẢ.
 import { test } from "node:test";
+// `coQr: false` ở các dòng so `noDoiTac` (ADR-0295 Đ-D1, G4): khung thử của tệp này chưa cài tài khoản nhận tiền của công ty nên phiếu không có mã QR; ca có mã: src/ten-nut-phieu-theo-qr.test.ts.
 import assert from "node:assert/strict";
 // tệp .mjs không có khai kiểu; typecheck không phủ *.test.ts
 import { world, seedStaff } from "../tests/audit/harness.mjs";
@@ -411,7 +412,7 @@ test("tiêu chí 10 — nhóm 1 của Đ1 mục 9 (bản chụp hoa hồng ghi H
   const { w } = await setup();
   const id = await donXacNhan(w, [TOUR(1_000_000), TOUR(500_000)]);
   // Trước: đơn đi luật công nợ (hai dịch vụ, một bên hưởng là bên đặt) — nợ 1.350.000.
-  assert.deepEqual((await tien(w, id)).noDoiTac, { no: 1_350_000, nhan: "Đối tác nợ Tour Đảo" });
+  assert.deepEqual((await tien(w, id)).noDoiTac, { no: 1_350_000, nhan: "Đối tác nợ Tour Đảo", coQr: false });
   assert.deepEqual(await tongConThieu(w, KT), [1_350_000, 1]);
   // Dựng: bản chụp của dịch vụ thứ hai được thay bằng bản mới (bảng chỉ-thêm: bản mới trỏ bản cũ) ghi người hưởng là đối tác KHÁC ⇒ đơn có hai bên được hưởng.
   const cot = (w.q("SELECT name FROM pragma_table_info('ord_service_terms')") as { name: string }[]).map((c) => c.name);
@@ -433,7 +434,7 @@ test("Đ1 mục 6 — Thực tập là người lập đơn nhận dòng số n�
   const { w } = await setup();
   const cuaToi = await donXacNhan(w, [TOUR(1_000_000)], { owner: TT });
   const cuaNguoiKhac = await donXacNhan(w, [TOUR(1_000_000)]);
-  assert.deepEqual((await tien(w, cuaToi, TT)).noDoiTac, { no: 900_000, nhan: "Đối tác nợ Tour Đảo" });
+  assert.deepEqual((await tien(w, cuaToi, TT)).noDoiTac, { no: 900_000, nhan: "Đối tác nợ Tour Đảo", coQr: false });
   assert.equal((await tien(w, cuaToi, KT)).noDoiTac.no, (await phieu(w, cuaToi)).conLai);
   const r = await w.call("GET", `/api/orders/${cuaNguoiKhac}/payments`, { as: TT });
   assert.equal(r.status, 403, "Thực tập ngoài phạm vi không mở được tiền của đơn");

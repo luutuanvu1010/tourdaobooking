@@ -834,7 +834,7 @@ function tienCard(order: Order): HTMLElement {
   // không bao giờ mất nút (ADR-0271 Đ2). Khối «Hoa hồng của bạn» không còn dựng cho Đối tác nên nút không bị dời đi đâu (`nutCongNoDoiTac` luôn null).
   let choCongNo: HTMLElement | null = null;
   if (coPhieu && order.status === "confirmed") {
-    const cn = nutCongNo(order, noDoiTac != null && noDoiTac.no <= 0);
+    const cn = nutCongNo(order, noDoiTac != null && !noDoiTac.coQr); // tên nút theo việc phiếu có mã QR (máy chủ nói), không tự suy từ số nợ
     if (laDoiTac) {
       choCongNo = thanhNut({ "data-khoi": "cho-cong-no" }, cn);
       if (sauNoDoiTac >= 0) { rows.splice(sauNoDoiTac, 0, choCongNo); choCongNo = null; }
