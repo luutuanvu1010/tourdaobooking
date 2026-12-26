@@ -114,6 +114,14 @@ Người kiểm độc lập thấy thân bài chưa khớp luật mới ở b�
 
 Ghi thêm: «duyệt tạm» và «7 ngày» ở Đ7 bước 1 và câu duyệt mẫu là lịch sử. Giá trị giữ chỗ ở Đ4 chỉ dùng cho cột không cho phép rỗng, không mang thông tin. Hai lựa chọn của người soạn chưa khai: chỉ Toàn quyền đọc sổ xoá; chặn dùng lại phần tiền của mã giao dịch.
 
+## Đổi thứ tự ở Đ7 (lời chủ 26/12/2026)
+
+Chủ gõ, nguyên văn: «không cần tạo bản chạy thử, làm luôn trên bản thật vì dữ liệu hầu hết là demo».
+
+- **Bỏ bản Development** cho lần này. Thay bằng một lượt thử trên bản sao dữ liệu thật ở máy của chủ (`scripts/thu-xoa-han-tren-ban-sao.mjs`), phải đạt trước khi phát hành.
+- **Cách hiểu của người soạn, chờ chủ xác nhận:** phát hành trước, nâng ghim `playbook/` sau. Bộ luật mới đòi mọi lần phát hành qua một môi trường thử, nên nâng ghim khi chưa có môi trường đó thì mọi bản sau đều trái luật. Trong lúc chờ, lệnh này dựa vào luật gốc `v4.0.0` chủ đã phê chuẩn; bản sao luật trong dự án (v2.3.0) vẫn ghi cấm. Đây là chỗ lệch có tên, chủ nhận, trả khi nâng ghim.
+- «Hầu hết là demo»: từ 25/12 trên bản chạy thật có đơn thật. Lệnh chỉ xoá đơn người bấm chọn, trong «Dữ liệu đã xoá».
+
 ## Câu duyệt mẫu
 
 «Duyệt tạm ADR-0288 và đề xuất sửa luật ngày 26/12, chốt sau 7 ngày nếu tôi không rút, cho ghi vào kho luật gốc; cho phép xây trên HC-5.19 và HC-4.2, có ghi lý do.»

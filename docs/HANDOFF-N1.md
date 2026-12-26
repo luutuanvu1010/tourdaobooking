@@ -14,6 +14,30 @@ Chủ tự chạy `day-len` rồi `npm run trien-khai` chiều 25/12/2026. Các 
 - Lỗ còn mở, định vá ở bản sau: gỡ loại đối tác của hồ sơ còn nợ thì đơn về luật cũ (vé có thể mở sớm, sửa số khách có thể vượt hạn mức); Kế toán sửa tay hoa hồng của đơn trả sau có thể làm nợ vượt hạn mức.
 - Hoàn tác: phát hành lại 3.118 là về luật cũ, không có dữ liệu phải lùi.
 
+## RUNBOOK — Phiên bản 3.121, CHƯA PHÁT HÀNH (ADR-0288: «Xoá hẳn» đơn; một migration `0243_xoa_han_don`)
+
+Soạn 26/12/2026. Nền: bản 3.120 đang chạy (đọc `/api/auth/config` trưa 26/12). Chủ quyết không dựng bản thử; thay bằng lượt thử trên bản sao dữ liệu thật ở máy của chủ (mục A).
+
+### A. Trước khi phát hành (chủ chạy, chỉ đọc bản chạy thật)
+
+1. Sao lưu: `node scripts/sao-luu.mjs --dich "<thư mục cất>" --khong-r2`. Giữ tệp này: nó là đường lùi của dữ liệu.
+2. Thử trên bản sao, ở thư mục của nhánh: `node scripts/thu-xoa-han-tren-ban-sao.mjs "<tệp vừa tạo>"`. Phải ra **ĐẠT**. Chưa đạt thì dừng, gửi khối «DÁN CHO AI».
+
+### B. Phát hành
+
+`npm run day-len -- worktree-xoa-han-don`, chờ GitHub kiểm xong (có migration nên không nhập ngay), rồi `npm run trien-khai`; trả lời «c» ở câu áp MỘT migration. Áp xong phải triển khai ngay.
+
+### C. Sau khi phát hành
+
+1. Trang «Dữ liệu đã xoá» có nút «Xoá hẳn». Xoá hẳn MỘT đơn thử không có tiền trước, xem đơn rời trang và Nhật ký có dòng «Xoá hẳn đơn».
+2. Rồi mới xoá hẳn phần còn lại. Từ 25/12 trên bản chạy thật có đơn thật: xem kỹ từng mã trước khi bấm.
+3. Chủ chạy `node scripts/audit-invariants.mjs --db remote` (chỉ đọc).
+
+### D. Lùi bản
+
+- **Chưa xoá hẳn đơn nào:** lùi về mã 3.120 được, để nguyên migration 0243 (chỉ thêm; các lớp chặn cũ vẫn chặn như trước khi không có vé xoá). CHƯA chạy thử mã 3.120 trên cơ sở dữ liệu có 0243.
+- **Đã xoá hẳn dù một đơn:** mã 3.120 không biết đơn rỗng: đơn đó hiện lại ở «Dữ liệu đã xoá» với tên trống, «Khôi phục» bị cơ sở dữ liệu từ chối. Không mất gì thêm. Đơn đã xoá hẳn chỉ lấy lại được bằng cách đưa CẢ cơ sở dữ liệu về điểm khôi phục, mất mọi dữ liệu ghi sau đó.
+
 ## RUNBOOK — Phiên bản 3.120, CHƯA PHÁT HÀNH (ADR-0283, 0284, 0287: cách ghi sổ mới của đơn đối tác; một migration `0242`)
 
 Soạn 25/12/2026, sửa 26/12/2026 sau lượt kiểm độc lập cuối. Hai việc tách nhau: **phát hành** (mọi đơn vẫn theo cách cũ) và **đặt ngày bắt đầu** (đơn đối tác xác nhận từ ngày đó theo cách mới). Lệnh phát hành và nút đặt ngày đều do chủ tự làm.

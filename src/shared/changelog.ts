@@ -17,6 +17,16 @@ export interface ReleaseNote { readonly version: string; readonly date: string; 
 /** Mới nhất ở ĐẦU. */
 export const CHANGELOG: readonly ReleaseNote[] = [
   {
+    // ADR-0288 (chủ duyệt 26/12/2026): «Xoá hẳn» đơn từ «Dữ liệu đã xoá». CÓ một migration (0243).
+    version: "3.121",
+    date: "2026-12-26",
+    items: [
+      { kind: "moi", text: "Trang «Dữ liệu đã xoá» có nút «Xoá hẳn» cho từng đơn hoặc nhiều đơn đã chọn. Đơn mất hẳn cùng tiền của đơn, không khôi phục được." },
+      { kind: "moi", text: "Trước khi «Xoá hẳn», máy nêu số tiền sẽ mất và hỏi lý do, mã PIN. Đơn có tiền thì phải xác nhận chứng từ đã được lưu." },
+      { kind: "doi", text: "Quản trị mở được trang «Dữ liệu đã xoá» để xoá hẳn đơn. «Khôi phục» vẫn chỉ Quản trị hệ thống làm được." },
+    ],
+  },
+  {
     // ADR-0283, ADR-0284 (chủ duyệt 25/12/2026 «ok theo khuyến nghị»), ADR-0287 (chủ «duyệt quyết định 0287, gồm cả ba điểm trên»): sổ của đơn đối tác chỉ ghi đối tác với Tour Đảo. CÓ một migration (0242, số tạm).
     // Phát hành khi CHƯA đặt ngày bắt đầu: mọi đơn vẫn theo cách cũ. Số 3.120 TẠM: chỉnh số và ngày nếu bản khác nhập trước.
     version: "3.120",
