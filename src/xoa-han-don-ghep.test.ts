@@ -93,7 +93,7 @@ test("Đ3 mục 5: tệp ảnh của đơn gỡ khỏi kho sau lô; kho lỗi th
   w.sqlite.exec("PRAGMA ignore_check_constraints = OFF");
   ok(await thuCk(w, x, 1_000_000, "FT0009", 1_000_000));
   for (const t of w.q("SELECT name FROM sqlite_master WHERE type = 'trigger' AND tbl_name = 'bil_receipt_proof' AND sql LIKE '%BEFORE INSERT%'") as { name: string }[]) w.sqlite.exec(`DROP TRIGGER "${t.name}"`);
-  w.sqlite.prepare("INSERT INTO bil_receipt_proof (id, receipt_id, storage_key, content_kind, byte_size, content_hash, stored_at, created_at, updated_at) VALUES ('bl', (SELECT id FROM bil_payment_receipt WHERE order_id = ?), ?, 'image/jpeg', 1, ?, ?, ?, ?)").run(x, `bln/${"a".repeat(32)}`, "b".repeat(64), AT, AT, AT);
+  w.sqlite.prepare("INSERT INTO bil_receipt_proof (id, receipt_id, storage_key, content_kind, byte_size, content_hash, stored_at, created_at, created_by, updated_at, updated_by) VALUES ('bl', (SELECT id FROM bil_payment_receipt WHERE order_id = ?), ?, 'jpg', 1, ?, ?, ?, ?, ?, ?)").run(x, `bln/${"a".repeat(32)}`, "b".repeat(64), AT, AT, A, AT, A);
   const daGo: string[] = [];
   let hong = true;
   w.env.BIEN_LAI = { delete: async (k: string) => { daGo.push(k); } };
@@ -110,7 +110,7 @@ test("Đ3 mục 5: tệp ảnh của đơn gỡ khỏi kho sau lô; kho lỗi th
   assert.equal(n(w, "SELECT count(*) AS n FROM abg_photo WHERE order_id = ?", y), 1);
 });
 
-test("tiêu chí 8 + Đ3 mục 3, 4: chuyến chở khách hai đơn — xoá hẳn một đơn, suất, bản chốt, chi phí, điểm dừng của đơn kia không đổi; địa chỉ chỉ của đơn bị xoá thì ghi đè; vé đã mở mang dấu mở", async () => {
+test("tiêu chí 8 + Đ3 mục 3: chuyến chở khách hai đơn — xoá hẳn một đơn, suất, bản chốt, chi phí, điểm dừng của đơn kia không đổi; địa chỉ chỉ của đơn bị xoá thì ghi đè", async () => {
   const dongHo = DP.batDongHo();
   try {
     const w = DP.setup();
@@ -156,5 +156,35 @@ test("Đ6: số dòng của đơn đổi giữa lúc đếm và lúc ghi ⇒ c�
   assert.equal(n(w, "SELECT count(*) AS n FROM ord_purge_ticket"), 0);
   assert.deepEqual(ok(await w.call("POST", "/api/orders/xoa-han/xem-truoc", { as: SUP, body: { ids: [x] } })).don[0].soHoaDon, ["HD1"]);
   assert.equal(ok(await xoaHan(w, [x])).daXoa.length, 1);
+});
+
+test("Đ3 mục 4: vé khách đã mở — mất phân bổ, lần giao, lượt quét, đường dẫn; vé ở lại «đã huỷ» và mang dấu đã mở nên không nhập lại được; vé của đơn khác không đổi", async () => {
+  const w = the();
+  const [x, y] = [don(w), don(w)];
+  for (const b of ["vdt_ticket", "vdt_allocation", "vdt_scan", "vdt_delivery", "vdt_guest_link"])
+    for (const t of w.q("SELECT name FROM sqlite_master WHERE type = 'trigger' AND tbl_name = ? AND sql LIKE '%BEFORE INSERT%' AND name <> 'vdt_ticket_opened_no_reimport'", b) as { name: string }[]) w.sqlite.exec(`DROP TRIGGER "${t.name}"`);
+  w.sqlite.exec("PRAGMA foreign_keys = OFF; PRAGMA ignore_check_constraints = ON");
+  const cot = (bang: string) => (w.q(`PRAGMA table_info(${bang})`) as { name: string; notnull: number; dflt_value: unknown }[]);
+  const chen = (bang: string, gt: Record<string, unknown>) => {
+    const c = cot(bang).filter((k) => k.name in gt || (k.notnull === 1 && k.dflt_value === null)).map((k) => k.name);
+    w.sqlite.prepare(`INSERT INTO ${bang} (${c.join(", ")}) VALUES (${c.map(() => "?").join(", ")})`).run(...c.map((k) => gt[k] !== undefined ? gt[k] : (/_at$/.test(k) ? AT : "1")));
+  };
+  for (const [id, k] of [[x, "x"], [y, "y"]] as const) {
+    chen("vdt_ticket", { id: `ve-${k}`, batch_id: "lo", ticket_code: `MA-VE-${k}`, status: "VOID", valid_from: "2026-01-01", valid_to: "2099-01-01", content_hash: `bam-${k}`, storage_key: `khoa-${k}`, serial: `VE_${k}` });
+    chen("vdt_allocation", { id: `pb-${k}`, ticket_id: `ve-${k}`, order_id: id, order_service_id: `${id}-s`, pax_group: "ADULT", slot_no: 1, revealed_at: AT, released_at: AT, release_reason: "DON_HUY" });
+    chen("vdt_delivery", { id: `gi-${k}`, allocation_id: `pb-${k}` });
+    chen("vdt_scan", { id: `qu-${k}`, ticket_id: `ve-${k}`, allocation_id: `pb-${k}`, order_id: null, ket_qua: "CHI_XEM", so_khach: 1 });
+    chen("vdt_guest_link", { id: `dd-${k}`, order_id: id, token_hash: `t-${k}` });
+  }
+  w.sqlite.exec("PRAGMA ignore_check_constraints = OFF; PRAGMA foreign_keys = ON");
+  const cuaY = () => JSON.stringify(["vdt_ticket WHERE id = 've-y'", "vdt_allocation WHERE id = 'pb-y'", "vdt_delivery WHERE id = 'gi-y'", "vdt_scan WHERE id = 'qu-y'", "vdt_guest_link WHERE id = 'dd-y'"].map((b) => w.q(`SELECT * FROM ${b}`)));
+  const truoc = cuaY();
+  vaoDaXoa(w, x);
+  const r = ok(await xoaHan(w, [x]));
+  assert.equal(r.daXoa.length, 1, JSON.stringify(r));
+  for (const b of ["vdt_allocation WHERE id = 'pb-x'", "vdt_delivery WHERE id = 'gi-x'", "vdt_scan WHERE id = 'qu-x'", "vdt_guest_link WHERE id = 'dd-x'"]) assert.equal(n(w, `SELECT count(*) AS n FROM ${b}`), 0, b);
+  assert.deepEqual({ ...w.q("SELECT status, opened_at FROM vdt_ticket WHERE id = 've-x'")[0] }, { status: "VOID", opened_at: AT });
+  assert.equal(cuaY(), truoc);
+  assert.throws(() => chen("vdt_ticket", { id: "ve-lai", batch_id: "lo", ticket_code: "MA-VE-x", status: "AVAILABLE", valid_from: "2026-01-01", valid_to: "2099-01-01", content_hash: "khac", storage_key: "khac", serial: "VE_z" }), /vdt_|nhập lại|mở/);
 });
 void svc;
