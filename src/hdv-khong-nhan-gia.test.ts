@@ -150,6 +150,12 @@ test("giữ nguyên: đơn cách ghi cũ gửi cho hướng dẫn viên; tài kh
   assert.equal((await w.call("GET", `/api/orders/${cu}/receipt`, { as: HDV })).status, 200);
   assert.equal((await w.call("GET", `/api/orders/${cu}/payments`, { as: HDV })).json.noDoiTac.no, 997_500);
   assert.equal((await w.call("GET", "/api/dispatch/mine", { as: HDV })).json.assignments.find((a: { orderId: string }) => a.orderId === cu).total, 1_050_000);
+  // Lượt sửa 27/12 (ADR-0295 Đ-C1): danh sách Đơn hàng của hướng dẫn viên xin `banLe` ⇒ đơn cách cũ chỉ về số khách còn phải trả, không về số đối tác nợ; không xin thì dữ liệu gửi như bản 3.128.
+  const so = async (body: object) => (await w.call("POST", "/api/ledger/balances", { as: HDV, body })).json;
+  const le = await so({ orderIds: [cu, moi], banLe: true });
+  assert.deepEqual(["noDoiTac" in le, Object.keys(le.balances), le.balances[cu].conLai], [false, [cu], 1_050_000]);
+  assert.equal((await so({ orderIds: [cu, moi] })).noDoiTac[cu].no, 997_500, "đơn cách cũ, không xin banLe: giữ như 3.128");
+  assert.match(readFileSync(join(GOC, "../web/orders.ts"), "utf8"), /"\/api\/ledger\/balances", \{ method: "POST", body: \{ orderIds: rows\.map\(\(r\) => r\.id\), banLe: seesOnlyAssignedOrders\(await nhanVien\) \} \}/, "màn Đơn hàng xin số bán lẻ cho người chỉ xem đơn được giao");
   w.sqlite.prepare("INSERT INTO stf_permission (id, staff_id, permission_type_code, valid_from_at, created_at, updated_at) VALUES ('p-kiem', ?, 'SALES', '2026-10-01T00:00:00.000Z', '2026-10-01T00:00:00.000Z', '2026-10-01T00:00:00.000Z')").run(HDV);
   const k = (await w.call("GET", `/api/orders/${moi}`, { as: HDV })).json.order;
   assert.deepEqual([k.total > 0, "chiCanThu" in k], [true, false], "kiêm Bán hàng: theo quyền Bán hàng");

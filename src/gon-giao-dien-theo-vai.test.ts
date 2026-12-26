@@ -148,11 +148,11 @@ test("E1: màn Tạo / Sửa đơn và Hướng dẫn của Đối tác không c
   assert.match(doc("web/order-form.ts"), /cauTranGiamGiaForm\(tongTinhTran\(dong\), dong\.some\(dongVuotThanhTien\), holdsPartner\(staff\)\)/);
 });
 
-test("E5: thẻ đơn có nút phiếu công nợ ở danh sách của tài khoản Đối tác không có dòng «Tổng» (giá bán); thẻ khác giữ", () => {
-  assert.match(doc("web/order-card.ts"), /if \(o\.total !== undefined && !o\.xemPhieu\) detailLines\.push\(h\("div", null, "Tổng ", vnd\(o\.total\)\)\);/);
-  // cờ chỉ tới tài khoản Đối tác; đơn mang `chiCanThu` không còn `total` từ máy chủ (bài ở src/so-luong-a-bien-nhan-va-can-thu.test.ts)
+test("E5: thẻ đơn ở danh sách của tài khoản Đối tác không có dòng «Tổng» (giá bán) ở MỌI đơn, kể cả nháp, chờ, huỷ; vai khác giữ", () => {
+  assert.match(doc("web/order-card.ts"), /if \(o\.total !== undefined && !o\.anTong\) detailLines\.push\(h\("div", null, "Tổng ", vnd\(o\.total\)\)\);/);
+  assert.match(doc("web/orders.ts"), /orderCard\(\{ \.\.\.o, href: `\/order\?id=\$\{o\.id\}`, \.\.\.o\.trip, index, anTong: holdsPartner\(staff\) \}\);/, "cờ theo người xem, không theo từng đơn");
+  // đơn mang `chiCanThu` không còn `total` từ máy chủ (bài ở src/so-luong-a-bien-nhan-va-can-thu.test.ts)
   assert.match(doc("src/modules/orders/index.ts"), /\? \{ \.\.\.o, total: undefined, chiCanThu: true as const \} : o\)/);
-  assert.match(doc("src/modules/orders/index.ts"), /ADR-0271 Đ2: cờ nút phiếu công nợ theo từng hàng — chỉ tài khoản Đối tác/);
 });
 
 test("F1: một tên «Biên lai khách lẻ» cho mọi vai; tên cũ không còn ở giao diện và hướng dẫn; chữ «biên lai» của ảnh chuyển khoản giữ nguyên", () => {

@@ -1,5 +1,5 @@
-import { can, seesAllOrders } from "../src/shared/permissions";
-import { KHOANG_NHANH, LOC_TRONG, NGUOI_LAP_TOI_CU, boDieuKien, chipLocDon, chotLocDon, docLocDaNho, docLocDon, dsNguoiLapChon, khoangNhanh, kiemLocNhapKeToan, soDieuKienLoc, thamSoLocDon, type LocDonMan } from "../src/shared/loc-don";
+import { can, holdsPartner, seesAllOrders, seesOnlyAssignedOrders } from "../src/shared/permissions";
+import { KHOANG_NHANH, LOC_TRONG, NGUOI_LAP_TOI_CU, NHAN_DON_TOI_LAP, NHAN_NGUOI_LAP_DA_CHON, boDieuKien, chipLocDon, chotLocDon, docLocDaNho, docLocDon, dsNguoiLapChon, khoangNhanh, kiemLocNhapKeToan, soDieuKienLoc, thamSoLocDon, type LocDonMan } from "../src/shared/loc-don";
 import { STATUS_LABEL } from "../src/shared/order-status-label";
 import { vnToday } from "../src/shared/vn-date";
 import { moBangTruot } from "./bang-truot";
@@ -105,7 +105,7 @@ function row(o: OrderSummary, index: number): Row {
   // mục "Vòng sửa 2026-09-24"). `handlerSlot` thay cho `slot` cũ: vẫn cùng class `order-row-handler`/`is-pending`,
   // chỉ đổi CHỖ ĐỨNG (nay trong phần xổ xuống thay vì luôn hiện).
   // Các trường trùng tên của đơn đưa thẳng vào thẻ (kể cả `chiCanThu`: màn của hướng dẫn viên ở đơn theo luật sổ mới chỉ hiện số cần thu, web/don-can-thu.ts điền).
-  const { el, handlerSlot, tien } = orderCard({ ...o, href: `/order?id=${o.id}`, ...o.trip, index }); // mã đơn là UUID: không có ký tự cần mã hoá
+  const { el, handlerSlot, tien } = orderCard({ ...o, href: `/order?id=${o.id}`, ...o.trip, index, anTong: holdsPartner(staff) }); // ADR-0295 Đ-E5: tài khoản Đối tác không có dòng «Tổng» (giá bán) ở mọi đơn, kể cả nháp, chờ, huỷ // mã đơn là UUID: không có ký tự cần mã hoá
   // Tên điểm đến là ô con riêng (thẻ <i>, cho gói trang nhẹ): trong bảng thẳng cột nó xuống dòng dưới ngày giờ; dấu « · » do phần khung vẽ (lỗi đè chữ 11/12/2026).
   if (hienDD) el.querySelector(".order-row-when")?.append(h("i", null, o.diemDen.ten));
   const bh = h("div", { class: "order-row-handler is-pending" });
@@ -124,7 +124,7 @@ async function fillTien(rows: readonly Row[]): Promise<void> {
   if (rows.length === 0) return;
   let ra: Api.LedgerBalancesResponse;
   try {
-    ra = await api<Api.LedgerBalancesResponse>("/api/ledger/balances", { method: "POST", body: { orderIds: rows.map((r) => r.id) } });
+    ra = await api<Api.LedgerBalancesResponse>("/api/ledger/balances", { method: "POST", body: { orderIds: rows.map((r) => r.id), banLe: seesOnlyAssignedOrders(await nhanVien) } }); // ADR-0295 Đ-C1: người chỉ xem đơn được giao không thấy số đối tác nợ ở thẻ, cột «Còn thu» — chỉ số khách còn phải trả
   } catch {
     return;
   }
@@ -414,7 +414,7 @@ function moBoLoc(): void {
       return h("label", { class: "loc-dv" }, o, h("span", null, nhan));
     };
     const veNg = (): void => {
-      replaceChildren(ngDau, chon(null, "Mọi người"), chon(toiId, "Đơn tôi lập"));
+      replaceChildren(ngDau, chon(null, "Mọi người"), chon(toiId, NHAN_DON_TOI_LAP));
       if (dsNg === undefined) return;
       if (dsNg === null) {
         replaceChildren(ngDs, h("p", { class: "muted" }, "Chưa tải được danh sách người lập."));
@@ -422,7 +422,7 @@ function moBoLoc(): void {
       }
       const khop = dsNguoiLapChon(dsNg, toiId, ngTim.value, vnToday(new Date()));
       const daChon = nhap.nguoiLap !== null && nhap.nguoiLap !== toiId && !khop.slice(0, NGUOI_TOI_DA).some((x) => x.id === nhap.nguoiLap)
-        ? [chon(nhap.nguoiLap, tenNguoi.get(nhap.nguoiLap) ?? "Người lập đã chọn")]
+        ? [chon(nhap.nguoiLap, tenNguoi.get(nhap.nguoiLap) ?? NHAN_NGUOI_LAP_DA_CHON)]
         : [];
       const dong = khop.slice(0, NGUOI_TOI_DA).map((x) => chon(x.id, x.nhan));
       replaceChildren(

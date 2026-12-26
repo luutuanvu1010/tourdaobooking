@@ -71,6 +71,9 @@ export interface LocDonMan {
   diemDen: string | null;
 }
 export const LOC_TRONG: LocDonMan = { tu: null, den: null, dichVu: [], trangThai: [], nguoiLap: null, nhapKeToan: null, phuTrach: null, diemDen: null };
+/** Hai nhãn của ô «Người lập» — MỘT bản cho chip (ở đây) và bảng lọc (web/orders.ts); cũng để gói trang Đơn hàng không mang hai lần cùng một chữ (trần dung lượng, src/goi-trang-nhe.test.ts). */
+export const NHAN_DON_TOI_LAP = "Đơn tôi lập";
+export const NHAN_NGUOI_LAP_DA_CHON = "Người lập đã chọn";
 /** Dấu "Đơn tôi lập" của bộ lọc nhớ từ bản ≤ 1.45 (`cuaToi: true`). Không khớp dạng mã tài khoản nên không bao giờ trùng một người thật. */
 export const NGUOI_LAP_TOI_CU = ":toi";
 export type KhoaDieuKien = "ngay" | "dichVu" | "trangThai" | "nguoiLap" | "nhapKeToan" | "phuTrach";
@@ -122,7 +125,7 @@ export function chipLocDon(
   if (loc.trangThai.length) out.push({ khoa: "trangThai", nhan: loc.trangThai.map((t) => STATUS_LABEL[t]).join(", ") });
   if (loc.nguoiLap) {
     const toi = loc.nguoiLap === NGUOI_LAP_TOI_CU || (nguoi.toiId !== "" && loc.nguoiLap === nguoi.toiId);
-    out.push({ khoa: "nguoiLap", nhan: toi ? "Đơn tôi lập" : (nguoi.ten.get(loc.nguoiLap) ?? "Người lập đã chọn") });
+    out.push({ khoa: "nguoiLap", nhan: toi ? NHAN_DON_TOI_LAP : (nguoi.ten.get(loc.nguoiLap) ?? NHAN_NGUOI_LAP_DA_CHON) });
   }
   if (loc.nhapKeToan) out.push({ khoa: "nhapKeToan", nhan: loc.nhapKeToan === "da" ? "Đã nhập PM kế toán" : "Chưa nhập PM kế toán" });
   if (loc.phuTrach) out.push({ khoa: "phuTrach", nhan: "Chưa có người phụ trách" });

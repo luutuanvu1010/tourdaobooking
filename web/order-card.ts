@@ -65,8 +65,8 @@ export interface OrderCardData {
   dangCho?: true | undefined;
   /** ADR-0284 Đ6 mục 2: người xem chỉ được thấy số cần thu ⇒ thẻ không có «Tổng», «Đã trả», «Đối tác nợ Tour Đảo»; web/don-can-thu.ts điền số cần thu. */
   chiCanThu?: true;
-  /** Hàng có nút phiếu công nợ (ADR-0271 Đ2; chỉ tài khoản Đối tác nhận cờ này ở danh sách). */
-  xemPhieu?: true;
+  /** ADR-0295 Đ-E5: người xem là tài khoản Đối tác ⇒ thẻ không có dòng «Tổng» (giá bán) ở mọi đơn; số trên thẻ là số còn phải trả Tour Đảo. */
+  anTong?: boolean;
 }
 
 export interface OrderCardResult {
@@ -172,9 +172,9 @@ export function orderCard(o: OrderCardData): OrderCardResult {
   const detailLines: Child[] = [h("div", null, "Mã đơn: ", o.orderCode)];
   const daTraSlot = h("div", { hidden: true });
   detailLines.push(daTraSlot);
-  // ADR-0295 E5: hàng có nút phiếu công nợ (cờ `xemPhieu` — máy chủ chỉ gửi cho tài khoản Đối tác) không có dòng «Tổng» (giá bán): số trên thẻ là số còn phải trả Tour Đảo.
+  // ADR-0295 Đ-E5: tài khoản Đối tác (`anTong`, trang Đơn hàng truyền) không có dòng «Tổng» (giá bán) ở mọi đơn, kể cả nháp, chờ, huỷ: số trên thẻ là số còn phải trả Tour Đảo.
   // Đơn mang `chiCanThu` thì máy chủ đã không gửi `total` (ADR-0295 C2) nên không cần hỏi cờ đó ở đây — gói trang Đơn hàng đang đúng trần dung lượng.
-  if (o.total !== undefined && !o.xemPhieu) detailLines.push(h("div", null, "Tổng ", vnd(o.total)));
+  if (o.total !== undefined && !o.anTong) detailLines.push(h("div", null, "Tổng ", vnd(o.total)));
   if (o.pickupPlace) detailLines.push(h("div", null, "Đón tại ", o.pickupPlace));
   if (o.staffName) detailLines.push(h("div", null, "Người lập: ", o.staffName));
   detailLines.push(h("div", null, "Lập lúc: ", dateTime(o.createdAt)));
