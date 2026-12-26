@@ -7,7 +7,7 @@ import { readFileSync, readdirSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 // tệp .mjs không có khai kiểu; typecheck không phủ *.test.ts
-import { HDV, SALES, datMocSo, dichVuDau, donB, dung, dvMau, ghiThay, khoanCuoi, phuTrach, suaSoKhach, thu, xacNhanNop } from "../tests/audit/cua-ve-han-muc-khung.mjs";
+import { BEN, HDV, SALES, capHanMuc, datMocSo, dichVuDau, donB, dung, dvCoPhi, dvMau, ghiThay, khoanCuoi, phuTrach, suaSoKhach, thu, xacNhanNop } from "../tests/audit/cua-ve-han-muc-khung.mjs";
 import { boSoTienTrongCau, boSoTienTrongLichSu } from "./shared/an-gia-hdv.ts";
 
 type W = Awaited<ReturnType<typeof dung>>;
@@ -31,29 +31,74 @@ async function don(w: W) {
 }
 const bay = async () => { const w = await dung({ checkin: true }); await datMocSo(w); const id = await don(w); return { w, id }; };
 
-test("bài quét: không route GET nào trả giá bán, giá đại lý, số đối tác nợ của đơn theo luật sổ mới cho hướng dẫn viên đang phụ trách", async () => {
-  const { w, id } = await bay();
-  const no = (await w.call("GET", `/api/orders/${id}/payments`, { as: SALES })).json;
-  assert.ok(no.noDoiTac.no > 0 && no.conLai > 0, "chống bài rỗng: đơn mẫu có số để lộ");
-  const cam = [1_050_000, 1_040_000, 525_000, 997_500, 52_500, 410_000, 211_000, no.noDoiTac.no, no.conLai, no.phaiThu];
-  assert.ok(ROUTE_GET.length > 150, `đọc được danh sách route (${ROUTE_GET.length})`);
-  const dv = dichVuDau(w, id);
-  const rid = khoanCuoi(w, id);
-  const lo: string[] = [];
-  let ok = 0;
-  for (const duong of ROUTE_GET) {
-    const url = duong.replace(/:receiptId/g, rid).replace(/:serviceId/g, dv).replace(/:[A-Za-z]+/g, id);
-    const r = await w.call("GET", url, { as: HDV });
-    if (r.status === 200) ok++;
-    for (const so of cam) if (co(r.text, so)) lo.push(`GET ${duong} ⇒ ${so}`);
-  }
-  assert.ok(ok >= 8, `có route trả 200 thật cho hướng dẫn viên (${ok})`);
-  for (const body of [{ orderIds: [id] }, { orderIds: [id], banLe: true }]) {
-    const r = await w.call("POST", "/api/ledger/balances", { as: HDV, body });
-    assert.equal(r.status, 200, r.text);
-    for (const so of cam) if (co(r.text, so)) lo.push(`POST /api/ledger/balances ${JSON.stringify(body)} ⇒ ${so}`);
-  }
-  assert.deepEqual(lo, []);
+/** Ba ca của bài quét (người kiểm độc lập 27/12/2026 bắt ca Trả sau lọt): Trả lúc check-in đủ dấu vết, Trả sau (CREDIT), đơn có phí đưa đón. */
+const CA = {
+  "trả lúc check-in": async () => ({ ...(await bay()), camCung: [1_050_000, 1_040_000, 525_000, 997_500, 52_500, 410_000, 211_000] }),
+  "trả sau": async () => {
+    const w = await dung();
+    await datMocSo(w);
+    assert.equal((await capHanMuc(w, BEN, 1_100_000)).status, 201);
+    const id = await donB(w, { paymentTerm: "CREDIT", discount: 10_000 });
+    phuTrach(w, id);
+    return { w, id, camCung: [1_050_000, 1_040_000, 525_000, 997_500, 52_500, 1_100_000, 102_500] };
+  },
+  "có phí đưa đón": async () => {
+    const w = await dung({ phi: true });
+    await datMocSo(w);
+    const id = await donB(w, { discount: 10_000, declaredDeposit: 410_000 }, [dvCoPhi(35_000)]);
+    phuTrach(w, id);
+    return { w, id, camCung: [1_000_000, 990_000, 500_000, 1_020_000, 70_000, 35_000, 410_000] };
+  },
+} as const;
+
+for (const [ten, dungCa] of Object.entries(CA)) {
+  test(`bài quét (${ten}): không route GET nào, không lệnh ghi nào hướng dẫn viên gọi được, trả giá bán, giá đại lý, số đối tác nợ của đơn theo luật sổ mới`, async () => {
+    const { w, id, camCung } = await dungCa();
+    const vp = (await w.call("GET", `/api/orders/${id}`, { as: SALES })).json;
+    const no = (await w.call("GET", `/api/orders/${id}/payments`, { as: SALES })).json;
+    assert.ok(no.noDoiTac.no > 0 && no.conLai > 0, "chống bài rỗng: đơn mẫu có số để lộ");
+    if (ten === "trả sau") assert.ok(vp.traSau.no > 0, "chống bài rỗng: văn phòng thấy số nợ trả sau");
+    const cam = [...new Set([...camCung, no.noDoiTac.no, no.conLai, no.phaiThu, vp.order.total, vp.order.subtotal, vp.traSau?.no ?? 0].filter((n: number) => n > 0))];
+    assert.ok(ROUTE_GET.length > 150, `đọc được danh sách route (${ROUTE_GET.length})`);
+    const dv = dichVuDau(w, id);
+    const rid = w.q("SELECT id FROM bil_payment_receipt WHERE order_id = ? LIMIT 1", id)[0]?.id ?? id;
+    const lo: string[] = [];
+    const soi = (ten: string, chu: string) => { for (const so of cam) if (co(chu, so)) lo.push(`${ten} ⇒ ${so}`); };
+    let ok = 0;
+    for (const duong of ROUTE_GET) {
+      const url = duong.replace(/:receiptId/g, String(rid)).replace(/:serviceId/g, dv).replace(/:[A-Za-z]+/g, id);
+      const r = await w.call("GET", url, { as: HDV });
+      if (r.status === 200) ok++;
+      soi(`GET ${duong}`, r.text);
+    }
+    assert.ok(ok >= 8, `có route trả 200 thật cho hướng dẫn viên (${ok})`);
+    for (const body of [{ orderIds: [id] }, { orderIds: [id], banLe: true }]) {
+      const r = await w.call("POST", "/api/ledger/balances", { as: HDV, body });
+      assert.equal(r.status, 200, r.text);
+      soi(`POST /api/ledger/balances ${JSON.stringify(body)}`, r.text);
+    }
+    // Lệnh ghi hướng dẫn viên gọi được: câu từ chối lẫn phản hồi thành công đều không mang số. Thứ tự: lệnh bị từ chối trước, lệnh đổi đơn sau cùng.
+    const pax = (adult: number) => ({ reason: "khách đổi ý", services: [{ id: dv, pax: { adult, child: 0, senior: 0, infant: 0 } }] });
+    const GHI: [string, unknown][] = [
+      ["delivered", {}], ["handler-money-edit", pax(40)], ["handler-money-edit", pax(1)], ["handler-money-edit", pax(2)],
+      ["payments", { soTien: 1_000, hinhThuc: "BANK", nguoiThu: "cong_ty" }], ["payments", { soTien: 1_000, hinhThuc: "CASH", nguoiThu: "toi" }],
+      ["handler-refuse", { reason: "busy" }], ["handler-cancel", { reason: "customer_request" }],
+    ];
+    const ma: number[] = [];
+    for (const [duong, body] of GHI) {
+      const r = await w.call("POST", `/api/orders/${id}/${duong}`, { as: HDV, body });
+      ma.push(r.status);
+      soi(`POST …/${duong} (${r.status})`, r.text);
+    }
+    assert.ok(ma.some((m) => m >= 400) && ma.some((m) => m < 300), `chống bài rỗng: có lệnh bị từ chối lẫn lệnh qua (${ma.join(",")})`);
+    assert.deepEqual(lo, []);
+  });
+}
+
+test("đơn Trả sau theo luật sổ mới: hướng dẫn viên không nhận khối `traSau` (số nợ, trạng thái hạn); văn phòng như trước", async () => {
+  const { w, id } = await CA["trả sau"]();
+  assert.equal("traSau" in (await w.call("GET", `/api/orders/${id}`, { as: HDV })).json, false);
+  assert.equal((await w.call("GET", `/api/orders/${id}`, { as: SALES })).json.traSau.no, 997_500);
 });
 
 test("việc của hướng dẫn viên không hỏng: vẫn thấy số cần thu, tiền mặt đang chờ, vẫn ghi thu; phản hồi mang cờ `chiCanThu` để màn không hiện số 0 đã cắt", async () => {

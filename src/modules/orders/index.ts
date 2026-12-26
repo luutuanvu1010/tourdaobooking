@@ -2057,7 +2057,8 @@ export const ordersModule: AppModule = {
         lichSuSoKhach: can(staff, "order.history.view", scopeLichSu) ? await lichSuSoKhachCuaDon(env.DB, order).then((d) => (chiCanThu ? boTamTinh(d) : d)) : null,
         canhBaoGiamGia: chiCanThu ? null : await canhBaoGiamGiaCuaDon(), xacNhan, laBanHangPhuTrach: laBanHang,
         thanhVien: await thanhVienTrenDon(env.DB, staff, order, ngoaiLeToChuc, thayNhap, { cheDoThanhVien, laQuanLyCuaBen, benDangThayMat, assigned }), // Task 17: nút thành viên / người quản lý ở trang đơn (chỉ đọc)
-        ...(order.paymentTerm === "CREDIT" && order.status === "confirmed" ? { traSau: await traSauTrenDon(env.DB, traSauCuaDon, staff, order) } : {}),
+        // ADR-0295 C2: khối Trả sau mang số đối tác nợ (`no`) và trạng thái hạn suy từ số đó ⇒ người chỉ xem đơn được giao không nhận ở đơn theo luật sổ mới.
+        ...(order.paymentTerm === "CREDIT" && order.status === "confirmed" && !chiCanThu ? { traSau: await traSauTrenDon(env.DB, traSauCuaDon, staff, order) } : {}),
         ...((await nutDuyetTraSau(duyetTraSauBat, staff, order, duocGiaoTheoO("credit.order.approve", { laNguoiPhuTrach: assigned, laBanHangPhuTrach: laBanHang }))) ? { duyetTraSau: true as const } : {}),
         ...(lamThay ? { lamThayBenDat: true as const } : {}),
         ...(xemPhieu ? { xemPhieu: true as const } : {}),

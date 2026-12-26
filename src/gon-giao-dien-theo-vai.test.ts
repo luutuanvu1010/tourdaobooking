@@ -170,3 +170,9 @@ test("F2: liên kết mở ảnh chuyển khoản của khoản thu, khoản n�
 test("Dữ liệu đã xoá: mọi loại đều trống thì câu báo đứng trong một khối của khung (lệnh đo khung không còn báo trang trống khối)", () => {
   assert.match(doc("web/thung-rac.ts"), /trongEl\.classList\.toggle\("khoi", trong\.length === loaiThay\.length\);/);
 });
+
+// ---- Lượt sửa sau kiểm độc lập (27/12/2026) ----
+test("C1: dòng «Hạn trả … · còn nợ …» của đơn Trả sau không dựng cho người chỉ xem đơn được giao, ở mọi đơn (cách cũ lẫn mới)", () => {
+  assert.match(don, /dongTraSauDon\(order, chiDuocGiao \? null : \(traSauDon \?\? null\)/);
+  assert.match(don, /const chiDuocGiao = seesOnlyAssignedOrders\(staff!\);/);
+});

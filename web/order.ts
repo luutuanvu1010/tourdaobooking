@@ -764,7 +764,7 @@ function tienCard(order: Order): HTMLElement {
     rows.push(t.du > 0 ? kvSo("Khách trả dư", `${vnd(t.du)} — chờ Kế toán hoàn`, "strong") : kvSo("Còn lại", vnd(t.conLai), "strong"));
     sauConLai = rows.length;
   } else if (!anTienNhapNguoiKhac({ status: order.status, laNguoiLap: order.staffId === staff!.id, giuDoiTac: holdsPartner(staff!) }) && !tienKhongDuocXem) rows.push(kvSo("Đã thu / còn lại", "Chưa tải được")); // Task 18 (1b); route tiền trả 403 / 404 = không được xem (người xét duyệt đơn chờ, nháp người khác ở Thùng rác) ⇒ không dòng nào. Chỉ lỗi tải THẬT mới báo.
-  if (order.paymentTerm === "CREDIT") rows.push(kvSo("Hình thức thanh toán", nhanHinhThucDon(order.paymentTerm, order.hanTra)), ...dongTraSauDon(order, traSauDon ?? null, () => load(true)), ...dongTheoDuyet(traSauDon?.theoDuyet));
+  if (order.paymentTerm === "CREDIT") rows.push(kvSo("Hình thức thanh toán", nhanHinhThucDon(order.paymentTerm, order.hanTra)), ...dongTraSauDon(order, chiDuocGiao ? null : (traSauDon ?? null), () => load(true)), ...dongTheoDuyet(traSauDon?.theoDuyet));
   else if (order.traLucCheckin && (!chiCanThu || nhacHinhThucCheckin(tienKhach?.canThu?.canThu ?? null))) rows.push(kvSo("Hình thức thanh toán", NHAN_TRA_LUC_CHECKIN)); // ADR-0230 Đ2: khối ghi thu chỉ tiền mặt, không QR (cờ `chiTienMat` của sổ tiền)
   else if (duocDuyetTraSau) rows.push(nutDuyetTraSau(order.id, () => load(true))); // ADR-0273: đơn Thanh toán ngay đã xác nhận, người xem duyệt được (cờ máy chủ)
   if (!anChiTiet("paymentNote") && order.paymentNote) rows.push(kvSo("Ghi chú thanh toán", order.paymentNote));
