@@ -2,7 +2,17 @@
 
 Đặc tả: `docs/superpowers/specs/2026-09-20-n1-nen-danh-tinh-data-model.md` (đã duyệt 2026-09-20). ADR: `docs/adr/ADR-0001…0008`. Kế hoạch: `docs/superpowers/plans/2026-09-20-n1-a-nen-du-lieu.md` và `…-n1-b-chuyen-quyen.md`.
 
-## TRẠNG THÁI TRIỂN KHAI — Phiên bản 3.121 ĐÃ LÊN PRODUCTION (ADR-0288: «Xoá hẳn» đơn từ «Dữ liệu đã xoá»; một migration `0243_xoa_han_don`)
+## TRẠNG THÁI TRIỂN KHAI — Phiên bản 3.124 ĐÃ LÊN PRODUCTION (ADR-0291: «Xoá hẳn» 15 loại trong «Dữ liệu đã xoá»; hai migration 0244, 0245)
+
+Chủ tự chạy `day-len` rồi `npm run trien-khai` tối 26/12/2026. Kiểm bằng lệnh chỉ đọc sau khi phát hành.
+
+- Ngày giờ: 2026-12-26 21:13 (giờ Việt Nam; `wrangler deployments list`, 14:13:37Z), phiên bản Worker `7fb563da-f199-4d23-8bb0-d6095086dee2`. Ngay trước (3.123): `3242486c-f72a-48a1-833c-54220931d0b1`, 13:38:51Z.
+- Commit: 163a7f4b7 (`origin/main`). Kiểm đủ bộ (GitHub): XANH — https://github.com/luutuanvu1010/tourdaobooking/actions/runs/51957203243
+- Migration: «No migrations to apply!». GET công khai: bản 3.124; bảo trì còn BẬT lúc 21:14, hẹn tới 21:19.
+- CHƯA xác nhận: `audit-invariants --db remote`; lần «Xoá hẳn» đầu tiên của loại khác đơn trên bản chạy thật; iPhone thật.
+- Giới hạn: người có tài khoản đăng nhập chưa xoá hẳn được; phần sửa sau f4e986837 chưa qua người kiểm độc lập.
+
+## TRẠNG THÁI TRIỂN KHAI (cũ) — Phiên bản 3.121 ĐÃ LÊN PRODUCTION (ADR-0288: «Xoá hẳn» đơn từ «Dữ liệu đã xoá»; một migration `0243_xoa_han_don`)
 
 Chủ tự chạy `day-len` rồi `npm run trien-khai` ngày 26/12/2026. Các dòng dưới do phiên thi công kiểm bằng lệnh chỉ đọc sau khi phát hành.
 
@@ -30,7 +40,7 @@ Chủ tự chạy `day-len` rồi `npm run trien-khai` chiều 25/12/2026. Các 
 - Lỗ còn mở, định vá ở bản sau: gỡ loại đối tác của hồ sơ còn nợ thì đơn về luật cũ (vé có thể mở sớm, sửa số khách có thể vượt hạn mức); Kế toán sửa tay hoa hồng của đơn trả sau có thể làm nợ vượt hạn mức.
 - Hoàn tác: phát hành lại 3.118 là về luật cũ, không có dữ liệu phải lùi.
 
-## RUNBOOK — Phiên bản 3.124, CHƯA PHÁT HÀNH (ADR-0291: «Xoá hẳn» mọi loại; hai migration `0244_xoa_han_moi_loai`, `0245_xoa_han_moi_loai_tiep`)
+## RUNBOOK — Phiên bản 3.124, ĐÃ PHÁT HÀNH 26/12/2026 (ADR-0291: «Xoá hẳn» mọi loại; hai migration `0244_xoa_han_moi_loai`, `0245_xoa_han_moi_loai_tiep`)
 
 Soạn 26/12/2026, nền 3.123 trên bản chính. Nhánh `worktree-xoa-han-don-ghi-chep`.
 
