@@ -119,7 +119,7 @@ Ghi thêm: «duyệt tạm» và «7 ngày» ở Đ7 bước 1 và câu duyệt 
 Chủ gõ, nguyên văn: «không cần tạo bản chạy thử, làm luôn trên bản thật vì dữ liệu hầu hết là demo».
 
 - **Bỏ bản Development** cho lần này. Thay bằng một lượt thử trên bản sao dữ liệu thật ở máy của chủ (`scripts/thu-xoa-han-tren-ban-sao.mjs`), phải đạt trước khi phát hành.
-- **Cách hiểu của người soạn, chờ chủ xác nhận:** phát hành trước, nâng ghim `playbook/` sau. Bộ luật mới đòi mọi lần phát hành qua một môi trường thử, nên nâng ghim khi chưa có môi trường đó thì mọi bản sau đều trái luật. Trong lúc chờ, lệnh này dựa vào luật gốc `v4.0.0` chủ đã phê chuẩn; bản sao luật trong dự án (v2.3.0) vẫn ghi cấm. Đây là chỗ lệch có tên, chủ nhận, trả khi nâng ghim.
+- **Chủ xác nhận 26/12/2026**, nguyên văn: «đồng ý phát hành bản 3.121 trước, cập nhật bộ luật sau». Phát hành trước, nâng ghim `playbook/` sau. Bộ luật mới đòi mọi lần phát hành qua một môi trường thử, nên nâng ghim khi chưa có môi trường đó thì mọi bản sau đều trái luật. Trong lúc chờ, lệnh này dựa vào luật gốc `v4.0.0` chủ đã phê chuẩn; bản sao luật trong dự án (v2.3.0) vẫn ghi cấm. Đây là chỗ lệch có tên, chủ nhận, trả khi nâng ghim.
 - «Hầu hết là demo»: từ 25/12 trên bản chạy thật có đơn thật. Lệnh chỉ xoá đơn người bấm chọn, trong «Dữ liệu đã xoá».
 
 ## Câu duyệt mẫu
