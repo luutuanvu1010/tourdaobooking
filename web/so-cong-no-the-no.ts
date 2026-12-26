@@ -11,10 +11,9 @@ import { dateTime, vnd } from "./format";
 import { icon } from "./icons";
 import { trangThaiHeThong } from "./trang-thai-he-thong";
 import { ngayDayDu } from "../src/shared/vn-date";
-import { nhanNoDoiTac } from "../src/shared/nhan-no-doi-tac";
 import { CHU_THIEU_MUC, NHAN_DA_TRA_LAI, dongDaThu } from "../src/shared/cong-no-dai-ly";
 import {
-  BEN_MOI_LAN, CAU_KHONG_AI_NO, DON_MOI_LAN, NHAN_LOC_NO, NUT_MO_PHIEU, O_TONG_NO, TEN_SO_PHIEU, CAU_THU_TU_NO, cauChoXacNhan, cauHangNo, cauNguoiDoiTacGiu, conLaiCuaDonNo, khopTen, phuHangNo, quaLocNo, type LocDoiTacNo,
+  BEN_MOI_LAN, CAU_KHONG_AI_NO, DON_MOI_LAN, NHAN_LOC_NO, NUT_MO_PHIEU, O_TONG_NO, TEN_SO_PHIEU, CAU_THU_TU_NO, cauChoXacNhan, cauHangNo, cauNguoiDoiTacGiu, conLaiCuaDonNo, khopTen, hangDanhSachNo, quaLocNo, type LocDoiTacNo,
 } from "../src/shared/so-cong-no-hien-thi";
 
 const HASH_THE_NO = "#doi-tac-no";
@@ -95,14 +94,15 @@ export function ganTheNo(): { mo: (partyId: string | null) => void; boSoCu: () =
     thuTuEl.hidden = hang.length < 2;
     const hien = hang.slice(0, soHien);
     const ds = dsDong(null, ...hien.map((b) => {
-      // Hàng hai cột ở mọi khổ: tên bên trái, SỐ NỢ là một cột riêng thẳng mép phải; mọi chữ khác nằm ở dòng phụ bên dưới, kín bề ngang.
-      const [phuNo, ...phuKhac] = phuHangNo(b, vnd);
+      // Hàng hai cột ở mọi khổ: tên bên trái, số chính (có nhãn chiều tiền) là một cột riêng thẳng mép phải; mọi chữ khác nằm ở dòng phụ bên dưới, kín bề ngang.
+      const x = hangDanhSachNo(b, loc === "can_tra_lai", vnd);
+      const phu = (chu: string): HTMLElement => h("span", { class: "o-phu" }, chu);
       const nut = h("button", { type: "button", class: "dong", "data-hang-so": "", "data-doi-tac": b.partyId },
         h("strong", null, b.ten),
-        h("span", { "data-so": "" }, h("span", { class: "visually-hidden" }, `${nhanNoDoiTac(0).nhan} `), vnd(b.no)),
+        h("span", { "data-so": "" }, h("span", { class: "o-phu", "data-khoi": "nhan-so" }, x.nhan), h("strong", null, vnd(x.so))), // nhãn đứng trước số trong mã để trình đọc màn hình đọc đúng chiều tiền
         h("span", { class: "dong-chu" }, b.quaHan > 0 ? huyHieuQuaHan(`${O_TONG_NO.quaHan} ${vnd(b.quaHan)}`) : false,
-          // «trong đó … chờ» là phần của SỐ NỢ nên đứng ngay sau số đơn, trước dòng «cần trả lại» (chiều ngược, không liên quan tới khoản chờ).
-          h("span", { class: "o-phu" }, phuNo), dongCho(b.choXacNhan), dongGiu(b.nguoiDoiTacGiu), ...phuKhac.map((x) => h("span", { class: "o-phu" }, x))));
+          // «trong đó … chờ» và ghi chú người đang giữ nói về SỐ NỢ nên đứng ngay sau dòng nói về số nợ, trước dòng «cần trả lại».
+          ...x.truoc.map(phu), dongCho(b.choXacNhan), dongGiu(b.nguoiDoiTacGiu), ...x.sau.map(phu)));
       nut.addEventListener("click", () => chon(b.partyId));
       return nut;
     }));

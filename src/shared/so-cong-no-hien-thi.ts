@@ -95,10 +95,10 @@ export type TheSoCongNo = "giu" | "no";
 export const TEN_THE: Record<TheSoCongNo, string> = { giu: "Tiền đang giữ", no: "Đối tác nợ" };
 /** Câu dẫn của từng thẻ: nói số lấy từ đâu, để hai nhóm số có thể trái chiều nhau không bị đọc lẫn (đặc tả ví dụ 3). */
 export const CAU_DAN_THE: Record<TheSoCongNo, string> = { giu: "Theo sổ: ai đang cầm tiền của Công ty.", no: "Theo Phiếu công nợ: đối tác còn phải trả Tour Đảo." };
-/** Mỗi thẻ một câu nói vì sao số có thể khác thẻ kia (người đánh giá giao diện 26/12/2026). Các ca khác số: docs/SYSTEM-DESIGN.md, đoạn Sổ công nợ. */
+/** Mỗi thẻ một câu ngắn nói vì sao số có thể khác thẻ kia; đúng cho cả đơn cách cũ lẫn đơn theo cách ghi sổ mới. Các ca khác số: docs/SYSTEM-DESIGN.md, đoạn Sổ công nợ. */
 export const CAU_KHAC_THE: Record<TheSoCongNo, string> = {
-  giu: "Số có thể khác thẻ «Đối tác nợ»: sổ chỉ ghi đủ số đối tác phải trả sau bước «Đối tác đã trả đủ».",
-  no: "Số có thể khác thẻ «Tiền đang giữ»: ở đây tính nợ ngay khi đơn được xác nhận, còn sổ ghi dần khi có tiền thu, tiền nộp.",
+  giu: "Có thể khác thẻ «Đối tác nợ» khi đơn chưa qua bước «Đối tác đã trả đủ».",
+  no: "Có thể khác thẻ «Tiền đang giữ»: tính ngay khi đơn được xác nhận, kể cả khi sổ chưa ghi.",
 };
 /** Thứ tự danh sách thẻ «Đối tác nợ» (đặc tả mục 2) — máy chủ xếp (`gomDoiTacNo`), câu này nói ra cho người đọc. */
 export const CAU_THU_TU_NO = "Xếp theo: quá hạn trước, rồi ngày đi gần nhất, rồi số nợ lớn.";
@@ -115,11 +115,18 @@ export const quaLocNo = (loc: Exclude<LocDoiTacNo, "khach_le">, h: HangNo): bool
   loc === "tat_ca" || (loc === "qua_han" ? h.quaHan : loc === "tra_sau" ? h.traSau : loc === "thanh_toan_ngay" ? h.thanhToanNgay : loc === "can_tra_lai" ? h.canTraLai : h.choXacNhan) > 0;
 
 const cauTrongDoTraSau = (h: Pick<HangNo, "traSau" | "no">, dinhDang: (n: number) => string): string | false => h.traSau > 0 && h.traSau < h.no && `trong đó trả sau ${dinhDang(h.traSau)}`;
-/** Dòng phụ của hàng trong DANH SÁCH: số nợ đã đứng riêng ở cột số nên ở đây chỉ còn số đơn, phần trả sau và phần Tour Đảo cần trả lại. */
-export const phuHangNo = (h: HangNo, dinhDang: (n: number) => string): string[] => [
-  [`${h.soDon} đơn`, cauTrongDoTraSau(h, dinhDang)].filter(Boolean).join(" · "),
-  ...(h.canTraLai > 0 ? [`${O_TONG_NO.canTraLai} ${dinhDang(h.canTraLai)}`] : []),
-];
+/**
+ * Một hàng của DANH SÁCH: số đứng ở cột số (kèm nhãn nhìn thấy, để hai chiều tiền không lẫn nhau) và các dòng phụ. Cột số là số Tour Đảo cần trả lại khi đang lọc «Cần trả lại», hoặc khi đối
+ * tác không nợ gì; còn lại là số đối tác nợ. `truoc`, `sau`: dòng phụ đứng trước và sau hai dòng nói về số NỢ («trong đó … chờ …», người của đối tác đang giữ).
+ */
+export function hangDanhSachNo(h: HangNo, dangLocCanTraLai: boolean, dinhDang: (n: number) => string): { nhan: string; so: number; truoc: string[]; sau: string[] } {
+  const soDon = `${h.soDon} đơn`;
+  if (h.canTraLai > 0 && (dangLocCanTraLai || h.no === 0)) {
+    const no = h.no > 0 ? [[`${nhanNoDoiTac(h.no).nhan} ${dinhDang(h.no)}`, cauTrongDoTraSau(h, dinhDang)].filter(Boolean).join(" · ")] : [];
+    return { nhan: NHAN_LOC_NO.can_tra_lai, so: h.canTraLai, truoc: [soDon, ...no], sau: [] };
+  }
+  return { nhan: TEN_THE.no, so: h.no, truoc: [[soDon, cauTrongDoTraSau(h, dinhDang)].filter(Boolean).join(" · ")], sau: h.canTraLai > 0 ? [`${O_TONG_NO.canTraLai} ${dinhDang(h.canTraLai)}`] : [] };
+}
 /**
  * Câu của một hàng (đặc tả ví dụ 1, 3, 4): chỉ nợ ⇒ «2 đơn · 1.447.500 ₫»; có cả hai chiều ⇒ gọi tên từng chiều «Đối tác nợ Tour Đảo … · Tour Đảo cần trả lại đối tác …»
  * (không tự trừ giữa các đơn); chỉ MỘT PHẦN nợ là trả sau ⇒ thêm «trong đó trả sau …» (cả hàng là trả sau thì hai số bằng nhau, không lặp lại). Số trả sau bằng «Đang nợ» ở màn

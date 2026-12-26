@@ -4495,10 +4495,11 @@ body[data-khung-goc] .ds-dong > .dong:last-child { padding-bottom: 0; }
 body[data-khung-goc] .dong-chu { flex: 1 1 var(--kg-cot-dai); min-width: 0; display: grid; gap: var(--s1); }
 body[data-khung-goc] .dong-chu > strong { font-weight: var(--fw-bold); }
 /* Dòng có một CON SỐ chính (data-hang-so): tên bên trái, số thành cột thẳng mép phải ở mọi khổ, phần chữ còn lại (.dong-chu) xuống hàng dưới, kín bề ngang. */
-body[data-khung-goc] .ds-dong > .dong[data-hang-so] { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: baseline; gap: var(--s1) var(--s3); }
+body[data-khung-goc] .ds-dong > .dong[data-hang-so] { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: start; gap: var(--s1) var(--s3); }
 body[data-khung-goc] .dong[data-hang-so] > strong { font-weight: var(--fw-bold); overflow-wrap: anywhere; }
-body[data-khung-goc] .dong[data-hang-so] > [data-so] { text-align: right; white-space: nowrap; font-weight: var(--fw-bold); font-variant-numeric: tabular-nums; }
+body[data-khung-goc] .dong[data-hang-so] > [data-so] { display: flex; flex-direction: column-reverse; text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; } /* nhãn của số nằm dưới con số */
 body[data-khung-goc] .dong[data-hang-so] > .dong-chu { grid-column: 1 / -1; }
+@container khoi (min-width: 560px) { body[data-khung-goc] .dong[data-hang-so] > .dong-chu { grid-column: 1; } body[data-khung-goc] .dong[data-hang-so] > [data-so] { grid-row: 1 / span 2; grid-column: 2; } } /* khối rộng: chữ phụ nằm ngay dưới tên, cạnh cột số */
 body[data-khung-goc] .khoi[data-kieu="bang"] > .ds-dong { padding: 0 var(--kg-dem) var(--kg-dem); }
 body[data-khung-goc] :is(.dong, tr)[data-ngung] { color: var(--c-text-muted); } /* dòng đã ngừng: chữ phụ, không làm mờ cả dòng (opacity làm huy hiệu, chữ phụ, nút dưới ngưỡng tương phản — axe, đợt D3 26/11/2026) */
 
@@ -4694,7 +4695,7 @@ body[data-khung-goc] .dai-so dd > .o-phu { display: inline; margin-left: var(--s
 body[data-khung-goc] .dai-so dd.o-phu { font-size: var(--fs-label); line-height: var(--lh-20); color: var(--c-text-muted); white-space: normal; } /* dòng phụ dưới con số: «trong đó … chờ …» */
 /* Ô được nhấn của dải số (data-nhan-manh): con số mang màu cảnh báo, chữ vẫn thường (ADR-0234 nguyên tắc 1 — nhấn bằng màu, không bằng độ đậm). Mỗi dải tối đa MỘT ô
    («Quá hạn» của thẻ «Đối tác nợ», Sổ công nợ — đặc tả 2026-12-24-man-tong-no-doi-tac mục 2); trang chỉ gắn khi con số khác 0. */
-body[data-khung-goc] .dai-so > [data-nhan-manh] dd { color: var(--c-danger-text); }
+body[data-khung-goc] .dai-so > [data-nhan-manh] dd:not(.o-phu) { color: var(--c-danger-text); }
 /* Nút chính của trang ở đầu trang: vùng nội dung hẹp hơn 560 thì kín bề ngang, hàng riêng dưới đoạn dẫn; từ 560 thì đứng mép phải. */
 body[data-khung-goc="tong-quan"] .dau-trang > .nut { flex: 1 1 100%; }
 @container trang (min-width: 560px) { body[data-khung-goc="tong-quan"] .dau-trang > .nut { flex: 0 0 auto; } }

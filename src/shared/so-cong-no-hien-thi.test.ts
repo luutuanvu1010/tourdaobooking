@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
-  CAU_DAN_THE, CAU_KHAC_THE, CAU_KHONG_AI_NO, cauNguoiDoiTacGiu, phuHangNo, NHAN_LOC_NO, NUT_MO_PHIEU, O_TONG_NO, TEN_THE, cauChoXacNhan, cauHangNo, cauSoDu, conLaiCuaDonNo, khopTen, nhanDonTrongSo, qua, quaLocNo, xepBen, cauSoDuRong, khoanSoDuCuaBen,
+  CAU_DAN_THE, CAU_KHAC_THE, CAU_KHONG_AI_NO, cauNguoiDoiTacGiu, hangDanhSachNo, NHAN_LOC_NO, NUT_MO_PHIEU, O_TONG_NO, TEN_THE, cauChoXacNhan, cauHangNo, cauSoDu, conLaiCuaDonNo, khopTen, nhanDonTrongSo, qua, quaLocNo, xepBen, cauSoDuRong, khoanSoDuCuaBen,
 } from "./so-cong-no-hien-thi.ts";
 
 const vnd = (n: number) => `${n} ₫`;
@@ -117,11 +117,15 @@ test("thẻ «Đối tác nợ»: nút lọc chọn đúng hàng", () => {
   assert.deepEqual(ma("co_khoan_cho"), [true, false, false]);
 });
 
-test("thẻ «Đối tác nợ»: «trong đó trả sau» chỉ hiện khi là MỘT PHẦN của nợ; dòng phụ của hàng không lặp lại số nợ đã đứng ở cột số", () => {
+test("thẻ «Đối tác nợ»: «trong đó trả sau» chỉ hiện khi là MỘT PHẦN của nợ; cột số của danh sách có nhãn chiều tiền, dòng phụ không lặp lại số đã đứng ở cột số", () => {
   assert.equal(cauHangNo(hangNo({ no: 300_000, traSau: 300_000 }), vndVn), "1 đơn · 300.000 ₫");
-  assert.deepEqual(phuHangNo(hangNo({ no: 300_000, traSau: 300_000 }), vndVn), ["1 đơn"]);
-  assert.deepEqual(phuHangNo(hangNo({ soDon: 2, no: 1_447_500, traSau: 450_000 }), vndVn), ["2 đơn · trong đó trả sau 450.000 ₫"]);
-  assert.deepEqual(phuHangNo(hangNo({ soDon: 3, no: 300_000, traSau: 100_000, canTraLai: 50_000 }), vndVn), ["3 đơn · trong đó trả sau 100.000 ₫", "Tour Đảo cần trả lại đối tác 50.000 ₫"]);
+  const hang = (h: Parameters<typeof hangNo>[0], loc = false) => { const x = hangDanhSachNo(hangNo(h), loc, vndVn); return [x.nhan, x.so, x.truoc, x.sau]; };
+  assert.deepEqual(hang({ no: 300_000, traSau: 300_000 }), ["Đối tác nợ", 300_000, ["1 đơn"], []]);
+  assert.deepEqual(hang({ soDon: 2, no: 1_447_500, traSau: 450_000 }), ["Đối tác nợ", 1_447_500, ["2 đơn · trong đó trả sau 450.000 ₫"], []]);
+  const haiChieu = { soDon: 3, no: 300_000, traSau: 100_000, canTraLai: 50_000 };
+  assert.deepEqual(hang(haiChieu), ["Đối tác nợ", 300_000, ["3 đơn · trong đó trả sau 100.000 ₫"], ["Tour Đảo cần trả lại đối tác 50.000 ₫"]]);
+  assert.deepEqual(hang(haiChieu, true), ["Cần trả lại", 50_000, ["3 đơn", "Đối tác nợ Tour Đảo 300.000 ₫ · trong đó trả sau 100.000 ₫"], []], "đang lọc «Cần trả lại»: cột số là số cần trả");
+  assert.deepEqual(hang({ canTraLai: 50_000 }), ["Cần trả lại", 50_000, ["1 đơn"], []], "chỉ có chiều trả lại: không hiện 0 ₫");
   assert.equal(cauNguoiDoiTacGiu("500.000 ₫"), "Người của đối tác đang giữ 500.000 ₫ tiền khách, chưa nộp về Công ty");
   assert.ok(CAU_KHAC_THE.giu.includes("«Đối tác nợ»") && CAU_KHAC_THE.no.includes("«Tiền đang giữ»"), "mỗi thẻ nhắc đúng tên thẻ kia");
 });
