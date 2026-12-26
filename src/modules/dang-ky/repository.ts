@@ -221,6 +221,20 @@ export async function lienHeHangCho(db: D1Database, ids: readonly string[], nang
   return new Map(r.results.map((x) => [x.id, x]));
 }
 
+export interface PhieuMoiGuiRow { id: string; registration_id: string; status: string; role_code: string; org_role_code: string | null; at: string }
+// Phiếu gửi LẦN ĐẦU (lệnh GUI; gửi lại sau bổ sung là GUI_LAI) từ mốc ?1, hoặc đúng phiếu ?2 — nguồn tin «có phiếu đăng ký mới». Phiếu đã rút, hết hạn, ở Thùng rác: không tin.
+const PHIEU_MOI_GUI = defineSql(
+  "dang-ky",
+  "newly_submitted_for_notice",
+  `SELECT e.id, r.id AS registration_id, r.status, r.role_code, r.org_role_code, e.at
+   FROM dk_registration r JOIN dk_event e ON e.registration_id = r.id AND e.at >= ?1
+   WHERE r.status IN ('CHO_XAC_MINH', 'CAN_BO_SUNG', 'CHO_DUYET', 'DA_DUYET', 'TU_CHOI') AND (?2 IS NULL OR r.id = ?2) AND e.command = 'GUI'
+     AND r.id NOT IN (SELECT x.registration_id FROM v_dk_registration_trash x)
+   ORDER BY e.at DESC, e.id LIMIT 100`,
+);
+export const phieuMoiGui = async (db: D1Database, tu: string, registrationId: string | null): Promise<PhieuMoiGuiRow[]> =>
+  (await db.prepare(PHIEU_MOI_GUI).bind(tu, registrationId).all<PhieuMoiGuiRow>()).results;
+
 export interface BanKhaiRow {
   version: number; family_name: string | null; middle_name: string | null; given_name: string; gender: string | null; birth_date: string | null; address_value: string | null;
   phone_value: string | null; phone_key: string | null; document_type_code: string | null; number_key: string | null; license_class_code: string | null;

@@ -17,6 +17,15 @@ export interface ReleaseNote { readonly version: string; readonly date: string; 
 /** Mới nhất ở ĐẦU. */
 export const CHANGELOG: readonly ReleaseNote[] = [
   {
+    // ADR-0292 (chủ 26/12/2026): nhập PR 6, 7 của kho nhóm Tdbooking (có sửa). KHÔNG migration. Số và ngày TẠM: chỉnh lúc phát hành.
+    version: "3.125",
+    date: "2026-12-26",
+    items: [
+      { kind: "moi", text: "Có đối tác gửi phiếu đăng ký mới thì Quản lý bán hàng và Quản trị hệ thống nhận tin ở chuông và màn hình khoá." },
+      { kind: "doi", text: "Danh sách Phiếu đăng ký đối tác hiện họ tên và số điện thoại ở phiếu bạn xử lý được; mở phiếu thì thấy thêm email." },
+    ],
+  },
+  {
     // ADR-0291 (chủ duyệt 26/12/2026): «Xoá hẳn» mọi loại trong «Dữ liệu đã xoá». CÓ hai migration (0244, 0245). Không phát hành trước khi luật gốc v5.0.0 có hiệu lực. Ngày TẠM.
     version: "3.124",
     date: "2026-12-26",

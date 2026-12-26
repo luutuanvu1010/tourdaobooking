@@ -9,7 +9,7 @@ import type {
 import { UUID_RE, error, json, readJson } from "../../shared/http";
 import { can, holdsPartner, PERMISSION_LABEL } from "../../shared/permissions";
 import {
-  chuanHoaMocGio, MOC_TIN_DOI, NGAY_GIU_TIN, kiemTinThuCong, locHopThongBao, nhanNguoiNhan, nhanThayTinThuCong, phanDoiCuaDong, type DongDon, type DongTaiKhoan,
+  chuanHoaMocGio, MOC_TIN_DOI, NGAY_GIU_TIN, kiemTinThuCong, locHopThongBao, nhanNguoiNhan, nhanThayTinThuCong, nhanTinPhieuDangKy, phanDoiCuaDong, type DongDon, type DongPhieuDangKy, type DongTaiKhoan,
   type DongThuCong,
 } from "../../shared/thong-bao";
 import { guiLo, imLang, khoaVapid, kiemDiaChi, nguoiNhanDay } from "../../shared/web-push";
@@ -91,7 +91,7 @@ export async function dayGoCuaDoi(
   await dayGoCua(env, { loDoi: await ganChuyenCuaChang(lo, noi), quanTrong: false }, giaoLo);
 }
 
-async function hop(db: D1Database, staff: StaffProfile, ngan: "cua-toi" | "tat-ca", chuyenChoTin: Ctx["chuyenChoTin"]): Promise<HopThongBaoResponse> {
+async function hop(db: D1Database, staff: StaffProfile, ngan: "cua-toi" | "tat-ca", chuyenChoTin: Ctx["chuyenChoTin"], phieuDangKyMoi: Ctx["phieuDangKyMoi"]): Promise<HopThongBaoResponse> {
   const now = new Date().toISOString();
   const tu = new Date(Date.now() - NGAY_GIU_TIN * 86400000).toISOString();
   // ADR-0052 D6.2: chỉ người CÓ THỂ nhận tin chuyến mới đọc nhật ký chuyến (văn phòng có trip.view; tài xế có hồ sơ) — người khác không tốn truy vấn.
@@ -106,10 +106,11 @@ async function hop(db: D1Database, staff: StaffProfile, ngan: "cua-toi" | "tat-c
   const taiKhoan = can(staff, "admin.manage.superadmin") ? await tinTaiKhoan(db, tu) : []; // ADR-0090 đ3: chỉ Toàn quyền nhận — người khác không tốn truy vấn
   // ADR-0116: dòng khoá 'ledger' cũng là tin phân định — kéo khi có một trong các ô; hàm thuần `locHopThongBao` chọn đúng theo từng hành động.
   const dieuChinh = await listTinDieuChinh(db, tu, staff.id, can(staff, "ledger.adjust.approve") || can(staff, "attribution.decide") || can(staff, "ledger.write"), { tourDao: !holdsPartner(staff) && can(staff, "ve.phat-hanh"), hangNgoai: !holdsPartner(staff) && can(staff, "ve.kho.manage") }); // ADR-0115: lọc người nhận ngay ở SQL; ADR-0175 Đ1.5a: tin thiếu vé theo nguồn
+  const phieuDangKy = nhanTinPhieuDangKy(staff) ? await phieuDangKyMoi(tu) : []; // người không nhận thì không tốn truy vấn
   // Chưa từng mở hộp: mốc = ngày tạo tài khoản (không đổ dồn tin cũ lên người mới — đặc tả §4.4). createdAt không đảm bảo luôn ở dạng
   // ISO có mili-giây — locHopThongBao so mốc giờ BẰNG CHUỖI nên phải chuẩn hoá trước (chuanHoaMocGio, src/shared/thong-bao.ts).
   const docDenLuc = chuanHoaMocGio(mark ?? (await getStaffAccount(db, staff.id))?.createdAt ?? now);
-  return locHopThongBao(staff, { don: [...don, ...doi], thuCong, chuyen, taiKhoan, dieuChinh, dichDanh, docDenLuc, now, ngan });
+  return locHopThongBao(staff, { don: [...don, ...doi], thuCong, chuyen, taiKhoan, dieuChinh, dichDanh, phieuDangKy, docDenLuc, now, ngan });
 }
 
 /** ADR-0090 đ3: dòng "ngưng tài khoản" (view audit) ghép quyền HIỆN TẠI của tài khoản bị ngưng (staff) — luật nhận ở locHopThongBao. */
@@ -133,7 +134,7 @@ const GUI_THANG_TOI_DA = 40;
  */
 export async function dayGoCua(
   env: Env,
-  tin: ({ don: DongDon } | { loDoi: readonly DongDon[] } | { thuCong: DongThuCong } | { chuyen: DongChuyen }) & { quanTrong: boolean },
+  tin: ({ don: DongDon } | { loDoi: readonly DongDon[] } | { thuCong: DongThuCong } | { chuyen: DongChuyen } | { phieuDangKy: DongPhieuDangKy }) & { quanTrong: boolean },
   giaoLo: (ds: string[]) => Promise<string[]>,
 ): Promise<void> {
   const khoa = khoaVapid(env);
@@ -160,8 +161,8 @@ const ghiLoiDay = (e: unknown) => console.warn(JSON.stringify({ level: "warn", e
 export const thongbaoModule: AppModule = {
   name: "thongbao",
   routes: [
-    route("GET", "/api/thong-bao/tom-tat", "staff", async ({ env, staff, chuyenChoTin }) => {
-      const h = await hop(env.DB, staff, "cua-toi", chuyenChoTin);
+    route("GET", "/api/thong-bao/tom-tat", "staff", async ({ env, staff, chuyenChoTin, phieuDangKyMoi }) => {
+      const h = await hop(env.DB, staff, "cua-toi", chuyenChoTin, phieuDangKyMoi);
       // Sửa vòng kiểm Task 5→6: quanTrongChuaHieu lấy từ trường riêng của locHopThongBao (tính TRƯỚC khi cắt trần 100), KHÔNG lọc từ
       // h.tin (đã cắt) — nếu không, người có > 100 tin "Của tôi" mới hơn sẽ mất tin quan trọng chưa hiểu khỏi dải (trái X4).
       const quanTrongChuaHieu = h.quanTrongChuaHieu.map((t) => ({ id: t.id, tieuDe: t.cau, nguoiGui: t.nguoiGui ?? "", luc: t.luc }));
@@ -169,8 +170,8 @@ export const thongbaoModule: AppModule = {
     }),
     // Web Push (ADR-0036) — cú gõ cửa màn hình khoá của service worker: câu của tin CHƯA ĐỌC mới nhất ở ngăn "Của tôi" (h.tin đã sắp
     // xếp mới nhất trước). Chỉ đọc — không đổi mốc đã đọc (đó là việc của POST …/da-doc, người dùng tự bấm khi mở hộp).
-    route("GET", "/api/thong-bao/moi-nhat", "staff", async ({ env, staff, chuyenChoTin }) => {
-      const h = await hop(env.DB, staff, "cua-toi", chuyenChoTin);
+    route("GET", "/api/thong-bao/moi-nhat", "staff", async ({ env, staff, chuyenChoTin, phieuDangKyMoi }) => {
+      const h = await hop(env.DB, staff, "cua-toi", chuyenChoTin, phieuDangKyMoi);
       const t = h.tin.find((x) => x.chuaDoc);
       // ADR-0039: máy chủ báo giờ yên lặng qua CỜ này (không qua nội dung push) — service worker dùng để hiện `silent: true`.
       // Không có tin cụ thể (t undefined, hiếm — đọc lại đúng lúc mất tin) → coi như không quan trọng, vẫn im lặng trong giờ yên lặng.
@@ -223,9 +224,9 @@ export const thongbaoModule: AppModule = {
       await upsertMarkStatement(env.DB, staff.id, new Date().toISOString()).run();
       return json({ ok: true });
     }),
-    route("GET", "/api/thong-bao", "staff", async ({ env, staff, url, chuyenChoTin }) => {
+    route("GET", "/api/thong-bao", "staff", async ({ env, staff, url, chuyenChoTin, phieuDangKyMoi }) => {
       const ngan = url.searchParams.get("ngan") === "cua-toi" ? "cua-toi" : "tat-ca";
-      return json(await hop(env.DB, staff, ngan, chuyenChoTin) satisfies HopThongBaoResponse);
+      return json(await hop(env.DB, staff, ngan, chuyenChoTin, phieuDangKyMoi) satisfies HopThongBaoResponse);
     }),
     route("POST", "/api/account/thong-bao/:id/da-hieu", "staff", async ({ env, staff, params }) => {
       const id = params.id!;

@@ -391,6 +391,7 @@ export async function guiPhieu(ctx: Ctx<"public">): Promise<Response> {
     if (!/dk_submission_version|dk_submission_org_version|UNIQUE constraint failed: dk_submission/.test(e instanceof Error ? e.message : "") && !LOI_CHOT_GUI_THUA.test(e instanceof Error ? e.message : "")) throw e;
   }
   if (kq !== null && (kq[iTien]?.meta.changes ?? 0) === 1) {
+    if (v.phieu.current_version === 0) ctx.baoPhieuDangKyMoi(registrationId); // gõ cửa màn hình khoá — bắn-và-quên, chỉ lần gửi đầu
     // ADR-0257 Đ1.1: lô gửi vừa thắng ⇒ lô mở của tác nhân (lô thứ hai, liền sau). Không mở (mọi lý do) ⇒ thân phiếu thường y như hôm nay.
     const mo = xetMoNgay ? await moNgaySauKhiGui(env, ctx.loDuyetDangKy, { registrationId, identityId, pin: pin as string, startMs: v.phien.startMs }) : null;
     if (mo) {

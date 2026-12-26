@@ -30,6 +30,7 @@ const KIND_ICON: Record<LoaiTin, IconName> = {
   ban_hang_tu_choi: "swap", // Bán hàng được mời chưa nhận — đơn Chờ Bán hàng nhận
   doi_ban_hang: "swap", // đổi Bán hàng phụ trách
   hoan_thanh: "checkCircle", // đơn Hoàn thành
+  phieu_dang_ky: "idCard", // có phiếu đăng ký đối tác mới
   doi_sau_xac_nhan: "history", // đơn đã xác nhận đổi giờ / nơi đón / số khách (ADR-0062) — giữ màu mặc định `.ntf-badge`
 };
 /** Màu vòng biểu tượng theo loại (đúng bản mẫu: chờ nhận = cát, nhận/xác nhận = xanh lá, huỷ = nguy hiểm, tin công ty = primary/cát đậm nếu quan trọng; "lập"/"giao" giữ màu mặc định `.ntf-badge`).
@@ -39,6 +40,7 @@ const KIND_BADGE_CLASS: Partial<Record<LoaiTin, "tin" | "cho" | "nhan" | "huy">>
   cho_nhan: "cho",
   cho_xac_nhan: "cho",
   duyet_hoan: "cho",
+  phieu_dang_ky: "cho",
   nhan: "nhan",
   xac_nhan: "nhan",
   huy: "huy",

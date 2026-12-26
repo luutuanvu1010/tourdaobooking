@@ -57,7 +57,7 @@ import { billingModule, mocSoLuongAHienHanh, kiemDuyetTraSau, chinhSachDuyetHien
 import { receiptModule, soCanThuKhach } from "./modules/receipt";
 import { catalogModule, maDichVuDaXoa, cauGacDacDiemCatalog, cauGacDiemDenCatalog, cauGacNhomCatalog, dacDiemTrongThungRac, demVuongDacDiemCatalog, demVuongDiemDenCatalog, demVuongNhomCatalog, maDacDiemDaXoa, maNhomDaXoa, nhomTrongThungRac, cauGacDichVuCatalog, danhMucChoTraSauDichVu, demVuongDichVuCatalog, dichVuTrongThungRac } from "./modules/catalog";
 import { companyModule } from "./modules/company";
-import { cauAnDanhBanKhai, cauAnDanhBanKhaiToChuc, cauGacLoaiDoiTacDangKy, cauGacPhieuDangKyCuaTap, demPhieuDangKyCuaTap, demVuongLoaiDoiTacDangKy, cauChotDuyet, cauDuyetPhieu, chuaKichHoat, dangKyModule, taiKhoanCuaPhieuDaXoa, hauKiemDaKetLuan, donPhieuDangKyDinhGio, suKienLenhStatement, taiKhoanChuaKichHoat } from "./modules/dang-ky";
+import { cauAnDanhBanKhai, cauAnDanhBanKhaiToChuc, cauGacLoaiDoiTacDangKy, cauGacPhieuDangKyCuaTap, demPhieuDangKyCuaTap, demVuongLoaiDoiTacDangKy, cauChotDuyet, cauDuyetPhieu, chuaKichHoat, dangKyModule, taiKhoanCuaPhieuDaXoa, hauKiemDaKetLuan, donPhieuDangKyDinhGio, phieuDangKyMoi, suKienLenhStatement, taiKhoanChuaKichHoat } from "./modules/dang-ky";
 import { banHangNoi, cauGacDiaDiemDispatch, cauGacPhuTrachCuaTap, demPhuTrachCuaTap, demVuongDiaDiemDispatch, dispatchModule, handledOrderIdsOf, handlerOf, isOrderHandler, newOrderHandler, ordersWithHandler, soDonDangPhuTrachCua } from "./modules/dispatch";
 import { chinhSachChoNguoi, giaoDienModule } from "./modules/giao-dien";
 import { checkLanGuiConfig, lanGuiNoi } from "./modules/lan-gui";
@@ -829,6 +829,13 @@ const APP_OPTIONS: AppOptions = {
     dongBoChuyen: (env, actor, x) => dongBoChuyenChoDon(env.DB, actor, x),
     // TIN CHUYẾN (ADR-0052 D6.3): thongbao không đọc bảng vc_ — gốc lắp ráp là NƠI DUY NHẤT gọi hàm công bố của van-chuyen (bài siết architecture.test.ts).
     chuyenChoTin: (env, q) => chuyenChoTinTheoId(env.DB, q),
+    // PHIẾU ĐĂNG KÝ MỚI: thongbao không import dang-ky — gốc lắp ráp nối hộp thông báo và gõ cửa màn hình khoá. Thiếu khoá gõ cửa ⇒ không đọc D1.
+    phieuDangKyMoi: (env, tu) => phieuDangKyMoi(env.DB, tu),
+    baoPhieuDangKyMoi: async (env, maPhieu) => {
+      if (!khoaVapid(env)) return;
+      const dong = (await phieuDangKyMoi(env.DB, "", maPhieu))[0];
+      if (dong) await dayGoCua(env, { phieuDangKy: dong, quanTrong: false }, (ds) => xepHangDay(env, ds));
+    },
     // MỐC SẮP HẾT HẠN (ADR-0040 D1, GB2/R23): parties không đọc bảng vc_ — gốc lắp ráp là NƠI DUY NHẤT gọi hàm công bố của van-chuyen.
     nguongHetHan: (env) => nguongHetHanHienHanh(env.DB),
     // NHÃN NGƯỜI BẤM (ruling R-P20): van-chuyen không import staff — gốc lắp ráp gọi hàm công bố của staff (chỉ tên hiển thị).
