@@ -38,7 +38,7 @@ export const xetHoSoDaXoa = (db: D1Database, staff: Parameters<typeof can>[0], p
 export const thungRacHoSoRoutes = () => [
   // Trang «Thùng rác» — khối Hồ sơ (Đ6): chỉ Toàn quyền (ô `data.restore`). Đứng TRƯỚC `GET /api/parties/:id`. Hồ sơ của tài khoản đã xoá nằm ở `GET /api/staff/thung-rac`.
   route("GET", "/api/parties/thung-rac", "office", async ({ env, staff, nhanNhanVien }) => {
-    if (!can(staff, "data.restore")) return CHI_TOAN_QUYEN();
+    if (!can(staff, "data.restore") && !can(staff, "data.purge")) return CHI_TOAN_QUYEN(); // ADR-0291 Đ1: Quản trị xem để «Xoá hẳn»
     const rows = await danhSachThungRacHoSo(env.DB);
     const nhan = await nhanNhanVien([...new Set(rows.map((r) => r.deleted_by))]);
     // ADR-0238 Phần 2 (Task 5 Bước 3; soát Task 3, nhỏ 5): hàm ctx thiếu tiêm / lỗi ⇒ không đoán — 503, không để cột «người xoá» rỗng lặng lẽ.

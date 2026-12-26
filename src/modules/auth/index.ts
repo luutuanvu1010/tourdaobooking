@@ -896,3 +896,5 @@ export const authModule: AppModule = {
     }),
   ],
 };
+// ADR-0291: phần của auth trong «Xoá hẳn» từng loại (dữ liệu của tài khoản); gốc lắp ráp ghép.
+export { xoaHanLoai as xoaHanLoaiAuth } from "./xoa-han-loai-repo";

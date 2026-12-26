@@ -47,7 +47,7 @@ const CHUA_DOC_DUOC_NGUOI_XOA = () => error(503, "unavailable", "Chưa đọc đ
 export const thungRacVanChuyenRoutes = (): Route[] => [
   // Trang «Dữ liệu đã xoá» — khối «Xe» và «Giấy tờ xe» (MỘT lời gọi): chỉ người giữ ô `data.restore`. Trả `ThungRacVanChuyenResponse`. Không số giấy tờ (chỉ loại, hạn).
   route("GET", "/api/van-chuyen/thung-rac", "office", async ({ env, staff, nhanNhanVien }) => {
-    if (!can(staff, "data.restore")) return CHI_TOAN_QUYEN();
+    if (!can(staff, "data.restore") && !can(staff, "data.purge")) return CHI_TOAN_QUYEN(); // ADR-0291 Đ1: Quản trị xem để «Xoá hẳn»
     const [xe, giayTo, chuyen] = await Promise.all([danhSachThungRacXe(env.DB), danhSachThungRacGiayToXe(env.DB), danhSachThungRacChuyen(env.DB)]);
     const nhan = await nhanNhanVien([...new Set([...xe, ...giayTo, ...chuyen].map((r) => r.deleted_by))]);
     if (nhan === null) return CHUA_DOC_DUOC_NGUOI_XOA();

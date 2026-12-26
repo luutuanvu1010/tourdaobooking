@@ -1,7 +1,9 @@
 // «XOÁ HẲN» ĐƠN (ADR-0288 Đ2) trên Chrome thật, D1 tạm, 390 + 1280 (ảnh chỉ nằm trên máy — ADR-0215 Đ3). Dữ liệu đi đường thật; tên, SĐT GIẢ.
 //   1) Toàn quyền: khối «Đơn hàng» có ô chọn, «Chọn tất cả», «Xoá hẳn» cạnh «Khôi phục» (1280 + 390).
 //   2) Toàn quyền «Xoá hẳn» một đơn có tiền: hộp nêu tiền sẽ mất; thiếu lý do / chứng từ / sai PIN bị chặn trong hộp; đúng thì đơn rời trang.
-//   3) Quản trị: chỉ thấy khối đơn, không «Khôi phục», không đường dẫn; «Chọn tất cả» rồi xoá hẳn hai đơn; trang trống.
+//   3) Quản trị: không thấy khối tài khoản, không «Khôi phục», không đường dẫn; «Chọn tất cả» rồi xoá hẳn hai đơn; trang trống.
+//   4) ADR-0291, Quản trị ở khối «Hồ sơ»: chọn tất cả ba hồ sơ; hồ sơ còn đơn đứng ngoài lượt kèm lý do, hai hồ sơ kia xoá hẳn được (390).
+//   5) ADR-0291, Toàn quyền ở khối «Tài khoản»: người còn vai mở thì hộp nêu chỗ vướng, không xoá gì (1280).
 // Chạy từ GỐC repo, sau `npm run build:web`:
 //   AXE_JS=$PWD/node_modules/axe-core/axe.min.js CHROME_BIN=$PWD/docs/evidence/2026-09-20-a2/kich-ban/chrome-wrap.sh OUT=<thư mục ảnh, ngoài kho> node docs/evidence/2026-12-26-xoa-han-don/kich-ban/xoa-han-don-smoke.mjs
 import "./dat-out.mjs";
@@ -73,17 +75,17 @@ try {
     await p.waitFor(`document.querySelectorAll('#tr-don [data-order-id]').length === 3`, "ba dòng đơn", 12000);
     assert.equal(await p.ev(`document.querySelectorAll('#tr-don [data-action="xoa-han"]').length`), 3);
     assert.equal(await p.ev(`document.querySelectorAll('#tr-don [data-action="khoi-phuc"]').length`), 3);
-    assert.equal(await p.ev(`document.querySelector('[data-action="xoa-han-da-chon"]').disabled`), true, "chưa chọn thì khoá");
+    assert.equal(await p.ev(`document.querySelector('#tr-don [data-action="xoa-han-da-chon"]').disabled`), true, "chưa chọn thì khoá");
     await chup(p, "1a-danh-sach-1280", RONG);
     await axe(p, "danh sách 1280");
     await doiKhung(p, MOB);
     await p.waitFor(`document.querySelectorAll('#tr-don [data-order-id]').length === 3`, "390 ba dòng", 12000);
     assert.equal(await p.ev(noOverflowX), true);
-    await p.ev(click('[data-action="chon-tat-ca"]'));
+    await p.ev(click('#tr-don [data-action="chon-tat-ca"]'));
     assert.equal(await p.ev(`document.querySelectorAll('#tr-don input[type=checkbox]:checked').length`), 3);
     await chup(p, "1b-chon-tat-ca-390", MOB);
     await axe(p, "danh sách 390");
-    await p.ev(click('[data-action="chon-tat-ca"]'));
+    await p.ev(click('#tr-don [data-action="chon-tat-ca"]'));
     assert.equal(await p.ev(`document.querySelectorAll('#tr-don input[type=checkbox]:checked').length`), 0);
   });
 
@@ -120,15 +122,16 @@ try {
   p.close();
 
   p = await env.as(QT, "/thung-rac", RONG);
-  await b.step("3", `1280 Quản trị: chỉ khối đơn, không «Khôi phục»; «Chọn tất cả» → xoá hẳn hai đơn → trang trống${axeNote()}`, async () => {
+  await b.step("3", `1280 Quản trị: không khối tài khoản, không «Khôi phục»; «Chọn tất cả» → xoá hẳn hai đơn → trang trống${axeNote()}`, async () => {
     await p.waitFor(`document.querySelectorAll('#tr-don [data-order-id]').length === 2`, "hai dòng", 12000);
-    assert.equal(await p.ev(`[...document.querySelectorAll('main section.khoi')].filter((s) => s.getClientRects().length > 0).length`), 1, "một khối");
+    assert.equal(await p.ev(`document.querySelector('#tr-tai-khoan').getClientRects().length`), 0, "Quản trị không thấy khối tài khoản");
+    assert.ok(await p.ev(`document.querySelector('#tr-ho-so').getClientRects().length > 0`), "ADR-0291: Quản trị thấy khối hồ sơ");
     assert.equal(await p.ev(`document.querySelectorAll('[data-action="khoi-phuc"]').length`), 0);
     assert.equal(await p.ev(`document.querySelectorAll('#tr-don .dong a').length`), 0);
     assert.ok(await p.ev(`[...document.querySelectorAll('#sidebar a')].some((a) => a.getAttribute('href') === '/thung-rac')`), "mục thanh bên");
     await chup(p, "3a-quan-tri-1280", RONG);
-    await p.ev(click('[data-action="chon-tat-ca"]'));
-    await p.ev(click('[data-action="xoa-han-da-chon"]'));
+    await p.ev(click('#tr-don [data-action="chon-tat-ca"]'));
+    await p.ev(click('#tr-don [data-action="xoa-han-da-chon"]'));
     await p.waitFor(`!!document.querySelector('#xoa-han-pin')`, "hộp", 12000);
     assert.equal(await p.ev(chu(".sheet-title")), "Xoá hẳn 2 đơn?");
     assert.ok((await p.ev(chu(".sheet-body"))).includes("1 đơn có tiền: 300.000 ₫"));
@@ -143,6 +146,77 @@ try {
     await p.waitFor(`document.querySelectorAll('#tr-don [data-order-id]').length === 0`, "trang trống", 12000);
     await chup(p, "3c-trong-1280", RONG);
     loiConsole(p, "Quản trị");
+  });
+  p.close();
+
+  // ---- ADR-0291 ----
+  const hoSo = async (ten, so) => {
+    const r = await call(CHU, "POST", "/api/parties", { kind: "PERSON", fullName: ten, contacts: [{ kind: "PHONE", value: so }] });
+    dung(r, 201, "tạo hồ sơ");
+    return r.json.party.id;
+  };
+  const [h1, h2] = [await hoSo("Nguyễn Hồ Sơ Một", "0903782101"), await hoSo("Trần Hồ Sơ Hai", "0903782102")];
+  for (const id of [h1, h2]) dung(await call(CHU, "POST", `/api/parties/${id}/xoa`, { lyDo: "Nhập trùng" }), 200, "xoá hồ sơ");
+  // Khách của đơn thứ ba: đơn đã xoá hẳn thì hồ sơ rảnh; dựng riêng một hồ sơ còn đơn đang nằm ở «Dữ liệu đã xoá».
+  const con = await donXoa("Khách Còn Đơn", 0);
+  const nguoiMua = (await call(CHU, "GET", `/api/orders/${con.id}`)).json.order;
+  const h3 = nguoiMua.bookerPartyId ?? nguoiMua.booker?.partyId ?? nguoiMua.booker?.id;
+  assert.ok(h3, "không thấy người đặt của đơn");
+  dung(await call(CHU, "POST", `/api/parties/${h3}/xoa`, { lyDo: "Nhập trùng" }), 200, "xoá hồ sơ còn đơn đã xoá");
+  p = await env.as(QT, "/thung-rac?loai=ho_so", MOB);
+  await b.step("4", `390 Quản trị, khối «Hồ sơ»: chọn tất cả; hồ sơ còn đơn bị nêu lý do, hai hồ sơ kia xoá hẳn được${axeNote()}`, async () => {
+    await p.waitFor(`document.querySelectorAll('#tr-ho-so [data-party-id]').length === 3`, "ba hồ sơ", 12000);
+    assert.equal(await p.ev(noOverflowX), true);
+    assert.equal(await p.ev(`document.querySelectorAll('#tr-ho-so [data-action="khoi-phuc"], #tr-ho-so .dong a').length`), 0);
+    assert.ok(await p.ev(`document.querySelectorAll('#tr-loc button').length > 5 && document.querySelector('#tr-loc').getClientRects().length > 0`), "hàng lọc hiện với Quản trị");
+    assert.equal(await p.ev(`!!document.querySelector('#tr-loc [data-loc="tai_khoan"]')`), false);
+    assert.deepEqual((await p.ev(`[...document.querySelectorAll('#tr-ho-so .dong [data-action="xoa-han"]')].map((b) => b.getAttribute('aria-label'))`)).sort(), ["Xoá hẳn Khách Còn Đơn Mua", "Xoá hẳn Nguyễn Hồ Sơ Một", "Xoá hẳn Trần Hồ Sơ Hai"]);
+    assert.ok(!(await p.ev(chu("#tr-doan-dan"))).includes("chỉ thấy đơn"));
+    await p.waitFor(`document.querySelector('#tr-phieu-dang-ky').getClientRects().length >= 0 && !document.querySelector('#tr-phieu-dang-ky-trang-thai [data-loi]') && !document.querySelector('#tr-phieu-dang-ky').innerText.includes('Thử lại')`, "khối phiếu đăng ký đọc được", 8000);
+    await p.ev(click('#tr-ho-so [data-action="chon-tat-ca"]'));
+    await chup(p, "4a-ho-so-390", MOB);
+    await axe(p, "khối hồ sơ 390");
+    await p.ev(click('#tr-ho-so [data-action="xoa-han-da-chon"]'));
+    await p.waitFor(`!!document.querySelector('#xoa-han-pin')`, "hộp", 12000);
+    assert.equal(await p.ev(chu(".sheet-title")), "Xoá hẳn 2 mục?");
+    const than = await p.ev(chu(".sheet-body"));
+    assert.ok(than.includes("Không xoá hẳn được") && than.includes("Còn 1 đơn đang đứng tên hồ sơ này nên chưa xoá hẳn được.") && !than.includes("Hãy xoá hẳn"), than);
+    assert.equal(await p.ev(noCode), "");
+    // Hộp dài mở ở ĐẦU: câu «Không khôi phục được» nằm trong khung nhìn; tiêu điểm ở hộp.
+    assert.ok(await p.ev(`(() => { const s = document.querySelector('.sheet-body strong').getBoundingClientRect(), b = document.querySelector('.sheet-body').getBoundingClientRect(); return s.top >= b.top - 1 && s.bottom <= Math.min(b.bottom, innerHeight); })()`), "câu «Không khôi phục được» phải thấy ngay");
+    assert.ok(await p.ev(`document.querySelector('.sheet').contains(document.activeElement)`), "tiêu điểm trong hộp");
+    await chup(p, "4b-hop-390", MOB);
+    await axe(p, "hộp hồ sơ 390");
+    await p.ev(go("#xoa-han-ly-do", "Dọn hồ sơ thử"));
+    await p.ev(go("#xoa-han-pin", QT.pin));
+    const dangGui = await p.ev(`(() => { const n = ${nutHop("Xoá hẳn")}; n.focus(); n.click(); const t = document.querySelector('.sheet [role=status]'); return { trong: document.querySelector('.sheet').contains(document.activeElement), chu: t?.innerText ?? '' }; })()`);
+    assert.ok(dangGui.trong && /Đang xoá/.test(dangGui.chu), `đang gửi: tiêu điểm ở lại hộp, có vùng đọc: ${JSON.stringify(dangGui)}`);
+    await p.waitFor(`(document.querySelector('.sheet-body')?.innerText ?? '').includes('Đã xoá hẳn 2 mục')`, "kết quả", 30000);
+    await chup(p, "4c-ket-qua-390", MOB);
+    await p.ev(`${nutHop("Đóng")}.click()`);
+    await p.waitFor(`document.querySelectorAll('#tr-ho-so [data-party-id]').length === 1`, "còn một hồ sơ", 12000);
+    loiConsole(p, "Quản trị, hồ sơ");
+  });
+  p.close();
+
+  const tk = await call(CHU, "POST", "/api/staff", { taoHoSoMoi: true, fullName: "Lê Nhân Viên Thử", phone: "0903782199", roles: ["DRIVER_INTERNAL"] });
+  dung(tk, 201, "tạo tài khoản");
+  dung(await call(CHU, "POST", `/api/staff/${tk.json.staff.id}/xoa`, { lyDo: "Tài khoản thử" }), 200, "xoá tài khoản");
+  p = await env.as(CHU, "/thung-rac?loai=tai_khoan", RONG);
+  await b.step("5", `1280 Toàn quyền, khối «Tài khoản»: người còn vai mở thì hộp chỉ nêu chỗ vướng, không có ô nhập, không xoá gì${axeNote()}`, async () => {
+    const dong = `[data-staff-id="${tk.json.staff.id}"]`;
+    await p.waitFor(`!!document.querySelector('${dong} [data-action="xoa-han"]')`, "dòng tài khoản", 12000);
+    await chup(p, "5a-tai-khoan-1280", RONG);
+    await p.ev(click(`${dong} [data-action="xoa-han"]`));
+    await p.waitFor(`(document.querySelector('.sheet-body')?.innerText ?? '').includes('Không xoá hẳn được')`, "hộp", 12000);
+    const than = await p.ev(chu(".sheet-body"));
+    assert.ok(than.includes("còn 1 vai trò đang mở") && !than.includes("Hãy xoá hẳn"), than);
+    assert.equal(await p.ev(`!!document.querySelector('#xoa-han-pin')`), false);
+    await chup(p, "5b-hop-1280", RONG);
+    await axe(p, "hộp tài khoản 1280");
+    await p.ev(`${nutHop("Thôi")}.click()`);
+    assert.ok(await p.ev(`!!document.querySelector('${dong}')`), "dòng còn nguyên");
+    loiConsole(p, "Toàn quyền, tài khoản");
   });
   p.close();
   void [y, z];

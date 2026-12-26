@@ -129,7 +129,7 @@ async function bundle(entry) {
 }
 // listAll: bộ lọc thao tác im lặng (ADR-0038) chỉ kiểm được ở tầng truy vấn — trang Nhật ký nay chỉ Toàn quyền gọi được.
 export const app = (await bundle(
-  'export { default, taoAppChoKhungThu } from "./index"; export { createSessionToken } from "./modules/auth/session"; export { listAll } from "./modules/audit/repository"; export { xoaBoNhoVanNghia } from "./modules/tro-ly/van-nghia";' +
+  'export { default, taoAppChoKhungThu, lapRapXoaHanLoai } from "./index"; export { createSessionToken } from "./modules/auth/session"; export { listAll } from "./modules/audit/repository"; export { xoaBoNhoVanNghia } from "./modules/tro-ly/van-nghia";' +
     ' export { isSingleDevice } from "./modules/auth/session-ledger"; export { accountRoleCodesOf, getActiveStaff } from "./modules/staff"; export { docTapNhieuMay } from "./modules/auth";' +
     ' export { chuyenChoTinTheoId, dongBoChuyenChoDon, suKienTheoYeuCau } from "./modules/van-chuyen"; export { cauDatCocKhiXacNhan, tienDonVe, nhacHanTraSau, doiTacTuGhiDuoc } from "./modules/billing"; export { ghiThayLanThu } from "./modules/billing/thay-lan-thu"; export { ghiChuyen, ghiDuyet } from "./modules/billing/coc"; export { chupHanChoVeDinhGio } from "./modules/orders/cho-ve-han"; export { dongChuyenTheoId } from "./modules/thongbao";' +
     ' export { vuongXoaHoSo, cauGacXoaHoSo, vuongXoaTaiKhoan, cauGacXoaTaiKhoan } from "./index";' +
@@ -392,6 +392,8 @@ export function world(tuyChon = {}) {
   if (tuyChon.mocGiaChoBaiKhongKiemMoc !== undefined) {
     const phut = tuyChon.mocGiaChoBaiKhongKiemMoc;
     ungDung = app.taoAppChoKhungThu({ mocToiThieu: async () => ({ phut, policyId: MOC_GIA_POLICY_ID, canhBaoPhut: 120 }) });
+  } else if (tuyChon.moXoaHanNguoi !== undefined) {
+    ungDung = app.taoAppChoKhungThu({ xoaHanLoai: (e, r, sdt) => app.lapRapXoaHanLoai(e, r, sdt, tuyChon.moXoaHanNguoi) }); // ADR-0291: thử cả hai trạng thái của hồ sơ người có tài khoản
   } else if (tuyChon.khongTiemMoc) {
     ungDung = app.taoAppChoKhungThu({ mocToiThieu: undefined });
   } else if (tuyChon.demMoc) {

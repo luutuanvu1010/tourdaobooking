@@ -441,6 +441,8 @@ export const KHONG_CHAM_CAU_HINH = {
   "POST /api/ledger/adjustment-requests/:requestId/withdraw": SO_TIEN,
   "POST /api/ledger/adjustments": SO_TIEN,
   "POST /api/ledger/balances": SO_TIEN,
+  "POST /api/xoa-han": "ADR-0291: xoá hẳn bản ghi đang ở Thùng rác — chỉ bớt dòng và ghi rỗng, không trỏ thêm bản ghi nào; mã trong thân, bản ghi khác bị bỏ qua",
+  "POST /api/xoa-han/xem-truoc": "ADR-0291: xem trước «Xoá hẳn» — chỉ đọc, không ghi dòng nào",
   "POST /api/orders/xoa-han/xem-truoc": DON_KHONG_TINH, // ADR-0288: chỉ đọc
   "POST /api/orders/can-thu": SO_TIEN, // ADR-0284 Đ6: chỉ đọc, số cần thu theo mã đơn
   "POST /api/ledger/bien-lai-cho-xoa/chay-lai": SO_TIEN,

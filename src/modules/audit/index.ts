@@ -15,6 +15,8 @@ export type { AuditAction, AuditEntry, AuditInput, AuditRecord };
 export { CHAM_TAI_KHOAN, CHI_TIET_DOI_SDT, type LoaiCham } from "./cham-tai-khoan";
 // Đợt 2 sau kiểm toán: soát tiền hằng ngày (tác nhân SOAT_TIEN_HANG_NGAY, chỉ đọc) — gốc lắp ráp gọi ở Cron.
 export { soatTienHangNgay } from "./soat-tien-hang-ngay";
+export { goTepXoaHanLoai } from "./xoa-han-tep"; // ADR-0291: gỡ tệp của bản ghi đã xoá hẳn
+import { xoaHanLoaiRoutes } from "./xoa-han-route";
 
 /**
  * Câu lệnh ghi nhật ký. `onlyIf` (mệnh đề SQL, ví dụ "changes() > 0") làm dòng chỉ được ghi khi
@@ -60,6 +62,7 @@ export function getAuditTrail(db: D1Database, orderId: string): Promise<AuditEnt
 export const auditModule: AppModule = {
   name: "audit",
   routes: [
+    ...xoaHanLoaiRoutes(), // ADR-0291
     route("GET", "/api/audit", "admin", async ({ env, url, staff }) => {
       if (!can(staff, "admin.manage")) return error(403, "forbidden", "Chỉ quản trị viên được thực hiện thao tác này.");
       if (!can(staff, "audit.view")) return error(403, "forbidden", "Trang Nhật ký chỉ người phụ trách hệ thống xem được."); // ADR-0038 điều 6

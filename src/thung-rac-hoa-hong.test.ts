@@ -179,7 +179,8 @@ test("vai trò — tiêu chí 1, 5, 12: thiếu mã ⇒ 403; Quản lý bán hà
   assert.equal(tr.status, 200, tr.text);
   assert.equal(tr.json.loaiDoiTac.length, 1);
   assert.deepEqual({ ...tr.json.loaiDoiTac[0], xoaLuc: typeof tr.json.loaiDoiTac[0].xoaLuc }, { ma: x, ten: "Vai Xoá Zq9", nguoiXoa: "Kế Toán Xoá", xoaLuc: "string", lyDo: null });
-  for (const as of [QT, KT, QL, ADM, A]) assert.equal((await w.call("GET", "/api/pricing/thung-rac", { as })).status, 403, as);
+  for (const as of [KT, QL, A]) assert.equal((await w.call("GET", "/api/pricing/thung-rac", { as })).status, 403, as);
+  for (const as of [QT, ADM]) assert.equal((await w.call("GET", "/api/pricing/thung-rac", { as })).status, 200, `${as}: Quản trị xem để «Xoá hẳn» (ADR-0291)`);
 });
 
 test("vai trò — tiêu chí 7 + khôi phục: chỉ Toàn quyền, bắt buộc lý do; mọi dòng của vai trò y nguyên; vẫn tắt; luật fail của audit-checks = 0 trước / sau xoá / sau khôi phục; khôi phục hai lần ⇒ 409; xoá lại được", async () => {

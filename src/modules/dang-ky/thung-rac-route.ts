@@ -125,9 +125,9 @@ export async function khoiPhucPhieu(ctx: Ctx<"staff">): Promise<Response> {
   return json({ ok: true });
 }
 
-/** Mục «Phiếu đăng ký» của trang Thùng rác: chỉ Quản trị hệ thống (ô `data.restore`). Không tên, không liên hệ. */
+/** Mục «Phiếu đăng ký» của trang Thùng rác: Quản trị hệ thống, và Quản trị để «Xoá hẳn» (ô `data.purge`, ADR-0291 Đ1); «Khôi phục» vẫn chỉ `data.restore`. Không tên, không liên hệ. */
 export async function dsThungRacPhieu({ env, staff }: Ctx<"staff">): Promise<Response> {
-  if (!can(staff, "data.restore")) return CHI_TOAN_QUYEN();
+  if (!can(staff, "data.restore") && !can(staff, "data.purge")) return CHI_TOAN_QUYEN();
   const [ds, ten] = await Promise.all([danhSachThungRacPhieu(env.DB), tenLoaiVai(env.DB)]);
   const phieu: PhieuTrongThungRacDto[] = ds.map((r) => ({
     id: r.id, trangThai: r.status, tenLoai: ten.get(r.role_code) ?? (r.org_role_code ? ten.get(r.org_role_code) ?? "" : ""), guiLuc: r.submitted_at, coTaiKhoan: r.staff_id !== null,

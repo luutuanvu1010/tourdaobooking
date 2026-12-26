@@ -272,3 +272,5 @@ export const locationsModule: AppModule = {
     }),
   ],
 };
+// ADR-0291: phần của locations trong «Xoá hẳn» từng loại; gốc lắp ráp ghép (`lapRapXoaHanLoai`).
+export { xoaHanLoai as xoaHanLoaiLocations } from "./xoa-han-loai-repo";

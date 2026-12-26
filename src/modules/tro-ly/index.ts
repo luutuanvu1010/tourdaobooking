@@ -467,3 +467,5 @@ export const troLyModule: AppModule = {
     }),
   ],
 };
+// ADR-0291: phần của tro-ly trong «Xoá hẳn» từng loại (dữ liệu của tài khoản); gốc lắp ráp ghép.
+export { xoaHanLoai as xoaHanLoaiTroLy } from "./xoa-han-loai-repo";

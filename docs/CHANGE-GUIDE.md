@@ -1765,3 +1765,12 @@ Hiện trạng: `docs/SYSTEM-DESIGN.md` §5, mục «Luật sổ theo dấu củ
 3. Thêm cột vào `orders`: thêm vào câu `GHI_RONG` (`orders/xoa-han-repo.ts`) và các trigger khoá cột như trước.
 4. Dòng tiền trỏ được sang đơn khác: thêm một câu `DINH_n` ở `billing/xoa-han-repo.ts`, nếu không xoá một đầu sẽ làm sai đơn kia.
 5. Dựng lại trigger nào trong 69 trigger của 0243 thì giữ vế vé xoá.
+
+### z48. «Xoá hẳn» từng loại: thêm bảng trỏ tới dịch vụ, hồ sơ, xe…; thêm loại (ADR-0291 — migration `0244`, `0245`)
+1. Mọi khai báo ở **một** tệp: `scripts/xoa-han/khai.mjs`. Mỗi cột trỏ tới một loại thuộc đúng một nhóm: `rieng` (xoá theo), `boTro` (bỏ con trỏ), `chan` (từ chối; thêm câu ở `CAU_CON_DUNG` của `src/shared/xoa-han-loai.ts`), `giu` (kèm lý do).
+2. Chạy `node scripts/xoa-han/sinh.mjs`. Không sửa tay `xoa-han-loai-repo.ts`.
+3. Migration 0244, 0245 đã áp thì **không** dựng lại: viết migration mới, dựng lại đúng các trigger đổi bằng `triggerNhuong` của `sinh.mjs`.
+4. Đổi một trigger mà 0244, 0245 đã dựng lại: chép bản đang có trong lược đồ, giữ vế «trừ khi có vé».
+5. Thêm loại: khai ở `KHAI`, `LOAI_XOA_HAN`, `TEN_LOAI_XOA_HAN`, `NHOM_NHAT_KY_XOA_HAN`; dòng ở `MUC_XOA_HAN` của `web/thung-rac.ts`; bộ dựng ở `src/xoa-han-loai.test.ts`.
+6. Kiểm: `node --test src/xoa-han-loai.test.ts src/xoa-han-loai-khai.test.ts src/migrations-xoa-han-moi-loai.test.ts`, `npm run test:e2e -- xoa-han-loai`, kịch bản Chrome `xoa-han-don-smoke.mjs`.
+

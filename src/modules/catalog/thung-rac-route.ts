@@ -47,7 +47,7 @@ const dichVuTheoMa = (db: D1Database, code: string | undefined) => (code && CATA
 export const thungRacDichVuRoutes = (): Route[] => [
   // Trang «Thùng rác» — khối Dịch vụ (Đ6): chỉ Toàn quyền (ô `data.restore`). Tên hiển thị (tên Sheet nếu chưa đặt), ai xoá, lúc nào, lý do (NULL ⇒ giao diện hiện «Không nêu lý do»).
   route("GET", "/api/catalog/thung-rac", "office", async ({ env, staff, nhanNhanVien }) => {
-    if (!can(staff, "data.restore")) return CHI_TOAN_QUYEN();
+    if (!can(staff, "data.restore") && !can(staff, "data.purge")) return CHI_TOAN_QUYEN(); // ADR-0291 Đ1: Quản trị xem để «Xoá hẳn»
     // ADR-0267 bản một: MỘT lời gọi cho ba khối của catalog — «Dịch vụ», «Nhóm dịch vụ», «Đặc điểm dịch vụ».
     const [rows, chiTiet, nhomRows, dacDiemRows] = await Promise.all([danhSachThungRacDichVu(env.DB), chiTietHienHanh(env.DB), danhSachThungRacNhom(env.DB), danhSachThungRacDacDiem(env.DB)]);
     const nhan = await nhanNhanVien([...new Set([...rows, ...nhomRows, ...dacDiemRows].map((r) => r.deleted_by))]);

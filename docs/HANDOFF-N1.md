@@ -2,7 +2,23 @@
 
 Đặc tả: `docs/superpowers/specs/2026-09-20-n1-nen-danh-tinh-data-model.md` (đã duyệt 2026-09-20). ADR: `docs/adr/ADR-0001…0008`. Kế hoạch: `docs/superpowers/plans/2026-09-20-n1-a-nen-du-lieu.md` và `…-n1-b-chuyen-quyen.md`.
 
-## TRẠNG THÁI TRIỂN KHAI — Phiên bản 3.119 ĐÃ LÊN PRODUCTION (ADR-0282: cửa mở vé và hạn mức trả sau chỉ xét nợ với Tour Đảo; ADR-0285: đối tác tự chọn hình thức, vượt hạn mức thì đề xuất trả ngay; ADR-0286: nộp một phần không ghi tiền khách; không migration)
+## TRẠNG THÁI TRIỂN KHAI — Phiên bản 3.121 ĐÃ LÊN PRODUCTION (ADR-0288: «Xoá hẳn» đơn từ «Dữ liệu đã xoá»; một migration `0243_xoa_han_don`)
+
+Chủ tự chạy `day-len` rồi `npm run trien-khai` ngày 26/12/2026. Các dòng dưới do phiên thi công kiểm bằng lệnh chỉ đọc sau khi phát hành.
+
+- Ngày giờ: 2026-12-26 13:35 (giờ Việt Nam; `wrangler deployments list`, tạo lúc 06:35:58Z), phiên bản Worker `70d790c3-3d6c-4c21-ba4a-28c1bf2793cf`. Bản triển khai ngay trước: `bd46e088-fabd-484d-82f7-dbf6c7439216`, tạo lúc 2026-12-26T03:02:12Z.
+- Commit: 975e25618 (`main` = `origin/main`)
+- Kiểm trước nhập trên máy: ĐẠT. Kiểm đủ bộ (GitHub): XANH, 13.189 bài — https://github.com/luutuanvu1010/tourdaobooking/actions/runs/51908664732. Có đổi quy trình kiểm: `scripts/cot-tien.mjs` thêm hai cột tiền của `bil_purged_bank_txn`, chỉ siết.
+- Lượt thử trên bản sao dữ liệu thật trước khi phát hành (chủ chạy): ĐẠT, xoá hẳn 91/91 đơn.
+- Migration: `wrangler d1 migrations list --remote` trả «No migrations to apply!»
+- Sau phát hành (GET công khai): `/api/auth/config` trả bản 3.121, bảo trì tắt; `/thung-rac` trả 200. CHƯA xác nhận ở đây: iPhone thật.
+- Soát dữ liệu trên bản chạy thật (chủ chạy `audit-invariants --db remote` sau phát hành, dán lại): mọi bất biến đạt, gồm R-ORD-XH-1, R-ORD-XH-2; 7 cảnh báo: R-TC-4 (1), R-PD-1 (2), R-VC-14 (7), R-ORD-12 (1), R-VH-XOA-8 (91), R-PRC-5 (2), R-PRC-MM1 (1).
+  - R-VH-XOA-8 (91) là cảnh báo giả, đã tái hiện bằng bài kiểm: lô xoá hẳn gán lại điểm đến và ngày tạo cho dòng rỗng. Luật kiểm nay bỏ dòng `purged_at`. Con số bằng đúng số đơn từng ở Thùng rác nên suy ra chủ đã xoá hẳn cả 91 đơn; chưa đọc thẳng.
+  - R-PD-1 (2) CHƯA rõ dòng nào, cột nào, có từ bao giờ: cần tra.
+- Lệch có tên: bản sao bộ luật trong dự án còn v2.3.0, nâng ghim dời sau (ADR-0288, mục «Đổi thứ tự ở Đ7»).
+- Hoàn tác: mục D của runbook 3.121. Đơn đã xoá hẳn không lấy lại riêng được.
+
+## TRẠNG THÁI TRIỂN KHAI (cũ) — Phiên bản 3.119 ĐÃ LÊN PRODUCTION (ADR-0282: cửa mở vé và hạn mức trả sau chỉ xét nợ với Tour Đảo; ADR-0285: đối tác tự chọn hình thức, vượt hạn mức thì đề xuất trả ngay; ADR-0286: nộp một phần không ghi tiền khách; không migration)
 
 Chủ tự chạy `day-len` rồi `npm run trien-khai` chiều 25/12/2026. Các dòng dưới do phiên trên máy của chủ kiểm bằng lệnh chỉ đọc sau khi phát hành.
 
@@ -14,9 +30,9 @@ Chủ tự chạy `day-len` rồi `npm run trien-khai` chiều 25/12/2026. Các 
 - Lỗ còn mở, định vá ở bản sau: gỡ loại đối tác của hồ sơ còn nợ thì đơn về luật cũ (vé có thể mở sớm, sửa số khách có thể vượt hạn mức); Kế toán sửa tay hoa hồng của đơn trả sau có thể làm nợ vượt hạn mức.
 - Hoàn tác: phát hành lại 3.118 là về luật cũ, không có dữ liệu phải lùi.
 
-## RUNBOOK — Phiên bản 3.124, CHƯA PHÁT HÀNH (mục «Công nợ với Tour Đảo» ở trang Tôi của đối tác) — không migration
+## RUNBOOK — Phiên bản 3.125, CHƯA PHÁT HÀNH (mục «Công nợ với Tour Đảo» ở trang Tôi của đối tác) — không migration
 
-Soạn 26/12/2026. Nền: 3.123 đang chạy. Nhánh `claude/cong-no-voi-tour-dao`. Số và ngày trong nhật ký thay đổi là tạm: nhánh `worktree-xoa-han-don-ghi-chep` («Xoá hẳn» mọi loại, có migration) còn ghi 3.123 và cũng phải đổi số; bản nào phát hành trước thì giữ 3.124.
+Soạn 26/12/2026. Nền: 3.124 («Xoá hẳn» mọi loại) đang chạy, `origin/main` ở `163a7f4b7`. Nhánh `claude/cong-no-voi-tour-dao`. Số và ngày trong nhật ký thay đổi là tạm: có bản khác phát hành trước thì chỉnh.
 
 - **Trước khi phát hành:** không có lệnh nào phải chạy trên bản chạy thật. Bản này chỉ thêm hiển thị, không ghi dòng nào, không đổi cách tính số.
 - **Phát hành:** `npm run day-len -- claude/cong-no-voi-tour-dao`, chờ GitHub kiểm xong, rồi `npm run trien-khai`. Lệnh hỏi áp migration thì DỪNG.
@@ -25,8 +41,37 @@ Soạn 26/12/2026. Nền: 3.123 đang chạy. Nhánh `claude/cong-no-voi-tour-da
   2. Người quản lý một tổ chức đối tác thấy nhóm mang tên tổ chức; thành viên thấy chữ «chỉ gồm đơn bạn lập».
   3. Tài khoản Bán hàng, Kế toán mở trang Tôi: không có mục này.
   4. «Trả sau của tôi» (đối tác đang được trả sau) chỉ còn hai câu.
-- **Lùi bản:** lùi về mã 3.123 bất cứ lúc nào, không đụng dữ liệu. Chỉ muốn trả lại danh sách đơn ở «Trả sau của tôi» thì hoàn nguyên một lần lưu «Trả sau của tôi» giữ hai câu.
+- **Lùi bản:** lùi về mã 3.124 bất cứ lúc nào, không đụng dữ liệu. Chỉ muốn trả lại danh sách đơn ở «Trả sau của tôi» thì hoàn nguyên một lần lưu «Trả sau của tôi» giữ hai câu.
 - **Còn mở:** đơn trả sau đã «Hoàn thành» mà còn nợ không có trong mục mới (theo đặc tả) và cũng thôi hiện ở «Trả sau của tôi»: sổ thi công `docs/superpowers/plans/2026-12-26-doi-tac-xem-tong-phai-tra-thi-cong-nhat-ky.md`, «Chờ chủ» câu 1.
+
+## RUNBOOK — Phiên bản 3.124, CHƯA PHÁT HÀNH (ADR-0291: «Xoá hẳn» mọi loại; hai migration `0244_xoa_han_moi_loai`, `0245_xoa_han_moi_loai_tiep`)
+
+Soạn 26/12/2026, nền 3.123 trên bản chính. Nhánh `worktree-xoa-han-don-ghi-chep`.
+
+### A. Trước khi phát hành
+
+1. Luật gốc `v5.0.0` (Hiến chương 4.5, 5.5): **đã** nhập `main` và gắn tag 26/12/2026 (4dfa586, theo phiên điều phối).
+2. Hai rủi ro và HC-4.2: chủ **đã** nhận 26/12/2026 («chấp nhận»; «có»), khoá `xay_tren_cho_phep_adr_0291` ở `docs/quyen-hoan.json`.
+3. Người kiểm độc lập «đạt».
+4. Sao lưu mới, ở thư mục của nhánh: `node scripts/sao-luu.mjs --dich ~/Documents/tourdao-sao-luu --khong-r2`, rồi `node scripts/thu-xoa-han-tren-ban-sao.mjs "<tệp vừa tạo>"`. Phải ra **ĐẠT**; xem `loaiKhac`: `oThungRac` khác `daXoaHan` là mục còn được dùng, đúng luật.
+
+### B. Phát hành
+
+Nền: 3.123 đang chạy (đọc `/api/auth/config` tối 26/12). `npm run day-len -- worktree-xoa-han-don-ghi-chep`, chờ GitHub kiểm xong (có migration, không nhập ngay), rồi `npm run trien-khai`: gõ «c» ở câu áp **HAI** migration (0244 rồi 0245), triển khai ngay sau đó. `day-len` sẽ hỏi lý do vì đổi `scripts/audit-checks.mjs`, `scripts/kiem-phan.mjs`: bản này thêm kiểm, không bớt kiểm nào.
+
+### C. Sau khi phát hành
+
+1. «Dữ liệu đã xoá»: xoá hẳn MỘT mục không quan trọng trước; Nhật ký có dòng «Xoá hẳn dữ liệu».
+2. `node scripts/audit-invariants.mjs --db remote` (chỉ đọc, chủ chạy): R-XH-1, R-XH-2 đạt; cảnh báo R-VH-XOA-8 (91) của 3.121 phải mất.
+3. Thứ tự dọn: đơn, rồi hồ sơ, rồi dịch vụ và cấu hình.
+
+### D. Lùi bản
+
+- **0244 đã áp mà 0245 hỏng:** không triển khai mã mới; mã cũ chạy bình thường (chỉ thêm bảng, cột, vế nhường khi có vé). Báo phiên thi công.
+- **Chưa xoá hẳn mục nào:** lùi mã được, để nguyên hai migration. Người kiểm độc lập đã chạy bài của mã cũ trên cơ sở dữ liệu có 0244, 0245: 300/301 xanh, bài đỏ là bài quét câu ghi ở migration, không phải hành vi.
+- **Đã xoá hẳn:** mã cũ hiện lại dòng rỗng tên «—» ở «Dữ liệu đã xoá», «Khôi phục» bị cơ sở dữ liệu từ chối. Mục đã xoá hẳn không lấy lại riêng được.
+
+## RUNBOOK — Phiên bản 3.122, ĐÃ PHÁT HÀNH 26/12/2026 (bản chạy thật trả 3.122; giờ và mã bản chưa ghi ở đây) (nhập đợt 1 các PR của kho nhóm Tdbooking; ADR-0289: trang đơn của Đối tác) — không migration
 
 ## RUNBOOK — Phiên bản 3.123, ĐÃ PHÁT HÀNH 26/12/2026 (thẻ «Đối tác nợ» của Sổ công nợ; ADR-0290: Phiếu đơn cách cũ trừ tiền Tour Đảo đã trả lại) — không migration
 
@@ -74,7 +119,7 @@ Soạn 26/12/2026. Nền: 3.121 đang chạy (đọc `/api/auth/config` 26/12, b
 - **Lùi bản:** lùi về mã 3.121 bất cứ lúc nào, không đụng dữ liệu.
 - **Còn nợ:** sáu kịch bản Chrome lỗi thời (năm kịch bản phía Đối tác và `v1-xac-nhan-png.mjs`), ghi ở `docs/KICH-BAN-CHROME.md`.
 
-## RUNBOOK — Phiên bản 3.121, CHƯA PHÁT HÀNH (ADR-0288: «Xoá hẳn» đơn; một migration `0243_xoa_han_don`)
+## RUNBOOK — Phiên bản 3.121, ĐÃ PHÁT HÀNH 26/12/2026 (ADR-0288: «Xoá hẳn» đơn; một migration `0243_xoa_han_don`)
 
 Soạn 26/12/2026. Nền: bản 3.120 đang chạy (đọc `/api/auth/config` trưa 26/12). Chủ quyết không dựng bản thử; thay bằng lượt thử trên bản sao dữ liệu thật ở máy của chủ (mục A).
 
@@ -100,7 +145,7 @@ Soạn 26/12/2026. Nền: bản 3.120 đang chạy (đọc `/api/auth/config` tr
 - **Chưa xoá hẳn đơn nào:** lùi về mã 3.120 được, để nguyên migration 0243 (chỉ thêm; các lớp chặn cũ vẫn chặn như trước khi không có vé xoá). Người kiểm độc lập đã chạy 13 tệp bài hành vi của mã 3.120 trên cơ sở dữ liệu có 0243: xanh; hai tệp đỏ là bài canh danh sách bảng.
 - **Đã xoá hẳn dù một đơn:** mã 3.120 không biết đơn rỗng: đơn đó hiện lại ở «Dữ liệu đã xoá» với tên trống, «Khôi phục» bị cơ sở dữ liệu từ chối. Không mất gì thêm. Đơn đã xoá hẳn chỉ lấy lại được bằng cách đưa CẢ cơ sở dữ liệu về điểm khôi phục, mất mọi dữ liệu ghi sau đó.
 
-## RUNBOOK — Phiên bản 3.120, ĐANG CHẠY từ 26/12/2026 (đọc `/api/auth/config`; giờ và mã bản phát hành chưa ghi ở đây) (ADR-0283, 0284, 0287: cách ghi sổ mới của đơn đối tác; một migration `0242`)
+## RUNBOOK — Phiên bản 3.120, ĐÃ PHÁT HÀNH, 3.121 thay từ 26/12/2026 (ADR-0283, 0284, 0287: cách ghi sổ mới của đơn đối tác; một migration `0242`)
 
 Soạn 25/12/2026, sửa 26/12/2026 sau lượt kiểm độc lập cuối. Hai việc tách nhau: **phát hành** (mọi đơn vẫn theo cách cũ) và **đặt ngày bắt đầu** (đơn đối tác xác nhận từ ngày đó theo cách mới). Lệnh phát hành và nút đặt ngày đều do chủ tự làm.
 

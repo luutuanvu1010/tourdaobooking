@@ -351,6 +351,7 @@ export const ROUTE_QUET = [...new Set(TAT_CA_ROUTE.filter((k) => k.startsWith("G
 /** Thân gửi lên của route POST được quét (mọi route không phải GET có đúng một dòng). */
 export const THAN_GUI = {
   "POST /api/ledger/balances": (f) => ({ orderIds: idsTra(f).split(",") }),
+  "POST /api/xoa-han/xem-truoc": () => ({ loai: "dich_vu", ma: ["ZB1"] }), // ADR-0291
   "POST /api/orders/xoa-han/xem-truoc": (f) => ({ ids: idsTra(f).split(",").slice(0, 5) }), // ADR-0288: trần TOI_DA_XOA_HAN
   "POST /api/orders/can-thu": (f) => ({ orderIds: idsTra(f).split(",") }),
   // ADR-0243 Đ1: tính thử hoa hồng — thân là đơn CHƯA lưu (dịch vụ ZB1 có từ trước S0), không nhận mã đơn; người quản lý tính thay tổ chức.

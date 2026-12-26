@@ -50,13 +50,16 @@ function dungTruoc(): DatabaseSync {
     && !x.endsWith("_tai_khoan_goc.sql")
     // Trừ 0243 (ADR-0288, «Xoá hẳn» đơn): dựng lại trigger của bảng `ord_service_terms_pax` (0116, không áp ở đây) — production luôn áp SAU 0097. Kiểm R-ORD-H1, R-ORD-XH-1, 2 đọc cột và hai
     // bảng của nó — đứng thay ngay dưới (cột rỗng, view rỗng).
-    && !x.endsWith("_xoa_han_don.sql"))) db.exec(readFileSync(new URL(f, DIR), "utf8"));
+    // Trừ 0244, 0245 (ADR-0291, «Xoá hẳn» từng loại): dựng lại trigger của chính bảng mức và bảng con 0116; production luôn áp SAU 0097.
+    && !x.endsWith("_xoa_han_don.sql") && !x.includes("_xoa_han_moi_loai"))) db.exec(readFileSync(new URL(f, DIR), "utf8"));
   // Kiểm định kỳ (scripts/audit-checks.mjs) nay đọc ba số theo loại của bản chụp (ADR-0133): bảng rỗng, không khoá/trigger — để câu SQL chạy được ở trạng thái trước 0097 (0116 không áp ở đây).
   db.exec("CREATE TABLE ord_service_terms_pax (terms_id TEXT, adult_amount INTEGER, child_amount INTEGER, senior_amount INTEGER)");
   // Kiểm R-STF-XOA-2, R-STF-DAXOA-* đọc view `v_stf_staff_trash` của 0198 (không áp ở đây): view rỗng cùng tên cột — trước 0097 chưa có tài khoản nào ở Thùng rác, tập rỗng là đúng trạng thái
   // thật; mọi kiểm vẫn chạy cả trước lẫn sau. Chỉ đứng thay đúng đối tượng 0198 mà một kiểm đọc: thêm `pty_party_trash` (R-PTY-XOA-1, R-STF-DAXOA-3 đọc cột nguon) và `v_pty_party_trash`
   // (R-PTY-XOA-2, R-PTY-XOA-3) — cũng rỗng, đứng bằng VIEW nên không vào phép đếm «mọi bảng». `stf_staff_trash`: không kiểm nào đọc.
   db.exec("ALTER TABLE orders ADD COLUMN purged_at TEXT");
+  db.exec("ALTER TABLE pty_role_type ADD COLUMN purged_at TEXT"); // 0244 (ADR-0291), R-DK-6 đọc
+  db.exec("ALTER TABLE staff ADD COLUMN purged_at TEXT"); // 0244, kiểm «nhân sự không có vai» đọc
   db.exec("CREATE VIEW bil_purged_bank_txn AS SELECT NULL AS transferred_amount, NULL AS purged_amount WHERE 0"); // R-TIEN-1
   for (const b of ["abg_purge_file", "bil_purge_file"]) db.exec(`CREATE VIEW ${b} AS SELECT NULL AS storage_key WHERE 0`); // R-PD-1
   db.exec("CREATE VIEW ord_purge_ticket AS SELECT NULL AS order_id WHERE 0");
@@ -164,7 +167,7 @@ const fkCheck = (db: DatabaseSync) => all(db, "PRAGMA foreign_key_check");
 interface Check { code: string; sql: string; level: string; mode?: "rows" }
 const { CHECKS } = (await import(new URL("../scripts/audit-checks.mjs", import.meta.url).href)) as { CHECKS: Check[] };
 /** Kiểm định kỳ mức «fail» khác 0 — đúng cách scripts/audit-invariants.mjs đọc kết quả. */
-const auditDo = (db: DatabaseSync, boQua: ((c: Check) => boolean) | null = null): string[] => CHECKS.filter((c) => c.level === "fail" && !(boQua && boQua(c))).flatMap((c) => {
+const auditDo = (db: DatabaseSync, boQua: ((c: Check) => boolean) | null = null): string[] => CHECKS.filter((c) => c.level === "fail" && !c.code.startsWith("R-XH-") && c.code !== "R-PTY-18" /* đọc bảng, cột `purged_at` của 0244, không áp ở đây; R-PTY-18 có bài riêng ở audit-invariants.test.ts */ && !(boQua && boQua(c))).flatMap((c) => {
   const rows = all<Record<string, unknown>>(db, c.sql.replace(/\s+/g, " ").trim());
   const n = c.mode === "rows" ? rows.length : Number(Object.values(rows[0] ?? { n: 0 })[0]);
   return n > 0 ? [`${c.code}=${n}`] : [];

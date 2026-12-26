@@ -453,7 +453,7 @@ test("trigger trên bảng vc_* mang tên vc_ và thân chỉ nhắc bảng vc_ 
     assert.equal(t.name.startsWith("vc_"), t.tbl_name.startsWith("vc_"), `${t.name} trên ${t.tbl_name}: bảng vc_ ⇔ tên vc_`);
     if (!t.name.startsWith("vc_")) continue;
     const than = t.sql.replace(/'(?:[^']|'')*'/g, "''");
-    assert.deepEqual(doiTuong.filter((o) => !o.startsWith("vc_") && new RegExp(`\\b${o}\\b`, "i").test(than)), [], `${t.name}: thân nhắc đối tượng ngoài vc_`);
+    assert.deepEqual(doiTuong.filter((o) => !o.startsWith("vc_") && o !== "v_aud_purge_ticket" /* vé «Xoá hẳn», ADR-0291 */ && new RegExp(`\\b${o}\\b`, "i").test(than)), [], `${t.name}: thân nhắc đối tượng ngoài vc_`);
   }
   const docDauDiaDiem = (d.prepare("SELECT name, tbl_name FROM sqlite_master WHERE type = 'trigger' AND sql LIKE '%loc_location_trash%'").all() as { name: string; tbl_name: string }[])
     .filter((t) => t.tbl_name.startsWith("vc_") || t.tbl_name === "ord_transfer_leg");

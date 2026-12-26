@@ -683,3 +683,5 @@ export function doiCongTacStatements(
   }
   return { chot: cauChotDoiCongTac(db, args.dauVan), chinhSach: chenChinhSachStatement(db, { goc: args.goc, bat: args.bat, at: args.at, by: args.by }), quyen };
 }
+// ADR-0291: phần của staff trong «Xoá hẳn» từng loại; gốc lắp ráp ghép (`lapRapXoaHanLoai`).
+export { xoaHanLoai as xoaHanLoaiStaff } from "./xoa-han-loai-repo";

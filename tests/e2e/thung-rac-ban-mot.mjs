@@ -7,7 +7,7 @@
 //   (3) nhóm dịch vụ (tiêu chí 2): nhóm trống ⇒ xoá được, rời danh sách nhóm; sửa ⇒ 410; khôi phục ⇒ vẫn tắt;
 //   (4) đặc điểm dịch vụ: xoá ⇒ rời danh sách đặc điểm cùng các giá trị; sửa ⇒ 410;
 //   (5) điểm đến: Quản trị có «Quyền xoá» ⇒ 403 ngoai_pham_vi (ô sửa điểm đến chỉ Quản trị hệ thống giữ); Quản trị hệ thống xoá ⇒ rời danh sách; sửa ⇒ 410; khôi phục ⇒ vẫn tắt;
-//   (6) «Dữ liệu đã xoá» (tiêu chí 6): từng khối có tên, người xoá, lý do; Quản trị không đọc được, không khôi phục được;
+//   (6) «Dữ liệu đã xoá» (tiêu chí 6): từng khối có tên, người xoá, lý do; Quản trị đọc được (ADR-0291), không khôi phục được;
 //   cuối: bốn kiểm R-VH-XOA-5…8 của scripts/audit-checks.mjs trên D1 của nhóm = 0. ĐỂ LẠI ở «Dữ liệu đã xoá» MỘT đặc điểm dịch vụ để audit-invariants cuối phần chạy luật trên dữ liệu thật.
 // Dữ liệu riêng (SĐT ngẫu nhiên, biển số / mã / tên theo Date.now()); chuyến chạy NGÀY MAI. Tên, số là GIẢ.
 import assert from "node:assert/strict";
@@ -81,7 +81,7 @@ daXoa410(await call(SALES, "PUT", `/api/van-chuyen/chuyen/${chuyen.id}`, { versi
 let rac = dung(await call(SUPER, "GET", "/api/van-chuyen/thung-rac"), 200, "khối Chuyến xe");
 const dongCx = rac.chuyen.find((x) => x.id === chuyen.id);
 assert.ok(dongCx && dongCx.bienSo === BIEN && dongCx.ngayChay === D && dongCx.trangThai === "CANCELLED" && dongCx.lyDo === "Lập nhầm ngày" && dongCx.nguoiXoa, `khối «Chuyến xe»: ${JSON.stringify(rac.chuyen)}`);
-assert.equal((await call(QTX.cookie, "GET", "/api/van-chuyen/thung-rac")).status, 403, "Quản trị có «Quyền xoá» không đọc được «Dữ liệu đã xoá»");
+assert.equal((await call(QTX.cookie, "GET", "/api/van-chuyen/thung-rac")).status, 200, "Quản trị đọc «Dữ liệu đã xoá» để «Xoá hẳn» (ADR-0291)");
 assert.equal((await call(QTX.cookie, "POST", `/api/van-chuyen/chuyen/${chuyen.id}/khoi-phuc`, LY_DO_KP)).status, 403, "Quản trị không khôi phục được");
 console.log("✓ (1) xoá chuyến đã huỷ: rời lịch của mọi vai, mở thẳng 410 (Quản trị hệ thống mở được), sửa 410, khối «Chuyến xe» có đủ thông tin");
 dung(await call(SUPER, "POST", `/api/van-chuyen/chuyen/${chuyen.id}/khoi-phuc`, LY_DO_KP), 200, "khôi phục chuyến");

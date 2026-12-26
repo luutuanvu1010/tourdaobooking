@@ -818,3 +818,5 @@ export const feedbackModule: AppModule = {
 };
 // ADR-0288: phần «Xoá hẳn» đơn của module — CHỈ gốc lắp ráp gọi (`lapRapXoaHan` ở src/index.ts).
 export { xoaHanPhieuHoTro } from "./xoa-han-repo";
+// ADR-0291: phần của feedback trong «Xoá hẳn» từng loại (dữ liệu của tài khoản); gốc lắp ráp ghép.
+export { xoaHanLoai as xoaHanLoaiFeedback } from "./xoa-han-loai-repo";

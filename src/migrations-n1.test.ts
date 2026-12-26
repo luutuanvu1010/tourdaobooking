@@ -243,7 +243,7 @@ test("hai pha: migration siết B5 nhận biết theo tên tệp (staff_party_re
 
 test("hai pha: các migration mở rộng KHÔNG chứa trigger siết (migration siết B5 mới có, ở lần phát hành 2)", () => {
   const db = open();
-  const triggers = rows(db, "SELECT name FROM sqlite_master WHERE type = 'trigger' AND (name LIKE 'staff_%' OR name LIKE 'stf_%')").map((r) => r.name);
+  const triggers = rows(db, "SELECT name FROM sqlite_master WHERE type = 'trigger' AND (name LIKE 'staff_%' OR name LIKE 'stf_%') AND name NOT LIKE '%_xoa_han_%'").map((r) => r.name);
   const hasContract = files.some(isContractMigration);
   if (!hasContract) assert.deepEqual(triggers, [], "trước migration siết B5 (staff_party_required) không được có trigger siết");
 });

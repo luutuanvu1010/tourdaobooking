@@ -228,6 +228,7 @@ export const TEN_THAO_TAC: Readonly<Record<OperationCode, TenLoiThuong>> = {
   "data.trash": { ten: "xoá (chuyển sang Dữ liệu đã xoá)", moTa: "Xoá một đơn mình được sửa, chưa có tiền, không còn khách trên chuyến chưa chạy xong và không còn vé đã cấp; lý do không bắt buộc. Đơn biến khỏi mọi màn hình, chỉ Quản trị hệ thống thấy ở trang «Dữ liệu đã xoá». Cần Quản trị hệ thống cấp Quyền xoá." },
   "data.trash.bulk": { ten: "xoá nhiều đơn, nhiều dịch vụ một lượt", moTa: "Chọn nhiều đơn ở trang Đơn hàng, hoặc nhiều dịch vụ ở màn Dịch vụ & giá, rồi xoá một lượt; mỗi bản ghi vẫn qua đủ điều kiện như xoá lẻ; đơn còn vé hoặc khách mà chưa có tiền thì máy huỷ trước. Chỉ Quản trị hệ thống." },
   "order.purge": { ten: "xoá hẳn đơn đã xoá", moTa: "Xoá hẳn một hoặc nhiều đơn đang ở «Dữ liệu đã xoá», kể cả đơn có tiền: mọi dòng của đơn và tiền của đơn mất, chỉ còn nhật ký; không khôi phục được. Phải ghi lý do và nhập lại mã PIN. Chỉ Quản trị hệ thống và Quản trị." },
+  "data.purge": { ten: "xoá hẳn dữ liệu đã xoá", moTa: "Xoá hẳn dịch vụ, hồ sơ, mức hoa hồng, xe, địa điểm và các loại khác đang ở «Dữ liệu đã xoá» khi không còn dữ liệu nào đang dùng; chỉ còn nhật ký, không khôi phục được. Phải ghi lý do và nhập lại mã PIN. Chỉ Quản trị hệ thống và Quản trị." },
   "data.restore": { ten: "xem dữ liệu đã xoá và khôi phục", moTa: "Xem các bản ghi đã xoá, ai xoá, lúc nào, lý do; khôi phục bản ghi về như cũ, kèm lý do." },
 };
 

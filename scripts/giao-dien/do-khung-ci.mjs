@@ -89,7 +89,7 @@ export const BANG_CI = [
   // Giây ước cho chia mảnh ghi cùng lần ở thoi-gian-khung.json (bài học D2: thiếu giây ⇒ một mảnh dồn màn rồi treo).
   { khoa: "account", trang: "/account", bo: "SUPER_ADMIN" },
   { khoa: "account-hdv", trang: "/account", bo: "FIELD" }, // khối «Việc của tôi» chỉ Hướng dẫn viên thấy — đo riêng (đợt E: Toàn quyền không lộ khối này)
-  { khoa: "account-doi-tac", trang: "/account", bo: "PARTNER", sauGieo: true }, // mục «Công nợ với Tour Đảo» chỉ đối tác thấy (bản 3.124) — đo ở lượt hai, khi đối tác thử có một đơn còn nợ
+  { khoa: "account-doi-tac", trang: "/account", bo: "PARTNER", sauGieo: true }, // mục «Công nợ với Tour Đảo» chỉ đối tác thấy (bản 3.125) — đo ở lượt hai, khi đối tác thử có một đơn còn nợ
   { khoa: "to-chuc", trang: "/to-chuc", bo: "PARTNER", ma: "toChuc" },
   { khoa: "dang-ky", trang: "/dang-ky", bo: "SUPER_ADMIN" },
   { khoa: "quen-ma-pin", trang: "/quen-ma-pin", bo: "SUPER_ADMIN" }, // ADR-0263: trang công khai «Quên mã PIN» — như đăng ký, bố cục không đổi theo đăng nhập

@@ -94,7 +94,7 @@ assert.equal(maLoi(r), "da_xoa");
 let rac = dung(await call(SUPER, "GET", "/api/van-chuyen/thung-rac"), 200, "khối Xe");
 const dongXe = rac.xe.find((x) => x.id === XE);
 assert.ok(dongXe && dongXe.bienSo === BIEN && dongXe.lyDo === "Bán xe", `khối «Xe»: ${JSON.stringify(rac.xe)}`);
-assert.equal((await call(QTX.cookie, "GET", "/api/van-chuyen/thung-rac")).status, 403, "Quản trị có «Quyền xoá» không đọc được «Dữ liệu đã xoá»");
+assert.equal((await call(QTX.cookie, "GET", "/api/van-chuyen/thung-rac")).status, 200, "Quản trị đọc «Dữ liệu đã xoá» để «Xoá hẳn» (ADR-0291)");
 console.log("✓ (1) xoá xe sạch: tự ngừng dùng, rời danh sách, mở thẳng 410, chuyến cũ giữ biển số, tạo chuyến với xe đã xoá 410, khối «Xe» có lý do");
 r = await call(ADMIN, "POST", "/api/van-chuyen/xe", { plateNumber: BIEN, chassisNumber: `E2EXVH${duoi}`, name: "Xe trùng số khung E2E", modelYear: 2023, passengerCapacity: 16 });
 dung(r, 409, "thêm xe trùng SỐ KHUNG của xe đã xoá (số khung giữ chỗ)");

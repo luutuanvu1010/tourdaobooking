@@ -12,6 +12,7 @@
 
 import { demRBil2, demRBilPd1, dsLa1, dsLa4w, dsRBil2w, dsRORDDC1 } from "./audit-thuong-mai.mjs";
 import { cotTienTheoBang } from "./cot-tien.mjs";
+import { KHAI } from "./xoa-han/khai.mjs";
 
 const OPEN_ADMIN = `SELECT s.id FROM staff s JOIN stf_permission p ON p.staff_id = s.id AND p.permission_type_code = 'ADMIN' AND p.valid_to_at IS NULL WHERE s.active = 1`;
 // `boHuy` (ADR-0148, migration 0126): bảng có dấu huỷ `voided_at` — dòng đã huỷ không giữ chỗ (cùng nghĩa trigger chồng ngày của bảng đó). Bảng khác không truyền.
@@ -232,6 +233,7 @@ export const COT_N3_NHAT_KY = {
   "fbk_attachment.content_hash": { kiem: "R-PD-1", chuanHoa: false }, // ADR-0144: băm tệp kèm vé hỗ trợ — nhật ký chỉ mang mã tệp
   "abg_purge_file.storage_key": { kiem: "R-PD-1", chuanHoa: false }, // ADR-0288: khoá tệp chờ gỡ của đơn đã xoá hẳn — không vào nhật ký
   "bil_purge_file.storage_key": { kiem: "R-PD-1", chuanHoa: false },
+  "aud_purge_file.storage_key": { kiem: "R-PD-1", chuanHoa: false }, // ADR-0291: khoá tệp chờ gỡ của bản ghi đã xoá hẳn
   "bil_receipt_proof.content_hash": { kiem: "R-PD-1", chuanHoa: false }, // ADR-0196: băm ảnh biên lai — nhật ký chỉ mang mã ảnh
   "bil_receipt_proof.storage_key": { kiem: "R-PD-1", chuanHoa: false }, // khoá kho R2 biên lai — không bao giờ vào nhật ký
   "bil_remittance_proof.content_hash": { kiem: "R-PD-1", chuanHoa: false }, // ADR-0182 phần B: băm ảnh biên lai khoản nộp — nhật ký chỉ mang mã ảnh
@@ -362,7 +364,7 @@ export const CHECKS = [
   {
     code: "thông tin",
     what: "nhân sự đã có hồ sơ nhưng không có vai STAFF (cũ) hay vai nội bộ/bên ngoài nào đang mở (ADR-0018)",
-    sql: `SELECT count(*) FROM staff s WHERE s.party_id IS NOT NULL AND NOT EXISTS (
+    sql: `SELECT count(*) FROM staff s WHERE s.party_id IS NOT NULL AND s.purged_at IS NULL AND NOT EXISTS (
       SELECT 1 FROM pty_party_role r JOIN pty_role_type t ON t.code = r.role_type_code
       WHERE r.party_id = s.party_id AND (r.role_type_code = 'STAFF' OR (r.valid_to_date IS NULL AND t.role_group IN ('INTERNAL', 'EXTERNAL'))))`,
     level: "warn-unless-strict",
@@ -1469,7 +1471,7 @@ export const CHECKS = [
     what: "phiếu yêu cầu xoá đã thực hiện mà còn giấy tờ, phiếu tự khai, liên hệ, ngày sinh hoặc ảnh chưa ẩn danh / chưa quyết xoá",
     sql: `SELECT COUNT(*) FROM pty_erasure_request r WHERE r.status = 'DA_THUC_HIEN' AND (
             EXISTS (SELECT 1 FROM pty_person_document d WHERE d.party_id IN (SELECT id FROM pty_party WHERE id = r.party_id OR merged_into_id = r.party_id)
-                      AND d.created_at <= r.decided_at AND d.erased_at IS NULL)
+                      AND d.created_at <= r.decided_at AND d.erased_at IS NULL AND d.purged_at IS NULL)
          OR EXISTS (SELECT 1 FROM pty_self_submission s WHERE s.party_id = r.party_id AND s.created_at <= r.decided_at AND s.erased_at IS NULL)
          OR EXISTS (SELECT 1 FROM pty_contact_point c WHERE c.party_id IN (SELECT id FROM pty_party WHERE id = r.party_id OR merged_into_id = r.party_id)
                       AND c.created_at <= r.decided_at AND (c.value <> 'Đã xoá' OR c.value_normalized <> 'XOA' OR c.valid_to_date IS NULL))
@@ -2596,6 +2598,23 @@ export const CHECKS = [
               + (SELECT count(*) FROM ord_purge_log l JOIN orders o ON o.id = l.order_id WHERE o.purged_at IS NULL)`,
     level: "fail",
   },
+  // R-XH-1, 2 (ADR-0291): «Xoá hẳn» từng loại — cùng ý với R-ORD-XH-1, 2. Danh sách loại lấy từ scripts/xoa-han/khai.mjs nên loại mới tự có mặt.
+  {
+    code: "R-XH-1",
+    what: "không còn vé xoá hẳn từng loại nào ngoài lô",
+    sql: `SELECT count(*) FROM aud_purge_ticket`,
+    level: "fail",
+  },
+  {
+    code: "R-XH-2",
+    what: "bản ghi đã xoá hẳn (mọi loại trừ đơn) có đúng một dòng sổ xoá, vẫn ở dữ liệu đã xoá, và không còn dòng nào thuộc riêng nó; dòng sổ xoá chỉ thuộc bản ghi đã xoá hẳn",
+    // Gom ngoặc theo loại: D1 giới hạn độ sâu biểu thức 100, một chuỗi cộng hơn 100 vế là bị từ chối.
+    sql: `SELECT ${Object.entries(KHAI).map(([loai, k]) => `(SELECT count(*) FROM ${k.goc} g WHERE g.purged_at IS NOT NULL AND (NOT EXISTS (SELECT 1 FROM aud_purge_log l WHERE l.kind = '${loai}' AND l.code = g.${k.khoa})
+        OR NOT EXISTS (SELECT 1 FROM ${k.dau} t WHERE t.${k.cotDau} = g.${k.khoa} AND t.restored_at IS NULL)))
+      + (SELECT count(*) FROM aud_purge_log l JOIN ${k.goc} g ON g.${k.khoa} = l.code WHERE l.kind = '${loai}' AND g.purged_at IS NULL)`).join("\n      + ")}
+      + ${Object.entries(KHAI).filter(([, k]) => k.rieng.length > 0).map(([loai, k]) => `(${k.rieng.map((r) => `(SELECT count(*) FROM ${r[1]} WHERE ${r[2].replaceAll("{x}", `IN (SELECT code FROM aud_purge_log WHERE kind = '${loai}')`)})`).join(" + ")})`).join("\n      + ")}`,
+    level: "fail",
+  },
   // R-PTY-XOA-1..3, R-STF-DAXOA-1..3 (ADR-0238 Phần 2, Task 7 Bước 2; ADR-0164 Đ2, Đ4; kế hoạch 2026-12-03 «Quyết định»): hồ sơ, tài khoản ở Thùng rác. Lệnh Xoá chặn ở máy chủ (đọc trước + câu gác
   // trong cùng lô); trigger 0198 (`xoa_hs_*`, `xoa_tk_*`) chặn chèn / sửa dòng trỏ bản ghi đã xoá; chỉ mục một phần chặn dòng mở thứ hai. Sáu kiểm này là LƯỚI cho dữ liệu sửa tay.
   // «Hồ sơ ở Thùng rác» = view công bố v_pty_party_trash (dòng mở + hồ sơ phụ đã gộp thẳng vào hồ sơ đó — tập hồ sơ của lệnh Xoá). Điều kiện của XOA-2 / XOA-3 chép ĐÚNG câu đếm điều kiện Xoá
@@ -2803,11 +2822,11 @@ export const CHECKS = [
   },
   // R-VH-XOA-8 (CẢNH BÁO): đơn và chuyến xe TẠO SAU lúc điểm đến của nó vào «Dữ liệu đã xoá». Bảng `orders` và `vc_trip` KHÔNG có trigger đọc dấu của điểm đến (trigger vc_* không được
   // đọc view của locations — kế hoạch 2026-12-11 mục D-3, D-4): lệnh lập đơn, tạo chuyến từ chối điểm đến không còn bật là lớp chặn duy nhất. Điểm đến đã xoá luôn đã tắt nên dòng ở đây
-  // là lệnh thiếu cổng hoặc SQL gõ tay — cần người rà.
+  // là lệnh thiếu cổng hoặc SQL gõ tay — cần người rà. Trừ dòng rỗng của đơn đã xoá hẳn (ADR-0288): lô xoá gán lại điểm đến và ngày tạo cho nó, không phải đơn mới.
   {
     code: "R-VH-XOA-8",
     what: "đơn hoặc chuyến xe tạo sau lúc điểm đến của nó bị xoá (chỗ chỉ có lớp máy chủ — cần người rà)",
-    sql: `SELECT (SELECT count(*) FROM orders c JOIN v_loc_destination_trash t ON t.destination_code = c.destination_code WHERE julianday(c.created_at) > julianday(t.deleted_at))
+    sql: `SELECT (SELECT count(*) FROM orders c JOIN v_loc_destination_trash t ON t.destination_code = c.destination_code WHERE c.purged_at IS NULL AND julianday(c.created_at) > julianday(t.deleted_at))
       + (SELECT count(*) FROM vc_trip c JOIN v_loc_destination_trash t ON t.destination_code = c.destination_code WHERE julianday(c.created_at) > julianday(t.deleted_at))`,
     level: "warn",
     note: "cảnh báo (không chặn phát hành): ADR-0267 Đ6 — đơn, chuyến mới mang điểm đến đã xoá; Quản trị hệ thống khôi phục điểm đến hoặc đổi điểm đến của đơn nháp; trình chủ dự án, không tự sửa dữ liệu",
@@ -3371,7 +3390,7 @@ export const CHECKS = [
     code: "R-DK-6",
     what: "loại đối tác mang cờ mà cờ bật / tắt ở pty_role_type lệch với danh sách được hưởng hoa hồng (prc_beneficiary_role)",
     sql: `SELECT t.code FROM pty_role_type t LEFT JOIN prc_beneficiary_role b ON b.role_type_code = t.code
-     WHERE t.is_partner_label = 1 AND (b.role_type_code IS NULL OR b.active <> t.active)`,
+     WHERE t.is_partner_label = 1 AND t.purged_at IS NULL AND (b.role_type_code IS NULL OR b.active <> t.active)`, // trừ vai đã xoá hẳn (ADR-0291)
     mode: "rows",
     level: "fail",
     note: "ADR-0212 Đ1: danh sách vai đăng ký đọc pty_role_type, hoa hồng đọc prc_beneficiary_role — lệch nghĩa là loại hiện ở nơi này mà tắt ở nơi kia; đối chiếu lô thêm / tắt loại ở trang Hoa hồng",

@@ -174,6 +174,7 @@ export const CHUA_NHAY_CAU_HINH = {};
 /** Route ĐÃ ĐỌC mã và KHÔNG trả tên / mã cấu hình — ghi tay, CHỈ cho route máy không tự xếp được. */
 const THAM_GIA = "tham số giả của khung thử ⇒ 404 / 403 / 409 mọi ghế — byte ảnh / tệp hay bản ghi không thuộc cấu hình, không tên / mã cấu hình";
 export const KHONG_DOC_CAU_HINH = {
+  "POST /api/xoa-han/xem-truoc": "ADR-0291: xem trước «Xoá hẳn» — chỉ mã người gọi vừa gửi lên, có tiền hay không, và câu nêu số chỗ còn dùng; không tên, không số liên lạc",
   "POST /api/orders/xoa-han/xem-truoc": "ADR-0288: xem trước «Xoá hẳn» — chỉ mã đơn, số tiền, số hoá đơn, tháng của đơn; không tên / mã dịch vụ, vai, cấp, mức",
   "GET /api/catalog/dac-diem/dem-chua-khai": "chỉ một số đếm ({ soChuaKhai }) — không tên / mã dịch vụ",
   "GET /api/catalog/dem-xung-dot": "chỉ một số đếm ({ conflictCount }) — không tên / mã dịch vụ",
@@ -641,7 +642,7 @@ export async function kiemPhanCauHinh(phan) {
     const vet1 = vetMoi(r1.text, goc, ds);
     const thay1 = la2xx(r1.status) || r1.s1ThayDuoc.includes(r1.status);
     if (vet1.length || (r1.ganCauHinh && thay1)) nhay.set(k, new Set([...(nhay.get(k) ?? []), ...(vet1.length ? vet1 : ["mở thẳng"])]));
-    const laTq = g === GHE_TOAN_QUYEN;
+    const laTq = g === GHE_TOAN_QUYEN || (g === "ADMIN" && TRANG_THUNG_RAC_CAU_HINH[k] !== undefined); // ADR-0291 Đ1: Quản trị xem trang «Dữ liệu đã xoá» để «Xoá hẳn»
     if (laTq && (TQ_DUOC_THAY_CAU_HINH[k] || (r2.ganCauHinh && CHI_TIET_MO_THANG_CAU_HINH[k]))) continue;
     const tqMoThang = laTq && r2.ganCauHinh;
     // `bienLichSu` (tuỳ chọn): ngoại lệ chỉ áp các biến thể kê — biến thể khác không được dấu nào và không chịu phép (c) (chặt hai chiều, khuôn giuTenBien của Phần 2).
@@ -740,7 +741,7 @@ export async function kiemPhanCauHinh(phan) {
         for (const r of [...l.values()].filter((x) => x.k === k)) {
           if (r.ghe === GHE_TOAN_QUYEN) {
             if (lt === "S2" && vetMoi(r.text, s0.get(`${k}|${r.bien}|${r.ghe}`)?.text, ds).length === 0) loiTrang.push(`${k}${r.bien ? ` (${r.bien})` : ""}: Toàn quyền không thấy bản ghi vừa xoá ở S2`);
-          } else if (r.status !== 403) loiTrang.push(`${k}: ${lt} ghế ${r.ghe} nhận ${r.status} (phải 403)`);
+          } else if (r.status !== (r.ghe === "ADMIN" && k !== "GET /api/staff/thung-rac" ? 200 : 403)) loiTrang.push(`${k}: ${lt} ghế ${r.ghe} nhận ${r.status} (phải 403; Quản trị 200 để «Xoá hẳn», ADR-0291)`);
         }
       }
     }

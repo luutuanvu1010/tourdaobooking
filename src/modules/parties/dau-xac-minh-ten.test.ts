@@ -92,7 +92,7 @@ test("quét mã: chỉ ba câu UPDATE pty_person đụng cột tên, đều ở 
     // không phân biệt hoa thường và khoảng trắng / xuống dòng giữa các từ; cắt tới dấu đóng chuỗi SQL kế tiếp
     for (const m of src.matchAll(/update\s+pty_person\s+set[\s\S]{0,600}?(?:`|")/gi)) if (/(family_name|middle_name|given_name)\s*=/i.test(m[0])) hit.push(f.slice(SRC.length));
   }
-  assert.deepEqual(hit, ["modules/parties/repository.ts", "modules/parties/repository.ts", "modules/parties/repository.ts"]);
+  assert.deepEqual(hit, ["modules/parties/repository.ts", "modules/parties/repository.ts", "modules/parties/repository.ts", "modules/parties/xoa-han-loai-repo.ts" /* ADR-0291: ghi rỗng khi xoá hẳn */]);
   const stf = readFileSync(join(SRC, "modules/staff/index.ts"), "utf8");
   assert.match(stf, /renameAccountStatements[\s\S]{0,400}renamePersonStatements\(/, "đổi tên tài khoản phải đi qua renamePersonStatements");
 });

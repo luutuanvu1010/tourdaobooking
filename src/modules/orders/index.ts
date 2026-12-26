@@ -3091,3 +3091,5 @@ export { ngayChupGanNhat } from "./thuong-mai-repo";
 export { demDonXacNhanTheoMaVaNgay } from "./chang-hanh-khach-repo";
 /** Bản vá L1 (24/12/2026): hồ sơ của người lập ở các đơn lập THAY MẶT tổ chức — billing đọc để không tin tiền người đó cầm như tiền nhân viên Tour Đảo (`phiaDoiTacNhieuDon`). Chỉ khoá, không tự kiểm quyền. */
 export { nguoiLapThayMat } from "./chang-hanh-khach-repo";
+// ADR-0291: phần của orders trong «Xoá hẳn» từng loại; gốc lắp ráp ghép (`lapRapXoaHanLoai`).
+export { xoaHanLoai as xoaHanLoaiOrders } from "./xoa-han-loai-repo";

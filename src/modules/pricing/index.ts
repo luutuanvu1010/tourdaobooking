@@ -1474,3 +1474,5 @@ export const pricingModule: AppModule = {
     ...thungRacHoaHongRoutes(), // ADR-0238 Phần 3 Task 3: Xoá / Khôi phục / Thùng rác của vai trò, cấp độ đại lý, mức hoa hồng (thung-rac-route.ts; TEP_ROUTE_PHU)
   ],
 };
+// ADR-0291: phần của pricing trong «Xoá hẳn» từng loại; gốc lắp ráp ghép (`lapRapXoaHanLoai`).
+export { xoaHanLoai as xoaHanLoaiPricing } from "./xoa-han-loai-repo";

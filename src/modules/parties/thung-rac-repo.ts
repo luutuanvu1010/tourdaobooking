@@ -62,7 +62,7 @@ const DANH_SACH = defineSql(
   "thung_rac_ho_so_danh_sach",
   `SELECT t.party_id AS id, p.display_name, p.party_kind, t.deleted_by, t.deleted_at, t.reason
    FROM pty_party_trash t JOIN pty_party p ON p.id = t.party_id
-   WHERE t.restored_at IS NULL AND t.nguon = 'HO_SO'
+   WHERE t.restored_at IS NULL AND p.purged_at IS NULL AND t.nguon = 'HO_SO'
    ORDER BY t.deleted_at DESC, t.party_id`,
 );
 export async function danhSachThungRacHoSo(db: D1Database): Promise<HoSoTrongThungRacRow[]> {
@@ -111,7 +111,7 @@ const DANH_SACH_LOAI = defineSql(
   "thung_rac_loai_danh_sach",
   `SELECT t.role_type_code AS code, r.name, t.deleted_by, t.deleted_at, t.reason
    FROM pty_role_type_trash t JOIN pty_role_type r ON r.code = t.role_type_code
-   WHERE t.restored_at IS NULL
+   WHERE t.restored_at IS NULL AND r.purged_at IS NULL
    ORDER BY t.deleted_at DESC, t.role_type_code`,
 );
 export async function danhSachThungRacLoaiDoiTac(db: D1Database): Promise<LoaiDoiTacTrongThungRacRow[]> {

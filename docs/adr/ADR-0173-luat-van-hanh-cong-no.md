@@ -27,7 +27,7 @@
 
 ## Sửa đổi 2026-12-24 — Đ3 mục 3, chỗ hiện «từng đơn nợ kèm hạn trả»
 
-Chủ dự án bấm «Duyệt phần 1b» ngày 24/12/2026 cho câu «Đặc tả phần 1b: bạn duyệt theo khuyến nghị ở ba câu hỏi, hay cần sửa?». Khuyến nghị của câu 1 là phương án a: mục «Công nợ với Tour Đảo» ở trang «Của tôi» là danh sách duy nhất các đơn còn phải trả; mục «Trả sau của tôi» giữ hai câu đang có (thời hạn trả và ân hạn; số đang nợ trả sau), bỏ danh sách đơn. Đặc tả: `docs/superpowers/specs/2026-12-24-doi-tac-xem-tong-phai-tra.md`. (Ghi vào đây ngày 26/12/2026, khi thi công bản 3.124; đoạn này do AI soạn từ lời duyệt trên.)
+Chủ dự án bấm «Duyệt phần 1b» ngày 24/12/2026 cho câu «Đặc tả phần 1b: bạn duyệt theo khuyến nghị ở ba câu hỏi, hay cần sửa?». Khuyến nghị của câu 1 là phương án a: mục «Công nợ với Tour Đảo» ở trang «Của tôi» là danh sách duy nhất các đơn còn phải trả; mục «Trả sau của tôi» giữ hai câu đang có (thời hạn trả và ân hạn; số đang nợ trả sau), bỏ danh sách đơn. Đặc tả: `docs/superpowers/specs/2026-12-24-doi-tac-xem-tong-phai-tra.md`. (Ghi vào đây ngày 26/12/2026, khi thi công bản 3.125; đoạn này do AI soạn từ lời duyệt trên.)
 
 Đối tác vẫn xem từng đơn nợ kèm hạn trả của chính mình, chỉ đổi chỗ xem. Khác trước: mục mới không liệt kê đơn trả sau đã «Hoàn thành» mà còn nợ (đặc tả mục 3 gạch «Đơn nào được tính»), trong khi số ở «Trả sau của tôi» vẫn gồm đơn đó. Mọi điều khác giữ nguyên.
 

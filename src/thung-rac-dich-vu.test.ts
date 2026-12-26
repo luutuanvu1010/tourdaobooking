@@ -98,7 +98,8 @@ test("tiêu chí 1, 5, 12: thiếu mã ⇒ 403 khong_co_quyen_xoa; Kế toán c�
   assert.equal(tr.status, 200, tr.text);
   assert.equal(tr.json.dichVu.length, 1);
   assert.deepEqual({ ...tr.json.dichVu[0], xoaLuc: typeof tr.json.dichVu[0].xoaLuc }, { ma: "ZD1", ten: "Tour Xoá Zq7", nguoiXoa: "Quản Lý Xoá", xoaLuc: "string", lyDo: null });
-  for (const as of [QT, KT, QL, ADM, A]) assert.equal((await w.call("GET", "/api/catalog/thung-rac", { as })).status, 403, as);
+  for (const as of [KT, QL, A]) assert.equal((await w.call("GET", "/api/catalog/thung-rac", { as })).status, 403, as);
+  for (const as of [QT, ADM]) assert.equal((await w.call("GET", "/api/catalog/thung-rac", { as })).status, 200, `${as}: Quản trị xem để «Xoá hẳn» (ADR-0291)`);
 
   // Lý do có số điện thoại ⇒ 400, không dòng nào; Quản trị có mã xoá được với lý do. ZD2 đã ngừng bán sẵn ⇒ lô không ghi thêm «Ngừng bán dịch vụ».
   dichVu(w, "ZD2");

@@ -56,7 +56,7 @@ test("(4) câu SQL GHI cột hạn lớp hai = đúng tập ghim", () => {
   }
   // Ghim 2026-10-17: tạo tài khoản (ân hạn lúc tạo), đặt ân hạn khi NULL (trở thành nội bộ / kích hoạt lại — không trao quyền đăng nhập thay ai),
   // cửa sổ bật lại 24 giờ (CHỈ trong lô mfa_reset — đã là tầng VINH_VIEN). Thêm câu mới ⇒ ghi sự kiện tầng VINH_VIEN cùng lô rồi mới thêm vào đây.
-  assert.deepEqual(ghi.sort(), ["staff/insert", "staff/mfa_enroll_set", "staff/mfa_grace_if_null"].sort());
+  assert.deepEqual(ghi.sort(), ["staff/insert", "staff/mfa_enroll_set", "staff/mfa_grace_if_null", "staff/xoa_han_loai_ho_so_rong_staff" /* ADR-0291: đặt NULL khi xoá hẳn */].sort());
 });
 
 // (5) Vòng sửa 1, I-2: câu SQL ghi cột hạn lớp hai chỉ là một nửa — ai GỌI hai hàm công bố của staff mới là nơi "mở lại 24 giờ" xảy ra. Mỗi lời gọi chỉ được nằm ở nơi có trong
