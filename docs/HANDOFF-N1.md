@@ -54,7 +54,7 @@ Nền: 3.122 đang chạy (đọc `/api/auth/config` tối 26/12). `npm run day-
 ### D. Lùi bản
 
 - **0244 đã áp mà 0245 hỏng:** không triển khai mã mới; mã cũ chạy bình thường (chỉ thêm bảng, cột, vế nhường khi có vé). Báo phiên thi công.
-- **Chưa xoá hẳn mục nào:** lùi mã được, để nguyên hai migration. CHƯA chạy thử mã cũ trên cơ sở dữ liệu có 0244, 0245.
+- **Chưa xoá hẳn mục nào:** lùi mã được, để nguyên hai migration. Người kiểm độc lập đã chạy bài của mã cũ trên cơ sở dữ liệu có 0244, 0245: 300/301 xanh, bài đỏ là bài quét câu ghi ở migration, không phải hành vi.
 - **Đã xoá hẳn:** mã cũ hiện lại dòng rỗng tên «—» ở «Dữ liệu đã xoá», «Khôi phục» bị cơ sở dữ liệu từ chối. Mục đã xoá hẳn không lấy lại riêng được.
 
 ## RUNBOOK — Phiên bản 3.122, ĐÃ PHÁT HÀNH 26/12/2026 (bản chạy thật trả 3.122; giờ và mã bản chưa ghi ở đây) (nhập đợt 1 các PR của kho nhóm Tdbooking; ADR-0289: trang đơn của Đối tác) — không migration

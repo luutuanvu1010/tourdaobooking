@@ -3,7 +3,7 @@
 //   2) Toàn quyền «Xoá hẳn» một đơn có tiền: hộp nêu tiền sẽ mất; thiếu lý do / chứng từ / sai PIN bị chặn trong hộp; đúng thì đơn rời trang.
 //   3) Quản trị: không thấy khối tài khoản, không «Khôi phục», không đường dẫn; «Chọn tất cả» rồi xoá hẳn hai đơn; trang trống.
 //   4) ADR-0291, Quản trị ở khối «Hồ sơ»: chọn tất cả ba hồ sơ; hồ sơ còn đơn đứng ngoài lượt kèm lý do, hai hồ sơ kia xoá hẳn được (390).
-//   5) ADR-0291, Toàn quyền ở khối «Tài khoản»: hộp báo trước nhật ký sẽ hiện «Người dùng đã xoá»; xoá xong dòng rời trang (1280).
+//   5) ADR-0291, Toàn quyền ở khối «Tài khoản»: người còn vai mở thì hộp nêu chỗ vướng, không xoá gì (1280).
 // Chạy từ GỐC repo, sau `npm run build:web`:
 //   AXE_JS=$PWD/node_modules/axe-core/axe.min.js CHROME_BIN=$PWD/docs/evidence/2026-09-20-a2/kich-ban/chrome-wrap.sh OUT=<thư mục ảnh, ngoài kho> node docs/evidence/2026-12-26-xoa-han-don/kich-ban/xoa-han-don-smoke.mjs
 import "./dat-out.mjs";
@@ -203,22 +203,19 @@ try {
   dung(tk, 201, "tạo tài khoản");
   dung(await call(CHU, "POST", `/api/staff/${tk.json.staff.id}/xoa`, { lyDo: "Tài khoản thử" }), 200, "xoá tài khoản");
   p = await env.as(CHU, "/thung-rac?loai=tai_khoan", RONG);
-  await b.step("5", `1280 Toàn quyền, khối «Tài khoản»: hộp báo trước «Người dùng đã xoá», xoá xong dòng rời trang${axeNote()}`, async () => {
+  await b.step("5", `1280 Toàn quyền, khối «Tài khoản»: người còn vai mở thì hộp chỉ nêu chỗ vướng, không có ô nhập, không xoá gì${axeNote()}`, async () => {
     const dong = `[data-staff-id="${tk.json.staff.id}"]`;
     await p.waitFor(`!!document.querySelector('${dong} [data-action="xoa-han"]')`, "dòng tài khoản", 12000);
     await chup(p, "5a-tai-khoan-1280", RONG);
     await p.ev(click(`${dong} [data-action="xoa-han"]`));
-    await p.waitFor(`!!document.querySelector('#xoa-han-pin')`, "hộp", 12000);
-    assert.ok((await p.ev(chu(".sheet-body"))).includes("Nhật ký cũ của người này sẽ hiện «Người dùng đã xoá»."));
-    assert.ok((await p.ev(chu(".sheet-body"))).includes("Mất cả tài khoản đăng nhập lẫn hồ sơ Danh bạ của người này."));
+    await p.waitFor(`(document.querySelector('.sheet-body')?.innerText ?? '').includes('Không xoá hẳn được')`, "hộp", 12000);
+    const than = await p.ev(chu(".sheet-body"));
+    assert.ok(than.includes("còn 1 vai trò đang mở") && !than.includes("Hãy xoá hẳn"), than);
+    assert.equal(await p.ev(`!!document.querySelector('#xoa-han-pin')`), false);
     await chup(p, "5b-hop-1280", RONG);
     await axe(p, "hộp tài khoản 1280");
-    await p.ev(go("#xoa-han-ly-do", "Dọn tài khoản thử"));
-    await p.ev(go("#xoa-han-pin", CHU.pin));
-    await p.ev(`${nutHop("Xoá hẳn")}.click()`);
-    await p.waitFor(`(document.querySelector('.sheet-body')?.innerText ?? '').includes('Đã xoá hẳn 1 mục')`, "kết quả", 30000);
-    await p.ev(`${nutHop("Đóng")}.click()`);
-    await p.waitFor(`!document.querySelector('${dong}')`, "dòng rời trang", 12000);
+    await p.ev(`${nutHop("Thôi")}.click()`);
+    assert.ok(await p.ev(`!!document.querySelector('${dong}')`), "dòng còn nguyên");
     loiConsole(p, "Toàn quyền, tài khoản");
   });
   p.close();

@@ -23,7 +23,6 @@ export const CHANGELOG: readonly ReleaseNote[] = [
     items: [
       { kind: "moi", text: "«Dữ liệu đã xoá»: «Xoá hẳn» được mọi loại, như dịch vụ, hồ sơ, mức hoa hồng, xe, địa điểm, chuyến xe; chọn từng mục hoặc nhiều mục." },
       { kind: "moi", text: "Mục còn được dùng thì chưa xoá hẳn được, máy nói rõ còn vướng gì, ví dụ «còn 1 đơn đang dùng»." },
-      { kind: "moi", text: "Xoá hẳn được người đã nghỉ, khi tài khoản đã «Xoá». Nhật ký cũ của họ sẽ hiện «Người dùng đã xoá»." },
       { kind: "doi", text: "Quản trị xem được mọi khối của trang «Dữ liệu đã xoá», trừ «Tài khoản»." },
     ],
   },

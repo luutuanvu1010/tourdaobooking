@@ -13,6 +13,7 @@ import { join } from "node:path";
 import { CHECKS, demViPham } from "./audit-checks.mjs";
 import { BIEN_MAT_KHAU, KEYCHAIN, TEP_D1, THAM_SO_OPENSSL } from "./sao-luu-lib.mjs";
 import { KHAI } from "./xoa-han/khai.mjs";
+import { anhMoiBang, lechKhai, tapDaKhai } from "./xoa-han/so-bang.mjs";
 import { world } from "../tests/audit/harness.mjs";
 import { hashPin } from "../src/modules/staff/password.ts";
 import { loXoaHet } from "../src/shared/ban-dung-thu.ts";
@@ -95,28 +96,41 @@ try {
   kq.donKhacKhongDoi = khac() === khacTruoc; // so TRƯỚC khi xoá các loại khác: chuyến, hồ sơ trong phép so này sẽ bị xoá ở bước dưới
   // ---- 3b. Loại khác đơn. Đơn còn sống không được đổi một dòng nào (trừ dòng cấu hình riêng của mục bị xoá, không thuộc đơn). ----
   const donSong = () => JSON.stringify(bang.filter((b) => !["audit_log", "ord_purge_log"].includes(b)).map((b) => db.prepare(`SELECT * FROM "${b}" WHERE order_id IS NOT NULL ORDER BY rowid`).all()).concat([db.prepare("SELECT * FROM orders ORDER BY id").all(), db.prepare("SELECT * FROM v_bil_party_balance ORDER BY 1, 2, 3").all()]));
+  await goi("/api/xoa-han/xem-truoc", { loai: "dich_vu", ma: ["x"] }); // phiên của người chạy có sẵn trước khi so bảng
   const donSongTruoc = donSong();
   kq.loaiKhac = {};
   let hongLoai = 0, xoaLoai = 0;
+  const lechMoiBang = {}; // tên bảng và số đếm, không bao giờ in nội dung
   for (const [loai, k] of Object.entries(KHAI)) {
     const con = () => db.prepare(`SELECT t.${k.cotDau} AS ma FROM ${k.dau} t JOIN ${k.goc} g ON g.${k.khoa} = t.${k.cotDau} WHERE t.restored_at IS NULL AND g.purged_at IS NULL`).all().map((r) => r.ma);
     const ds = con();
     if (ds.length === 0) continue;
     const dem1 = { oThungRac: ds.length, daXoaHan: 0, conDung: {} };
-    for (let i = 0; i < ds.length; i += TOI_DA_XOA_HAN) {
-      const r = await goi("/api/xoa-han", { loai, ma: ds.slice(i, i + TOI_DA_XOA_HAN), lyDo: "Thử trên bản sao", pin: PIN, xacNhanChungTu: true });
-      dem1.daXoaHan += r.daXoa.length;
-      for (const b of r.boQua) {
-        if (!/chưa xoá hẳn được/i.test(b.lyDo)) hongLoai++; // câu «còn được dùng»; câu khác là lệnh hỏng
-        const c = b.lyDo.replace(/^[^:]*: /, "").replace(/\d+/g, "n").slice(0, 110);
-        dem1.conDung[c] = (dem1.conDung[c] ?? 0) + 1;
+    // Từng mục một lượt, so MỌI bảng trước và sau với tập đã khai của đúng mục đó; mục còn vướng thử lại khi lượt trước còn xoá được.
+    let con1 = ds, lyDoCuoi = new Map();
+    for (let them = true; them && con1.length > 0; ) {
+      them = false;
+      const sau1 = [];
+      for (const ma of con1) {
+        const khai = tapDaKhai(db, loai, ma), truoc1 = anhMoiBang(db);
+        const r = await goi("/api/xoa-han", { loai, ma: [ma], lyDo: "Thử trên bản sao", pin: PIN, xacNhanChungTu: true });
+        const lech = lechKhai(truoc1, anhMoiBang(db), r.daXoa.length ? khai : { mat: new Map(), doi: new Map() });
+        for (const l of lech) lechMoiBang[`${loai} · ${l}`] = (lechMoiBang[`${loai} · ${l}`] ?? 0) + 1;
+        if (r.daXoa.length) { dem1.daXoaHan++; them = true; lyDoCuoi.delete(ma); } else { sau1.push(ma); lyDoCuoi.set(ma, r.boQua[0].lyDo); }
       }
+      con1 = sau1;
+    }
+    for (const lyDo of lyDoCuoi.values()) {
+      if (!/chưa xoá hẳn được/i.test(lyDo)) hongLoai++; // câu «còn được dùng»; câu khác là lệnh hỏng
+      const c = lyDo.replace(/\d+/g, "n").slice(0, 110);
+      dem1.conDung[c] = (dem1.conDung[c] ?? 0) + 1;
     }
     xoaLoai += dem1.daXoaHan;
     kq.loaiKhac[loai] = dem1;
   }
   kq.donConLaiKhongDoiSauLoaiKhac = donSong() === donSongTruoc;
   kq.loaiKhacHong = hongLoai;
+  kq.lechMoiBang = lechMoiBang;
   // Đơn bị bỏ qua vẫn thuộc `chon` nên không vào phép so; đơn NGOÀI thùng rác phải y nguyên.
   const loiSau = soat();
   const loiMoi = Object.fromEntries(Object.entries(loiSau).filter(([k, n]) => n > (loiTruoc[k] ?? 0)));
@@ -124,7 +138,7 @@ try {
   kq.dongMoCoi = `${moCoiTruoc} → ${moCoi()}`;
   kq.nhatKyKhongMat = dem("SELECT count(*) AS n FROM audit_log") >= nhatKyTruoc + daXoa + xoaLoai;
   kq.veXoaConLai = dem("SELECT (SELECT count(*) FROM ord_purge_ticket) + (SELECT count(*) FROM aud_purge_ticket) AS n");
-  dat = Object.keys(loiMoi).length === 0 && moCoi() <= moCoiTruoc && kq.donKhacKhongDoi && kq.nhatKyKhongMat && kq.veXoaConLai === 0 && daXoa === chon.length && hongLoai === 0 && kq.donConLaiKhongDoiSauLoaiKhac && chon.length + Object.keys(kq.loaiKhac).length > 0;
+  dat = Object.keys(loiMoi).length === 0 && moCoi() <= moCoiTruoc && kq.donKhacKhongDoi && kq.nhatKyKhongMat && kq.veXoaConLai === 0 && daXoa === chon.length && hongLoai === 0 && Object.keys(lechMoiBang).length === 0 && kq.donConLaiKhongDoiSauLoaiKhac && chon.length + Object.keys(kq.loaiKhac).length > 0;
   if (chon.length + Object.keys(kq.loaiKhac).length === 0) kq.loi = "bản sao không có bản ghi nào ở «Dữ liệu đã xoá» nên chưa thử được gì";
 } catch (e) {
   dat = false;

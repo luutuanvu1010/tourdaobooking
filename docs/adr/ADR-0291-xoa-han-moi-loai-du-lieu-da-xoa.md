@@ -95,6 +95,16 @@ Dùng lại khung của ADR-0288: vé xoá trong cùng lô (thêm loại bản g
 
 Chia ba đợt; Quản trị thấy mọi khối; bản ghi trong «Dữ liệu đã xoá» vẫn tính là còn dùng; đơn đã hoàn thành cũng giữ dịch vụ; loại chưa có nút «Xoá» để sau.
 
+## Làm rõ khi thi công (26/12/2026, sau người kiểm độc lập)
+
+Mã chặt hơn thân bài ở các điểm sau; chỗ nào khác nhau thì đọc theo mục này.
+
+1. **Tiền của đối tác (Đ5):** hồ sơ còn bất kỳ lần thu, khoản nộp, món nợ hay điều chỉnh nào thì bị **từ chối**, không xoá theo. Khoản nộp luôn gắn với đơn, nên mất khi xoá hẳn đơn. Vì vậy lệnh này không ghi `bil_purged_bank_txn`. Chỉ chuyến xe có tiền riêng (tiền thuê xe) và phải xác nhận chứng từ.
+2. **Hợp đồng, hồ sơ thuế (Đ5):** máy **không có** phép từ chối riêng. Đã rà lược đồ: Nền tảng không giữ tệp hợp đồng hay hồ sơ thuế; giấy tờ chỉ gồm căn cước, bằng lái, khám sức khoẻ, tập huấn, đăng ký kinh doanh, giấy phép ngành và giấy tờ xe. Thêm loại giấy tờ hợp đồng hay thuế thì phải thêm phép từ chối trước.
+3. **Vai đã đóng (Hiến chương 4.5 (a)):** còn vai hồ sơ hay quyền tài khoản đang mở thì từ chối, lô không tự đóng. **Hôm nay không có lệnh nào đóng hết vai của một người:** màn Quản lý tài khoản đòi ít nhất một vai và một quyền, và hồ sơ đã «Xoá» thì cơ sở dữ liệu chặn sửa vai. Hệ quả: chưa xoá hẳn được hồ sơ người có tài khoản. Đường ngắn nhất: thêm một lệnh riêng «đóng mọi vai và quyền» cho tài khoản đã ngưng, có nhật ký, chạy trước hoặc trong «Xoá».
+4. **Lịch sử của bản ghi còn sống:** cấp từng gán cho vai hay đối tác, đặc điểm từng gắn vào dịch vụ hay nhóm thì từ chối, kể cả lần đã kết thúc. Vẫn xoá theo, có lý do: quan hệ và điều khoản nhà cung cấp giữa hai bên (dòng chung; giữ thì hai bên chặn nhau mãi), mức hoa hồng, giá và luật bán chỉ nói về đúng dịch vụ hay nhóm bị xoá (không còn nghĩa khi mục đó mất), lịch sử gán cấp của chính vai bị xoá.
+5. **Ảnh dịch vụ** ở lại kho (ADR-0201 Đ3 mục 2).
+
 ## Câu duyệt mẫu
 
 «Duyệt ADR-0291, chọn A; phát hành khi bộ luật trong dự án chưa cập nhật; cho phép xây trên HC-5.19 và HC-4.2.»
