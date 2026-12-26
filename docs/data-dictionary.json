@@ -2204,6 +2204,14 @@
       ]
     },
     {
+      "name": "v_aud_purge_file",
+      "module": "audit",
+      "columns": [
+        "bucket",
+        "storage_key"
+      ]
+    },
+    {
       "name": "v_stf_purge_account",
       "module": "staff",
       "columns": [
@@ -2806,6 +2814,7 @@
     "aud_purge_log": { "id": "N1", "kind": "N1", "code": "N1", "purged_at": "N1", "purged_by": "N1", "reason": "N2", "had_money": "N1", "document_confirmed": "N1", "row_counts": "N1", "created_at": "N1", "created_by": "N1", "updated_at": "N1", "updated_by": "N1" },
     "aud_purge_file": { "id": "N1", "bucket": "N1", "storage_key": "N3", "r2_deleted_at": "N1", "created_at": "N1", "created_by": "N1", "updated_at": "N1", "updated_by": "N1" },
     "v_stf_purge_account": { "staff_id": "N1" },
+    "v_aud_purge_file": { "bucket": "N1", "storage_key": "N3" },
     "v_aud_purge_ticket": { "kind": "N1", "code": "N1" },
     "v_ord_order_purged": { "order_id": "N1", "purged_at": "N1" },
     "ord_order_trash": { "id": "N1", "order_id": "N1", "deleted_at": "N1", "deleted_by": "N1", "reason": "N2", "restored_at": "N1", "restored_by": "N1", "restore_reason": "N2", "created_at": "N1", "created_by": "N1", "updated_at": "N1", "updated_by": "N1" },

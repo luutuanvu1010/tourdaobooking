@@ -39,6 +39,10 @@ export const CAU_CON_DUNG: Readonly<Record<string, (n: number) => string>> = {
   chinh_sach_dang_ky: () => "đang mở cho đăng ký đối tác",
   tai_khoan: () => "đã có tài khoản, nhật ký còn cần để biết ai đã làm gì",
   tai_khoan_chua_ngung: () => "tài khoản chưa ngưng hoặc chưa «Xoá»",
+  vai_mo: (n) => `còn ${n} vai trò đang mở, phải đóng hết vai trước khi «Xoá» người này`,
+  quyen_mo: (n) => `còn ${n} quyền đang mở, phải đóng hết quyền trước khi «Xoá» người này`,
+  gan_cap: (n) => `còn ${n} lần gán cấp cho vai hoặc đối tác (kể cả lần đã kết thúc)`,
+  mang_dac_diem: (n) => `còn ${n} lần dịch vụ hoặc nhóm mang đặc điểm này (kể cả lần đã kết thúc)`,
   tai_khoan_goc: () => "đây là tài khoản gốc của Nền tảng",
   toan_quyen_cuoi: () => "đây là Quản trị hệ thống cuối cùng",
   phien_mo: () => "còn máy đang đăng nhập",
@@ -66,7 +70,7 @@ export function gopConDung(ds: readonly ConDung[]): ConDung {
   return ra;
 }
 /** Chỗ vướng mà «xoá hẳn mục kia trước» không gỡ được. */
-const KHONG_GO_DUOC = new Set(["tai_khoan", "tai_khoan_chua_ngung", "tai_khoan_goc", "toan_quyen_cuoi", "phien_mo", "chinh_minh", "cong_ty_chu"]);
+const KHONG_GO_DUOC = new Set(["tai_khoan", "tai_khoan_chua_ngung", "vai_mo", "quyen_mo", "tai_khoan_goc", "toan_quyen_cuoi", "phien_mo", "chinh_minh", "cong_ty_chu"]);
 /** Vướng vào đơn, tiền, vé: là việc thật, không bao giờ gợi ý «xoá hẳn mục kia trước» (người chấm giao diện 26/12/2026). */
 const LA_VIEC_THAT = new Set(["don", "khach_cua_don", "so_tien", "phan_cong", "lo_ve"]);
 /** null = xoá được. Câu nêu mọi chỗ vướng; mục trong «Dữ liệu đã xoá» vẫn tính là còn dùng. */

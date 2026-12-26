@@ -5,7 +5,7 @@
 --     Bảng đặt ở module nhật ký (audit) vì mọi module đều đã được phép đọc view của nó; điều kiện «đang ở dữ liệu đã xoá» vì vậy nằm ở trigger của từng bảng gốc (`*_xoa_han_can_ve`).
 -- (2) SỔ XOÁ `aud_purge_log`: chỉ thêm; loại, mã, ai, lúc nào, lý do, số dòng theo bảng. Không tên, không số tiền.
 -- (3) `purged_at` ở 16 bảng gốc: dòng ở lại chỉ còn mã và giá trị giữ chỗ; dấu «đã xoá» vẫn mở nên mọi đường đọc tiếp tục lọc. `aud_purge_file`: hàng chờ gỡ tệp khỏi kho.
--- (4) 167 trigger dựng lại NGUYÊN VĂN, chỉ thêm vế «trừ khi có vé», một phần ở tệp số liền sau (bài src/migrations-xoa-han-moi-loai.test.ts). `audit_log` KHÔNG nhường.
+-- (4) 165 trigger dựng lại NGUYÊN VĂN, chỉ thêm vế «trừ khi có vé», một phần ở tệp số liền sau (bài src/migrations-xoa-han-moi-loai.test.ts). `audit_log` KHÔNG nhường.
 
 CREATE TABLE aud_purge_ticket (
   kind TEXT NOT NULL,
@@ -45,6 +45,8 @@ CREATE TABLE aud_purge_file (
   UNIQUE (bucket, storage_key)
 );
 CREATE VIEW v_aud_purge_ticket AS SELECT kind, code FROM aud_purge_ticket;
+-- Khoá tệp đã xếp hàng chờ gỡ: câu xoá dòng ảnh của giấy tờ chỉ chạm đúng ảnh vừa xếp trong lô.
+CREATE VIEW v_aud_purge_file AS SELECT bucket, storage_key FROM aud_purge_file;
 -- Tài khoản của người đang có vé «Xoá hẳn» hồ sơ: câu xoá của các module giữ dữ liệu theo tài khoản đọc view này.
 CREATE VIEW v_stf_purge_account AS SELECT s.id AS staff_id FROM staff s JOIN v_aud_purge_ticket ve ON ve.kind = 'ho_so' AND ve.code = s.party_id;
 
@@ -160,7 +162,7 @@ WHEN NOT EXISTS (SELECT 1 FROM v_aud_purge_ticket ve WHERE ve.kind = 'cap' AND v
 BEGIN SELECT RAISE(ABORT, 'prc_append_only: mức TA chỉ đổi được tên, khoá tên, active và người/giờ cập nhật'); END;
 DROP TRIGGER prc_role_tier_no_delete;
 CREATE TRIGGER prc_role_tier_no_delete BEFORE DELETE ON prc_role_tier
-WHEN NOT EXISTS (SELECT 1 FROM prc_role_tier WHERE rowid = OLD.rowid AND ((tier_code IN (SELECT code FROM v_aud_purge_ticket WHERE kind = 'cap')) OR (role_type_code IN (SELECT code FROM v_aud_purge_ticket WHERE kind = 'loai_doi_tac'))))
+WHEN NOT EXISTS (SELECT 1 FROM prc_role_tier WHERE rowid = OLD.rowid AND ((role_type_code IN (SELECT code FROM v_aud_purge_ticket WHERE kind = 'loai_doi_tac'))))
 BEGIN SELECT RAISE(ABORT, 'prc_append_only: không xoá gắn loại-mức — đóng hiệu lực'); END;
 DROP TRIGGER prc_commission_rule_no_delete;
 CREATE TRIGGER prc_commission_rule_no_delete BEFORE DELETE ON prc_commission_rule
@@ -203,7 +205,7 @@ WHEN NOT EXISTS (SELECT 1 FROM pty_consent WHERE rowid = OLD.rowid AND ((party_i
 BEGIN SELECT RAISE(ABORT, 'consent_append_only: đồng ý không xoá'); END;
 DROP TRIGGER pty_attachment_no_delete;
 CREATE TRIGGER pty_attachment_no_delete BEFORE DELETE ON pty_attachment
-WHEN NOT EXISTS (SELECT 1 FROM pty_attachment WHERE rowid = OLD.rowid AND ((party_id IN (SELECT code FROM v_aud_purge_ticket WHERE kind = 'ho_so')) OR (party_id IN (SELECT party_id FROM pty_person_document WHERE id IN (SELECT code FROM v_aud_purge_ticket WHERE kind = 'giay_to_nguoi')) AND NOT EXISTS (SELECT 1 FROM pty_attachment_link k WHERE k.attachment_id = pty_attachment.id)) OR (party_id IN (SELECT party_id FROM pty_organization_document WHERE id IN (SELECT code FROM v_aud_purge_ticket WHERE kind = 'giay_to_to_chuc')) AND NOT EXISTS (SELECT 1 FROM pty_attachment_link k WHERE k.attachment_id = pty_attachment.id))))
+WHEN NOT EXISTS (SELECT 1 FROM pty_attachment WHERE rowid = OLD.rowid AND ((party_id IN (SELECT code FROM v_aud_purge_ticket WHERE kind = 'ho_so')) OR (party_id IN (SELECT party_id FROM pty_person_document WHERE id IN (SELECT code FROM v_aud_purge_ticket WHERE kind = 'giay_to_nguoi')) AND storage_key IN (SELECT f.storage_key FROM v_aud_purge_file f WHERE f.bucket = 'ho_so') AND NOT EXISTS (SELECT 1 FROM pty_attachment_link k WHERE k.attachment_id = pty_attachment.id)) OR (party_id IN (SELECT party_id FROM pty_organization_document WHERE id IN (SELECT code FROM v_aud_purge_ticket WHERE kind = 'giay_to_to_chuc')) AND storage_key IN (SELECT f.storage_key FROM v_aud_purge_file f WHERE f.bucket = 'ho_so') AND NOT EXISTS (SELECT 1 FROM pty_attachment_link k WHERE k.attachment_id = pty_attachment.id))))
 BEGIN SELECT RAISE(ABORT, 'attachment_no_delete: tệp hồ sơ không xoá dòng — quyết xoá bằng purged_at'); END;
 DROP TRIGGER pty_attachment_link_no_delete;
 CREATE TRIGGER pty_attachment_link_no_delete BEFORE DELETE ON pty_attachment_link
@@ -251,7 +253,7 @@ WHEN NOT EXISTS (SELECT 1 FROM prc_commission_rule_pax WHERE rowid = OLD.rowid A
 BEGIN SELECT RAISE(ABORT, 'prc_append_only: số tiền theo loại không xoá được'); END;
 DROP TRIGGER prc_party_tier_no_delete;
 CREATE TRIGGER prc_party_tier_no_delete BEFORE DELETE ON prc_party_tier
-WHEN NOT EXISTS (SELECT 1 FROM prc_party_tier WHERE rowid = OLD.rowid AND ((tier_code IN (SELECT code FROM v_aud_purge_ticket WHERE kind = 'cap')) OR (party_id IN (SELECT code FROM v_aud_purge_ticket WHERE kind = 'ho_so'))))
+WHEN NOT EXISTS (SELECT 1 FROM prc_party_tier WHERE rowid = OLD.rowid AND ((party_id IN (SELECT code FROM v_aud_purge_ticket WHERE kind = 'ho_so'))))
 BEGIN SELECT RAISE(ABORT, 'prc_append_only: không xoá gắn mức riêng — đóng hiệu lực'); END;
 DROP TRIGGER prc_commission_rule_close_only;
 CREATE TRIGGER prc_commission_rule_close_only BEFORE UPDATE ON prc_commission_rule
@@ -265,24 +267,6 @@ WHEN NOT (EXISTS (SELECT 1 FROM v_aud_purge_ticket ve WHERE ve.kind = 'muc' AND 
   OR NOT ((NEW.voided_at IS NULL AND NEW.voided_by IS NULL AND NEW.valid_to_date IS NOT NULL AND (OLD.valid_to_date IS NULL OR NEW.valid_to_date < OLD.valid_to_date))
        OR (NEW.voided_at IS NOT NULL AND NEW.voided_by IS NOT NULL AND NEW.valid_to_date IS OLD.valid_to_date)))
 BEGIN SELECT RAISE(ABORT, 'prc_append_only: dòng mức chỉ được đóng, rút ngắn ngày kết thúc, hoặc huỷ một lần — sửa số thì thêm dòng mới'); END;
-DROP TRIGGER prc_role_tier_close_only;
-CREATE TRIGGER prc_role_tier_close_only BEFORE UPDATE ON prc_role_tier
-WHEN NOT EXISTS (SELECT 1 FROM prc_role_tier WHERE rowid = OLD.rowid AND ((replaces_id IN (SELECT id FROM prc_role_tier WHERE tier_code IN (SELECT code FROM v_aud_purge_ticket WHERE kind = 'cap')))))
-  AND (OLD.voided_at IS NOT NULL OR NEW.id IS NOT OLD.id OR NEW.role_type_code IS NOT OLD.role_type_code
-  OR NEW.tier_code IS NOT OLD.tier_code OR NEW.valid_from_date IS NOT OLD.valid_from_date OR NEW.created_at IS NOT OLD.created_at OR NEW.created_by IS NOT OLD.created_by
-  OR NEW.replaces_id IS NOT OLD.replaces_id OR NEW.change_reason IS NOT OLD.change_reason
-  OR NOT ((NEW.voided_at IS NULL AND NEW.voided_by IS NULL AND NEW.valid_to_date IS NOT NULL AND (OLD.valid_to_date IS NULL OR NEW.valid_to_date < OLD.valid_to_date))
-       OR (NEW.voided_at IS NOT NULL AND NEW.voided_by IS NOT NULL AND NEW.valid_to_date IS OLD.valid_to_date)))
-BEGIN SELECT RAISE(ABORT, 'prc_append_only: gắn loại-mức chỉ được đóng, rút ngắn ngày kết thúc, hoặc huỷ một lần — đổi chính sách thì thêm gắn mới'); END;
-DROP TRIGGER prc_party_tier_close_only;
-CREATE TRIGGER prc_party_tier_close_only BEFORE UPDATE ON prc_party_tier
-WHEN NOT EXISTS (SELECT 1 FROM prc_party_tier WHERE rowid = OLD.rowid AND ((replaces_id IN (SELECT id FROM prc_party_tier WHERE tier_code IN (SELECT code FROM v_aud_purge_ticket WHERE kind = 'cap')))))
-  AND (OLD.voided_at IS NOT NULL OR NEW.id IS NOT OLD.id OR NEW.party_id IS NOT OLD.party_id
-  OR NEW.tier_code IS NOT OLD.tier_code OR NEW.valid_from_date IS NOT OLD.valid_from_date OR NEW.created_at IS NOT OLD.created_at OR NEW.created_by IS NOT OLD.created_by
-  OR NEW.replaces_id IS NOT OLD.replaces_id OR NEW.change_reason IS NOT OLD.change_reason
-  OR NOT ((NEW.voided_at IS NULL AND NEW.voided_by IS NULL AND NEW.valid_to_date IS NOT NULL AND (OLD.valid_to_date IS NULL OR NEW.valid_to_date < OLD.valid_to_date))
-       OR (NEW.voided_at IS NOT NULL AND NEW.voided_by IS NOT NULL AND NEW.valid_to_date IS OLD.valid_to_date)))
-BEGIN SELECT RAISE(ABORT, 'prc_append_only: gắn mức riêng chỉ được đóng, rút ngắn ngày kết thúc, hoặc huỷ một lần — đổi chính sách thì thêm gắn mới'); END;
 DROP TRIGGER ctl_service_transfer_rule_no_delete;
 CREATE TRIGGER ctl_service_transfer_rule_no_delete BEFORE DELETE ON ctl_service_transfer_rule
 WHEN NOT EXISTS (SELECT 1 FROM ctl_service_transfer_rule WHERE rowid = OLD.rowid AND ((service_code IN (SELECT code FROM v_aud_purge_ticket WHERE kind = 'dich_vu'))))
@@ -298,7 +282,7 @@ WHEN NOT EXISTS (SELECT 1 FROM ctl_attribute_value WHERE rowid = OLD.rowid AND (
 BEGIN SELECT RAISE(ABORT, 'ctl_append_only: giá trị đặc điểm không xoá được — tắt giá trị'); END;
 DROP TRIGGER ctl_attribute_assignment_no_delete;
 CREATE TRIGGER ctl_attribute_assignment_no_delete BEFORE DELETE ON ctl_attribute_assignment
-WHEN NOT EXISTS (SELECT 1 FROM ctl_attribute_assignment WHERE rowid = OLD.rowid AND ((service_code IN (SELECT code FROM v_aud_purge_ticket WHERE kind = 'dich_vu')) OR (group_code IN (SELECT code FROM v_aud_purge_ticket WHERE kind = 'nhom_dich_vu')) OR (attribute_code IN (SELECT code FROM v_aud_purge_ticket WHERE kind = 'dac_diem'))))
+WHEN NOT EXISTS (SELECT 1 FROM ctl_attribute_assignment WHERE rowid = OLD.rowid AND ((service_code IN (SELECT code FROM v_aud_purge_ticket WHERE kind = 'dich_vu')) OR (group_code IN (SELECT code FROM v_aud_purge_ticket WHERE kind = 'nhom_dich_vu'))))
 BEGIN SELECT RAISE(ABORT, 'ctl_append_only: gắn đặc điểm chỉ thêm'); END;
 DROP TRIGGER ctl_attribute_off_in_use;
 CREATE TRIGGER ctl_attribute_off_in_use BEFORE UPDATE OF active ON ctl_attribute
@@ -361,7 +345,7 @@ BEGIN
 END;
 DROP TRIGGER prc_signup_tier_policy_no_delete;
 CREATE TRIGGER prc_signup_tier_policy_no_delete BEFORE DELETE ON prc_signup_tier_policy
-WHEN NOT EXISTS (SELECT 1 FROM prc_signup_tier_policy WHERE rowid = OLD.rowid AND ((tier_code IN (SELECT code FROM v_aud_purge_ticket WHERE kind = 'cap')) OR (role_type_code IN (SELECT code FROM v_aud_purge_ticket WHERE kind = 'loai_doi_tac'))))
+WHEN NOT EXISTS (SELECT 1 FROM prc_signup_tier_policy WHERE rowid = OLD.rowid AND ((role_type_code IN (SELECT code FROM v_aud_purge_ticket WHERE kind = 'loai_doi_tac'))))
 BEGIN SELECT RAISE(ABORT, 'prc_append_only: chính sách cấp cho đối tác tự đăng ký không xoá'); END;
 DROP TRIGGER pty_org_transfer_request_no_delete;
 CREATE TRIGGER pty_org_transfer_request_no_delete BEFORE DELETE ON pty_org_transfer_request

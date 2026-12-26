@@ -30,6 +30,7 @@
 | `v_aud_phi_don_cmd` | view công bố | cột: id, order_id, action |
 | `v_aud_order_ban_hang` | view công bố | cột: id, order_id |
 | `v_aud_purge_ticket` | view công bố | cột: kind, code |
+| `v_aud_purge_file` | view công bố | cột: bucket, storage_key |
 
 ## auth
 
@@ -542,6 +543,7 @@
 | `abg_purge_file` |  |  | `storage_key` |  |
 | `aud_purge_log` |  | `reason` |  |  |
 | `aud_purge_file` |  |  | `storage_key` |  |
+| `v_aud_purge_file` |  |  | `storage_key` |  |
 | `ord_order_trash` |  | `reason`, `restore_reason` |  |  |
 | `ord_confirm_request` |  | `note` |  |  |
 | `ctl_seasonal_price` |  | `note` |  |  |

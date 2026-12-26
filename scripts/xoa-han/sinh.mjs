@@ -157,6 +157,8 @@ CREATE TABLE aud_purge_file (
   UNIQUE (bucket, storage_key)
 );
 CREATE VIEW v_aud_purge_ticket AS SELECT kind, code FROM aud_purge_ticket;
+-- Khoá tệp đã xếp hàng chờ gỡ: câu xoá dòng ảnh của giấy tờ chỉ chạm đúng ảnh vừa xếp trong lô.
+CREATE VIEW v_aud_purge_file AS SELECT bucket, storage_key FROM aud_purge_file;
 -- Tài khoản của người đang có vé «Xoá hẳn» hồ sơ: câu xoá của các module giữ dữ liệu theo tài khoản đọc view này.
 CREATE VIEW v_stf_purge_account AS SELECT s.id AS staff_id FROM staff s JOIN v_aud_purge_ticket ve ON ve.kind = 'ho_so' AND ve.code = s.party_id;
 

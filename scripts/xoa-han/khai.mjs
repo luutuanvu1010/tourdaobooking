@@ -89,10 +89,9 @@ export const KHAI = {
     rong: `name = '—', sort_order = 0, active = 0, ${DAU_VET}`,
     rieng: [
       ["pricing", "prc_sales_block", "attribute_code {x}"],
-      ["catalog", "ctl_attribute_assignment", "attribute_code {x}"],
       ["catalog", "ctl_attribute_value", "attribute_code {x}"],
     ],
-    chan: [],
+    chan: [["catalog", "ctl_attribute_assignment", "mang_dac_diem", "attribute_code {x}"]], // lịch sử đặc điểm của dịch vụ, nhóm còn sống
   },
   muc: {
     module: "pricing", goc: "prc_commission_rule", khoa: "id", dau: "prc_commission_rule_trash", cotDau: "rule_id",
@@ -109,17 +108,16 @@ export const KHAI = {
     rieng: [
       ["billing", "bil_credit_tier_default", "tier_code {x}"],
       ...MUC_THEO("target_tier_code {x}"),
-      ["pricing", "prc_role_tier", "tier_code {x}"],
-      ["pricing", "prc_party_tier", "tier_code {x}"],
-      ["pricing", "prc_signup_tier_policy", "tier_code {x}"],
       ["pricing", "prc_transfer_fee_tier_discount", "tier_code {x}"],
     ],
     boTro: [
       boTroMuc("target_tier_code {x}"),
-      ["pricing", "prc_role_tier", "replaces_id", "replaces_id IN (SELECT id FROM prc_role_tier WHERE tier_code {x})"],
-      ["pricing", "prc_party_tier", "replaces_id", "replaces_id IN (SELECT id FROM prc_party_tier WHERE tier_code {x})"],
     ],
     chan: [
+      // Lịch sử gán cấp là lịch sử của vai và của đối tác còn sống, kể cả dòng đã đóng ⇒ từ chối, không xoá theo.
+      ["pricing", "prc_role_tier", "gan_cap", "tier_code {x}"],
+      ["pricing", "prc_party_tier", "gan_cap", "tier_code {x}"],
+      ["pricing", "prc_signup_tier_policy", "gan_cap", "tier_code {x}"],
       ["orders", "order_item", "don", "fee_tier_code {x}", "order_id"],
       ["orders", "ord_service_terms", "don", "commission_rule_id IN (SELECT r.id FROM v_prc_commission_rule r WHERE r.target_tier_code {x})", "order_id"],
       ["pricing", "prc_transfer_fee_condition", "phi_dua_don", phi("TIER")],
@@ -194,6 +192,10 @@ export const KHAI = {
     chan: [
       // Bốn giới hạn của Hiến chương 4.5 mới (a), (b); «chính mình» xét ở route vì cần biết người bấm.
       ["staff", "staff", "tai_khoan_chua_ngung", "party_id {x} AND (active = 1 OR id NOT IN (SELECT t.staff_id FROM v_stf_staff_trash t))"],
+      // «Mọi vai của người đó đã đóng» (4.5 (a)): vai hồ sơ của người có tài khoản, vai nội bộ của người chưa có tài khoản, và quyền tài khoản. Không tự đóng trong lô.
+      ["staff", "staff", "vai_mo", "party_id {x} AND EXISTS (SELECT 1 FROM v_pty_open_role o WHERE o.party_id = staff.party_id)"],
+      ["parties", "pty_party_role", "vai_mo", "valid_to_date IS NULL AND party_id {x} AND role_type_code IN (SELECT t.code FROM pty_role_type t WHERE t.role_group = 'INTERNAL')"],
+      ["staff", "stf_permission", "quyen_mo", "valid_to_at IS NULL AND staff_id IN (SELECT id FROM staff WHERE party_id {x})"],
       ["staff", "staff", "tai_khoan_goc", "party_id {x} AND id IN (SELECT g.staff_id FROM v_stf_tai_khoan_goc g)"],
       ["staff", "staff", "toan_quyen_cuoi", "party_id {x} AND NOT EXISTS (SELECT 1 FROM stf_permission p JOIN staff k ON k.id = p.staff_id WHERE p.permission_type_code = 'SUPER_ADMIN' AND p.valid_to_at IS NULL AND k.active = 1 AND k.id <> staff.id)"],
       ["auth", "aut_session", "phien_mo", `ended_at IS NULL AND ${CUA_NGUOI}`],
@@ -246,7 +248,7 @@ export const KHAI = {
       ["parties", "pty_verification", "target_kind = 'PERSON_DOCUMENT' AND target_id {x}"],
       ["parties", "pty_attachment_link", "target_kind = 'PERSON_DOCUMENT' AND target_id {x}"],
       ["parties", "pty_attachment", "id IN (SELECT k.attachment_id FROM pty_attachment_link k WHERE k.target_kind = 'PERSON_DOCUMENT' AND k.target_id {x}) AND NOT EXISTS (SELECT 1 FROM pty_attachment_link k WHERE k.attachment_id = pty_attachment.id AND NOT (k.target_kind = 'PERSON_DOCUMENT' AND k.target_id {x}))",
-        { tep: ["ho_so", "storage_key"], xoaDk: "party_id IN (SELECT party_id FROM pty_person_document WHERE id {x}) AND NOT EXISTS (SELECT 1 FROM pty_attachment_link k WHERE k.attachment_id = pty_attachment.id)" }],
+        { tep: ["ho_so", "storage_key"], xoaDk: "party_id IN (SELECT party_id FROM pty_person_document WHERE id {x}) AND storage_key IN (SELECT f.storage_key FROM v_aud_purge_file f WHERE f.bucket = 'ho_so') AND NOT EXISTS (SELECT 1 FROM pty_attachment_link k WHERE k.attachment_id = pty_attachment.id)" }],
     ],
     chan: [
       ["van-chuyen", "vc_trip_departure_check_item", "chuyen", "person_document_id {x}"],
@@ -260,7 +262,7 @@ export const KHAI = {
       ["parties", "pty_verification", "target_kind = 'ORG_DOCUMENT' AND target_id {x}"],
       ["parties", "pty_attachment_link", "target_kind = 'ORG_DOCUMENT' AND target_id {x}"],
       ["parties", "pty_attachment", "id IN (SELECT k.attachment_id FROM pty_attachment_link k WHERE k.target_kind = 'ORG_DOCUMENT' AND k.target_id {x}) AND NOT EXISTS (SELECT 1 FROM pty_attachment_link k WHERE k.attachment_id = pty_attachment.id AND NOT (k.target_kind = 'ORG_DOCUMENT' AND k.target_id {x}))",
-        { tep: ["ho_so", "storage_key"], xoaDk: "party_id IN (SELECT party_id FROM pty_organization_document WHERE id {x}) AND NOT EXISTS (SELECT 1 FROM pty_attachment_link k WHERE k.attachment_id = pty_attachment.id)" }],
+        { tep: ["ho_so", "storage_key"], xoaDk: "party_id IN (SELECT party_id FROM pty_organization_document WHERE id {x}) AND storage_key IN (SELECT f.storage_key FROM v_aud_purge_file f WHERE f.bucket = 'ho_so') AND NOT EXISTS (SELECT 1 FROM pty_attachment_link k WHERE k.attachment_id = pty_attachment.id)" }],
     ],
     chan: [["parties", "pty_organization_document", "giay_to_gia_han", "previous_id {x}"]],
   },

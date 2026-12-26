@@ -6,7 +6,7 @@ import { error, json, readJson } from "../../shared/http";
 import { can } from "../../shared/permissions";
 import { route, type XoaHanLoaiCtx } from "../../shared/router";
 import { CAU_XOA_HAN_LOAI, NHOM_NHAT_KY_XOA_HAN, TEN_LOAI_XOA_HAN, cauConDung, docLenhXoaHanLoai, docMaXoaHan, gopConDung, type LoaiXoaHan } from "../../shared/xoa-han-loai";
-import { DAU_CHUA_GHI_RONG, DAU_CON_DUNG } from "../../shared/xoa-han-loai-sql";
+import { DAU_CHUA_GHI_RONG, DAU_CON_DUNG, type PhanMotLoai } from "../../shared/xoa-han-loai-sql";
 import { DAU_KHONG_O_DA_XOA, DAU_SO_DONG_DOI, tongDong, type SoDong } from "../../shared/xoa-han-sql";
 import { insertStatement } from "./repository";
 import { cauCapVe, cauGhiSo, cauRutVe, cauTepVaoHangCho } from "./xoa-han-repo";
@@ -15,6 +15,10 @@ const CHI_QUAN_TRI = () => error(403, "forbidden", CAU_XOA_HAN_LOAI.khong_co_quy
 const CHUA_KIEM = () => error(503, "unavailable", CAU_XOA_HAN_LOAI.chua_kiem);
 
 interface MucXet { ma: string; coTien: boolean; vuong: string | null; matTenNhatKy: boolean }
+async function coTienRieng(db: D1Database, phan: readonly PhanMotLoai[], ma: string): Promise<boolean> {
+  const cau = phan.find((p) => p.tien)?.tien;
+  return cau ? ((await db.prepare(cau).bind(ma).first<{ n: number }>())?.n ?? 0) > 0 : false;
+}
 /** null = không còn ở «Dữ liệu đã xoá». */
 async function xetMuc(db: D1Database, xh: XoaHanLoaiCtx, loai: LoaiXoaHan, ma: string, cuaMinh: string | null): Promise<MucXet | null> {
   const phan = xh.phan(loai);
@@ -23,7 +27,7 @@ async function xetMuc(db: D1Database, xh: XoaHanLoaiCtx, loai: LoaiXoaHan, ma: s
   if (!(await db.prepare(chu.doc).bind(ma).first())) return null;
   const chan = await Promise.all(phan.flatMap((p) => [p.chan, xh.moNguoi ? undefined : p.chanDong].flatMap((s) => (s ? [db.prepare(s).bind(ma).first<Record<string, number>>()] : []))));
   if (chan.some((c) => c === null)) throw new Error("xoa_han_loai_dem_rong");
-  const tien = chu.tien ? ((await db.prepare(chu.tien).bind(ma).first<{ n: number }>())?.n ?? 0) > 0 : false;
+  const tien = await coTienRieng(db, phan, ma);
   // «Chính mình» chỉ có nghĩa với hồ sơ; người bấm luôn có tài khoản nên khi phần này đóng câu «đã có tài khoản» chặn trước.
   const tuMinh = loai === "ho_so" && cuaMinh === ma ? [{ chinh_minh: 1 }] : [];
   const nguoi = await Promise.all(phan.flatMap((p) => (p.chanDong ? [db.prepare(p.chanDong).bind(ma).first<Record<string, number>>()] : [])));
@@ -33,17 +37,18 @@ async function xetMuc(db: D1Database, xh: XoaHanLoaiCtx, loai: LoaiXoaHan, ma: s
 async function xoaMotMuc(db: D1Database, xh: XoaHanLoaiCtx, loai: LoaiXoaHan, x: MucXet, v: { by: string; cuaMinh: string | null; lyDo: string; xacNhanChungTu: boolean }): Promise<string | null> {
   const at = new Date().toISOString(), phan = xh.phan(loai), ma = x.ma;
   try {
+    // Xét lại trước: mục còn vướng (đang chờ mục khác cùng lượt) thì dừng sớm, không tốn câu đếm.
+    const lai = await xetMuc(db, xh, loai, ma, v.cuaMinh);
+    if (!lai) return CAU_XOA_HAN_LOAI.khong_o_da_xoa;
+    if (lai.vuong) return lai.vuong;
     const dem = await Promise.all(phan.map(async (p): Promise<SoDong | null> => {
       if (!p.dem) return null;
       const r = await db.prepare(p.dem).bind(ma).first<Record<string, number>>();
       if (!r) throw new Error("xoa_han_loai_dem_rong");
       return r;
     }));
-    // Tiền chen vào sau lúc xét mà trước lúc đếm thì câu gác số dòng không thấy ⇒ xét lại sau khi đếm; đổi thì dừng để người bấm xem lại (khuôn ADR-0288).
-    const lai = await xetMuc(db, xh, loai, ma, v.cuaMinh);
-    if (!lai) return CAU_XOA_HAN_LOAI.khong_o_da_xoa;
-    if (lai.coTien !== x.coTien) return CAU_XOA_HAN_LOAI.vua_doi;
-    if (lai.vuong) return lai.vuong;
+    // Tiền chen vào sau lúc xét mà trước lúc đếm thì câu gác số dòng không thấy ⇒ hỏi lại tiền SAU khi đếm; đổi thì dừng để người bấm xem lại (khuôn ADR-0288).
+    if ((await coTienRieng(db, phan, ma)) !== x.coTien) return CAU_XOA_HAN_LOAI.vua_doi;
     const tep = (await Promise.all(phan.flatMap((p) => (p.tep ?? []).map(async (t) => ({ kho: t.kho, khoa: (await db.prepare(t.sql).bind(ma).all<{ khoa: string }>()).results.map((r) => r.khoa) }))))).filter((t) => t.khoa.length > 0);
     const soDong: SoDong = Object.fromEntries(dem.flatMap((d) => Object.entries(d ?? {})).filter(([, n]) => n > 0));
     await db.batch([
