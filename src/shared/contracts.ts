@@ -3309,6 +3309,29 @@ export interface DoiTacNoTongDto {
 }
 
 /**
+ * Một đơn của mục «Công nợ với Tour Đảo» ở trang «Của tôi» của đối tác (đặc tả docs/superpowers/specs/2026-12-24-doi-tac-xem-tong-phai-tra.md). `conLai` = Công nợ còn lại của Phiếu, GIỮ
+ * DẤU, luôn khác 0: dương = bạn còn phải trả Tour Đảo, âm = Tour Đảo cần trả lại bạn. `hanTra` (ISO UTC) chỉ đơn Trả sau đã có hạn; `quaHan`, `choXacNhan`: cùng nghĩa với `DoiTacNoDonDto`.
+ * `nguoiDoiTacGiu`: chỉ gửi cho NGƯỜI QUẢN LÝ của tổ chức, chỉ khi khác 0, không kèm tên; thành viên không bao giờ nhận (có thể là tiền người khác giữ).
+ */
+export interface CongNoCuaToiDonDto {
+  orderId: string; maDon: string; ngayDi: string | null; traSau: boolean; hanTra: string | null; quaHan: boolean; conLai: number; choXacNhan: number; nguoiDoiTacGiu?: number;
+}
+/**
+ * Một nhóm của mục, MỘT tổng riêng, không cộng chung với nhóm khác; mọi số máy chủ cộng bằng hàm gom của thẻ «Đối tác nợ», trình duyệt chỉ vẽ. "CUA_TOI" = đơn đứng tên chính hồ sơ của
+ * phiên; "TO_CHUC" = đơn đứng tên một tổ chức người xem ĐANG gắn (`tenToChuc`), `chiDonToiLap` = người xem là thành viên nên chỉ gồm đơn họ lập. `phaiTra` = cộng các đơn DƯƠNG (`quaHan`,
+ * `choXacNhan` nằm trong số này); `canTraLai` = cộng độ lớn các đơn ÂM, đứng riêng, KHÔNG trừ vào `phaiTra`. `don` đã xếp: quá hạn trước, rồi ngày đi sớm trước, rồi số lớn trước.
+ */
+export interface CongNoCuaToiNhomDto {
+  loai: "CUA_TOI" | "TO_CHUC"; tenToChuc: string | null; chiDonToiLap: boolean;
+  phaiTra: number; quaHan: number; choXacNhan: number; canTraLai: number; don: CongNoCuaToiDonDto[];
+}
+/**
+ * `GET /api/cong-no/cua-toi` — cổng `orders`; chỉ tài khoản «đối tác thuần» (`apCongTacAnKhach`) giữ ô `credit.own.view`, người khác 403. Hồ sơ lấy từ PHIÊN, route không đọc tham số nào.
+ * Phạm vi = đúng những đơn người xem mở được Phiếu công nợ. Không bao giờ có hạn mức (ADR-0198 Đ1). Đơn trong Thùng rác không có mặt (chủ 25/12/2026 «Không tính»).
+ */
+export interface CongNoCuaToiResponse { nhom: CongNoCuaToiNhomDto[] }
+
+/**
  * Điều chỉnh công nợ CẦN NGƯỜI THỨ HAI DUYỆT (ADR-0115 đợt 1; migration 0094). `POST /api/ledger/adjustments` lệnh `dieu_chinh` không đổi số dư ngay: trả 201
  * `TaoYeuCauDieuChinhResponse` (yêu cầu CHỜ DUYỆT). Trạng thái tính LÚC ĐỌC: `het_han` = quá 7 ngày kể từ lúc tạo mà chưa có quyết định (không bao giờ tự duyệt).
  * `huong` = hướng đánh giá lúc tạo (tăng nợ tính vào trần cộng dồn; giảm nợ không đổi dấu). Không SĐT / email / MST; tên hai bên là tên hồ sơ.

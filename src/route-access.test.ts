@@ -343,6 +343,7 @@ const SNAPSHOT: RouteSnapshot[] = sortRoutes([
   { method: "POST", path: "/api/orders/:id/khoan-nop/:nopId/xac-nhan", access: "office" }, // ADR-0182 Đ2 mục 8: dai-ly.nop.xac-nhan, không Đối tác
   { method: "POST", path: "/api/orders/:id/khoan-nop/:nopId/tu-choi", access: "office" }, // ADR-0182 Đ2 mục 8: dai-ly.nop.xac-nhan, không Đối tác
   { method: "GET", path: "/api/ledger/khoan-nop-cho", access: "office" }, // ADR-0182 Đ2 mục 4: dai-ly.nop.xem, không Đối tác
+  { method: "GET", path: "/api/cong-no/cua-toi", access: "orders" }, // mục «Công nợ với Tour Đảo» của đối tác (đặc tả 2026-12-24-doi-tac-xem-tong-phai-tra): chỉ đối tác thuần (apCongTacAnKhach) + credit.own.view; hồ sơ từ phiên
   { method: "GET", path: "/api/ledger/doi-tac-no", access: "office" }, // thẻ «Đối tác nợ» của Sổ công nợ (đặc tả 2026-12-24-man-tong-no-doi-tac): ledger.view không ngữ cảnh, không Đối tác
   { method: "GET", path: "/api/orders/:id/nhap-ke-toan", access: "orders" }, // ADR-0060: order.view + accounting.entry.view phạm vi đơn
   { method: "POST", path: "/api/orders/:id/nhap-ke-toan", access: "office" }, // ADR-0060: accounting.entry.mark (Kế toán, Toàn quyền)
@@ -1081,6 +1082,7 @@ test("mức truy cập của 560 route hiện có khớp ảnh chụp đã duy�
   // ADR-0284 Đ6, Đ7 (25/12, lát L4a): + GET /api/orders/:id/tien-khach, POST /api/orders/can-thu (orders; receipt; chỉ đọc) = 692.
   // ADR-0288 (26/12): + POST /api/orders/xoa-han, POST /api/orders/xoa-han/xem-truoc (office; order.purge) = 694.
   // Thẻ «Đối tác nợ» (bản 3.123, đặc tả 2026-12-24-man-tong-no-doi-tac): + GET /api/ledger/doi-tac-no (office; billing; thân hỏi ledger.view rồi chặn tài khoản giữ quyền Đối tác) = 695.
-  assert.equal(actual.length, 695, "số route thực tế lệch 695 — có route mới chưa vào SNAPSHOT hoặc route bị xoá còn sót trong SNAPSHOT");
-  assert.equal(SNAPSHOT.length, 695,"SNAPSHOT phải có đúng 695 dòng (khớp `grep -c 'route(' src/modules/*/index.ts` cộng lại)");
+  // Mục «Công nợ với Tour Đảo» (bản 3.124, đặc tả 2026-12-24-doi-tac-xem-tong-phai-tra): + GET /api/cong-no/cua-toi (orders; billing; thân chỉ nhận đối tác thuần, hỏi credit.own.view own) = 696.
+  assert.equal(actual.length, 696, "số route thực tế lệch 696 — có route mới chưa vào SNAPSHOT hoặc route bị xoá còn sót trong SNAPSHOT");
+  assert.equal(SNAPSHOT.length, 696,"SNAPSHOT phải có đúng 696 dòng (khớp `grep -c 'route(' src/modules/*/index.ts` cộng lại)");
 });

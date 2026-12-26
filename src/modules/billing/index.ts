@@ -4,7 +4,7 @@
 // Mỗi route hỏi `can()` với ô của MATRIX TRƯỚC khi đọc thân / ghi (cổng router chỉ lọc thô — ADR-0019). Bảng tin (ADR-0022, ADR-0025 đ8): route ghi dưới
 // /api/orders/* báo `baoThayDoi` ĐÚNG MỘT lần, chỉ ở nhánh thành công, sau khi lô ghi xong (hàng rào src/bang-tin-guard.test.ts phủ tệp này).
 import type {
-  BienLaiChayLaiResponse, BienLaiChoXoaResponse, DoiTacNoResponse, DonNoTraSauDto, KenhThuDoiTacDto, CocDemResponse, CocDoiChieuResponse, CocListResponse, ConDuocDungTraSauResponse, DonNoTraSauResponse, GoiYTraSauResponse, HanMucTraSauListResponse, TraSauCuaToiResponse, TraSauHoSoResponse, KySoResponse, LedgerBalancesResponse, NhapKeToanResponse, OrderPaymentsResponse, ReceiptDto, SoCongNoBenResponse, SoCongNoResponse, SoCuaToiResponse,
+  BienLaiChayLaiResponse, BienLaiChoXoaResponse, DoiTacNoResponse, CongNoCuaToiResponse, DonNoTraSauDto, KenhThuDoiTacDto, CocDemResponse, CocDoiChieuResponse, CocListResponse, ConDuocDungTraSauResponse, DonNoTraSauResponse, GoiYTraSauResponse, HanMucTraSauListResponse, TraSauCuaToiResponse, TraSauHoSoResponse, KySoResponse, LedgerBalancesResponse, NhapKeToanResponse, OrderPaymentsResponse, ReceiptDto, SoCongNoBenResponse, SoCongNoResponse, SoCuaToiResponse,
   TaoYeuCauDieuChinhResponse, TuGhiDemResponse, TuGhiListResponse, UnpaidSummaryResponse, YeuCauDieuChinhListResponse, KhoanNopChoResponse,
 } from "../../shared/contracts";
 import { UUID_RE, error, json, kemLocation, readJson, trangDon } from "../../shared/http";
@@ -31,6 +31,7 @@ import { accountingEnteredAmong, earliestLedgerMonth, orderOwners, orderStatuses
 import { daTraTheoThuCho, theoCongNoDaiLy } from "./rules";
 import { GIO_TOI_DA, kiemSoGio } from "../../shared/tra-sau";
 import { doiTacNo } from "./doi-tac-no";
+import { congNoCuaToi } from "./cong-no-cua-toi";
 import { benCoLienQuanTraSau, cauTangPhienBan, dieuKienDichVuCuaBen, hanMucHieuLuc, hanMucMoiBen, homQua, noCacBenDat, noCuaBenDat, traSauCuaDon } from "./tra-sau";
 import { dichVuXetTuDanhMuc } from "../../shared/tra-sau-dich-vu";
 import { benChoHauKiem, dangGanToChuc, dongHanMucKhiHetVaiStatement, dongHanMucStatement, ghiGoiYStatement, goiYTheoCap, hanMucDangMo, mucToiDaQuanTri, themHanMucStatement, themMucToiDaStatement } from "./tra-sau-repo";
@@ -55,6 +56,7 @@ import { BANG_NOP, xoaBienLaiKhoiKho } from "./kho-bien-lai";
 import { doiTacTuGhiDuoc, ghiKhoanNop, tuChoiKhoanNop, xacNhanKhoanNop, type DonNop } from "./khoan-nop";
 import { anhCuaKhoanNop, anhNopChoXoa, benDatCuaDon, benDatNhieuDon, nopChoTatCa, quyetXoaAnhNopStatement } from "./khoan-nop-repo";
 import { coPhieuNopTien, laTaiKhoanDoiTac, lamThayBenDat, xemDuocPhieuCongNo } from "../../shared/cong-no-dai-ly";
+import { apCongTacAnKhach } from "../../shared/an-thong-tin-khach";
 import { laBenDatCuaDon } from "../../shared/ben-dat-cua-toi";
 import { NHAN_THU_HO_TIEN_MAT, duongSoDonDaiLy, keToanThuan, nhanNoDoiTac, nhanNoTrangDon } from "../../shared/no-doi-tac-ke-toan";
 import { CAU_BIEN_LAI_QUA_CO, LY_DO_GO_BIEN_LAI, TOI_DA_THAN_KHOAN_THU_CO_ANH } from "../../shared/bien-lai";
@@ -819,6 +821,14 @@ export const billingModule: AppModule = {
       if (!can(staff, "ledger.view")) return FORBIDDEN_VIEW();
       if (holdsPartner(staff)) return DOI_TAC_KHONG_XEM_SO();
       return json((await doiTacNo(env.DB)) satisfies DoiTacNoResponse);
+    }),
+    // Mục «Công nợ với Tour Đảo» ở trang «Của tôi» của đối tác (đặc tả docs/superpowers/specs/2026-12-24-doi-tac-xem-tong-phai-tra.md, chủ duyệt 24/12/2026). CHỈ ĐỌC. Chỉ «đối tác thuần»
+    // (`apCongTacAnKhach`: không giữ quyền nội bộ nào; KHÔNG dùng `laTaiKhoanDoiTac`, nó chỉ loại Kế toán) giữ ô `credit.own.view` phạm vi own. Hồ sơ LẤY TỪ PHIÊN: route không đọc tham số,
+    // thân hay header nào. Tư cách tổ chức tính MỘT lần theo tập, lọc trong bộ nhớ bằng cùng vị từ với route Phiếu (`xemDuocPhieuCongNo`).
+    route("GET", "/api/cong-no/cua-toi", "orders", async ({ env, staff, toChucToiQuanLy, tuCachCuaToi }) => {
+      if (!apCongTacAnKhach(staff) || !can(staff, "credit.own.view", { ownerId: staff.id })) return FORBIDDEN_VIEW();
+      const [quanLy, tuCach] = await Promise.all([toChucToiQuanLy(), tuCachCuaToi()]);
+      return json((await congNoCuaToi(env.DB, staff, { quanLy, dangGan: tuCach.filter((t) => t.laToChuc).map((t) => t.partyId) })) satisfies CongNoCuaToiResponse);
     }),
 
     // ---- TÁCH NHIỆM VỤ (ADR-0187 Đ3 mức (a)) — tiền tố tĩnh /api/ledger/tu-ghi, không nuốt route nào khác. Dòng tiền do chính người lập đơn ghi (dấu ở nhật ký, insertStatement

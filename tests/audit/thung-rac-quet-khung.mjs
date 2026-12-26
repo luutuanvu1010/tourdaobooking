@@ -236,6 +236,8 @@ export const PHAI_NHAY = [
   "GET /api/ledger/unpaid-summary", "POST /api/ledger/balances", "GET /api/tra-sau/cua-toi",
   // Thẻ «Đối tác nợ» của Sổ công nợ (24/12; đặc tả 2026-12-24-man-tong-no-doi-tac): số của Phiếu công nợ — tính từ đơn ⇒ PHẢI lọc như cột «Còn thu»; X1 là đơn đại lý còn nợ.
   "GET /api/ledger/doi-tac-no",
+  // Mục «Công nợ với Tour Đảo» của đối tác (26/12; đặc tả 2026-12-24-doi-tac-xem-tong-phai-tra): cùng số với thẻ trên, chủ 25/12 «Không tính» đơn đã xoá ⇒ PHẢI lọc, không ngoại lệ.
+  "GET /api/cong-no/cua-toi",
   // Task 5 (1/12): route đã lọc — phải còn thấy đơn ở lượt nhạy, không thì «đã lọc» không chứng minh gì.
   "GET /api/ledger/ben/:partyId", "GET /api/ledger/mine", "GET /api/orders/:id/nhap-ke-toan", "GET /api/orders/:id/payments", "GET /api/tra-sau/han-muc/:partyId/don",
   "GET /api/orders/:id/cong-no-dai-ly", "GET /api/orders/:id/qr-thanh-toan", "GET /api/orders/:id/receipt",
@@ -1434,7 +1436,7 @@ function kiemTinh() {
     }
     assert.equal(new Set(CHUA_LOC_DON).size, CHUA_LOC_DON.length, "CHUA_LOC_DON có tên trùng");
     // ADR-0165 Đ2 (kế hoạch Task 4): «Còn thiếu tiền», số tiền theo đơn — tính từ đơn ⇒ PHẢI lọc, không bao giờ là ngoại lệ.
-    for (const k of ["GET /api/ledger/unpaid-summary", "POST /api/ledger/balances", "GET /api/ledger/doi-tac-no", "GET /api/orders/dashboard"]) assert.ok(!NGOAI_LE_CO_CHU_Y[k], `${k} tính từ đơn — phải lọc`);
+    for (const k of ["GET /api/ledger/unpaid-summary", "POST /api/ledger/balances", "GET /api/ledger/doi-tac-no", "GET /api/cong-no/cua-toi", "GET /api/orders/dashboard"]) assert.ok(!NGOAI_LE_CO_CHU_Y[k], `${k} tính từ đơn — phải lọc`);
     for (const [k, v] of Object.entries(NGOAI_LE_CO_CHU_Y)) {
       assert.ok(typeof v.lyDo === "string" && v.lyDo.length > 10, `${k}: thiếu lý do`);
       assert.ok(v.dauVetDuocPhep.every((d) => d === "maDon" || d === "id") && typeof v.soDuocDoi === "boolean" && (v.giuDong === undefined || typeof v.giuDong === "boolean"), `${k}: sai dạng`);

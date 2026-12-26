@@ -1,7 +1,7 @@
 // Trợ giúp bài kiểm: thẻ «Đối tác nợ» (`GET /api/ledger/doi-tac-no`) phải khớp Phiếu công nợ của TỪNG đơn, đọc qua ứng dụng thật — không chép công thức tiền nào ở đây.
 // Dùng ở src/the-doi-tac-no-so-moi.test.ts và ở mọi bước của sổ vàng cách ghi sổ mới (src/so-vang-so-luong-a.test.ts). Mã sản phẩm không import tệp này.
 import assert from "node:assert/strict";
-import { KT } from "./cua-ve-han-muc-khung.mjs";
+import { BEN, DT, KT, ORG, QL, TV } from "./cua-ve-han-muc-khung.mjs";
 
 const doc = async (w, method, duong, body) => {
   const r = await w.call(method, duong, { as: KT, ...(body ? { body } : {}) });
@@ -56,5 +56,26 @@ export async function theKhopPhieu(w, cho = "") {
     assert.equal(t.quaHan + t.traSauTrongHan + t.thanhToanNgay, ds.reduce((s, h) => s + h.no, 0), `${cho}: ba ô nợ = tổng danh sách`);
   }
   assert.equal(the.tong.canTraLai, cong((t) => t.canTraLai), `${cho}: ô «cần trả lại»`);
+  await mucKhopThe(w, the, cho);
   return the;
+}
+
+/**
+ * Mục «Công nợ với Tour Đảo» của đối tác (`GET /api/cong-no/cua-toi`) = hàng của bên đặt đó trong thẻ của Kế toán: đối tác cá nhân (DT), người quản lý (QL) thấy đủ mọi đơn; thành viên (TV) chỉ
+ * thấy đơn mình lập và không nhận số tiền người của tổ chức đang giữ. Chạy ở mọi bước của mọi bài dùng `theKhopPhieu` nên phủ cả đơn cách cũ, cách ghi sổ mới và đối tác lẫn hai loại.
+ */
+async function mucKhopThe(w, the, cho) {
+  for (const [ai, ben, chiDonToiLap] of [[DT, BEN, false], [QL, ORG, false], [TV, ORG, true]]) {
+    const r = await w.call("GET", "/api/cong-no/cua-toi", { as: ai });
+    assert.equal(r.status, 200, `${cho}: mục của đối tác: ${r.text}`);
+    const nhom = r.json.nhom.find((g) => (ben === ORG ? g.loai === "TO_CHUC" : g.loai === "CUA_TOI"));
+    assert.equal(nhom.chiDonToiLap, chiDonToiLap);
+    const lap = (id) => String(w.q("SELECT staff_id AS s FROM orders WHERE id = ?", id)[0].s);
+    const don = (hangCua(the, ben)?.don ?? []).filter((d) => !chiDonToiLap || lap(d.orderId) === ai);
+    const rut = (d) => [d.orderId, d.maDon, d.ngayDi, d.traSau, d.hanTra, d.quaHan, d.conLai, d.choXacNhan, chiDonToiLap ? undefined : d.nguoiDoiTacGiu];
+    assert.deepEqual(nhom.don.map((d) => [...rut(d).slice(0, 8), d.nguoiDoiTacGiu]), don.map(rut), `${cho}: từng đơn ở mục của đối tác = ở thẻ`);
+    const cong = (lay) => don.reduce((s, d) => s + lay(d), 0);
+    assert.deepEqual([nhom.phaiTra, nhom.quaHan, nhom.choXacNhan, nhom.canTraLai],
+      [cong((d) => Math.max(0, d.conLai)), cong((d) => (d.quaHan ? d.conLai : 0)), cong((d) => d.choXacNhan), cong((d) => Math.max(0, -d.conLai))], `${cho}: tổng ở mục của đối tác`);
+  }
 }
