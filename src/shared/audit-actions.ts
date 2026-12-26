@@ -65,6 +65,7 @@ export const AUDIT_ACTIONS = {
   order_cancelled_by_field: { label: "Huỷ đơn (hướng dẫn viên đang phụ trách)", group: "order" },
   // ADR-0238 Đ1, Đ6: đưa đơn vào Thùng rác / lấy ra. `detail` = «<mã đơn> · <lý do>» (lý do đã chặn số điện thoại, mã vé — kiemLyDoTuyChon / kiemLyDoXoa); KHÔNG tên, SĐT, email khách (HC 5.12, 5.20).
   order_trashed: { label: "Xoá đơn", group: "order" },
+  order_purged: { label: "Xoá hẳn đơn", group: "order" }, // ADR-0288: detail = mã đơn · lý do, không tên khách, không số tiền
   order_restored: { label: "Khôi phục đơn", group: "order" },
   order_cancel_reason_classified: { label: "Phân loại lý do huỷ", group: "order" },
   // ADR-0062 Đ1-a: `doiSoKhach: true` = hành động ghi dòng `order_money_adjustment` (một cửa insertMoneyAdjustment) — tự vào tập nguồn tin "đơn đổi sau xác

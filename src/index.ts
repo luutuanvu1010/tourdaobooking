@@ -14,6 +14,7 @@
 // chuyến (nhóm `dieu-xe` + tài xế có dòng lái lúc sự kiện) và gõ cửa tin chuyến (`dayGoCua` với `{ chuyen }`); hộp thông báo đọc dữ kiện qua `ctx.chuyenChoTin`.
 
 import { baoLoiDinhGio } from "./bao-loi-dinh-gio.ts";
+import { donTepXoaHan, lapRapXoaHan } from "./xoa-han-lap-rap.ts";
 import { fetchBanDungThu, lamMoiNeuDenMoc } from "./ban-dung-thu.ts";
 import { laBanDungThu } from "./shared/ban-dung-thu.ts";
 // Soát tiền hằng ngày (Đợt 2 sau kiểm toán): gốc lắp ráp tiêm CHÍNH danh sách kiểm của script soát vào module audit (module không nhập scripts/).
@@ -871,6 +872,7 @@ const APP_OPTIONS: AppOptions = {
     veHangNgoaiDaMoCuaDon: (env, id) => veHangNgoaiDaMoCuaDon(env.DB, id), // ADR-0175 Đ2.6: cổng huỷ Trả sau còn nợ chỉ tính vé hãng ngoài
     // THÙNG RÁC (ADR-0238 Đ3, Đ4; ADR-0164 Đ2): lệnh Xoá đơn của orders hỏi ba điều của module khác — orders không import billing / van-chuyen / ve-dien-tu (khuôn isAssigned).
     donDaCoTien: (env, id) => donDaCoDongTien(env.DB, id),
+    xoaHan: lapRapXoaHan, // ADR-0288
     donConKhachTrenChuyenMo: (env, id) => soKhachTrenChuyenChuaXong(env.DB, id),
     donConVeMo: (env, id) => veDaCapChuaDongCuaDon(env.DB, id),
     donTrongThungRac: (env, id) => donTrongThungRac(env.DB, id), // cổng ghi đơn đã xoá (`chanGhiDonDaXoa` — ADR-0238 Đ1, ADR-0164 Đ4)
@@ -982,6 +984,7 @@ export default {
     const viec = {
       // ADR-0242 Đ1.2: Cron thôi đồng bộ danh mục từ Google Sheet (Nền tảng là nguồn duy nhất).
       "don-anh-ve": donHangChoXoaVe(env),
+      "don-tep-xoa-han": donTepXoaHan(env), // ADR-0288 Đ3 mục 5: tệp ảnh của đơn đã xoá hẳn mà lần gỡ ngay sau lô chưa xong
       "nhac-han-tra-sau": nhacHanTraSauAnToan(env),
       "don-phieu-dang-ky": donPhieuDangKyDinhGio(env), // ADR-0208 Đ8 (đợt 1 Task 9): tác nhân dọn phiếu đăng ký
       "tinh-han-khi-du-ve": chupHanChoVeAnToan(env, hoiVeChoHan(env)), // ADR-0278 Đ2 mục 4, Đ3: lượt bắt bù hạn trả của đơn duyệt lúc chờ vé (tác nhân TINH_HAN_KHI_DU_VE)

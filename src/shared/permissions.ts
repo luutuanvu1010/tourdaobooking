@@ -478,6 +478,9 @@ export const MATRIX = {
   "data.restore": chiToanQuyen(),
   // Xoá nhiều đơn một lượt (đặc tả 2026-12-05-xoa-nhieu-don, chủ duyệt 5/12): chỉ Toàn quyền. CHỈ SIẾT — mỗi đơn vẫn qua đủ cổng của `data.trash` và `quyenXoaDon`.
   "data.trash.bulk": chiToanQuyen(),
+  // ADR-0288 Đ1 (chủ duyệt 2026-12-26: «Toàn quyền hoặc Quản trị», «Mọi đơn kể cả đơn có tiền»): «Xoá hẳn» đơn đang ở «Dữ liệu đã xoá» và xem khối «Đơn hàng» của trang đó.
+  // «Khôi phục» và mọi khối khác vẫn hỏi `data.restore`.
+  "order.purge": row("none", "none", "any", "none", "none", "any", "none", "none", "none", "none"),
 } as const satisfies Record<string, Row>;
 
 export type OperationCode = keyof typeof MATRIX;

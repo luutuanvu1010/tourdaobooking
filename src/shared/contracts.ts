@@ -962,6 +962,23 @@ export interface DonTrongThungRacDto {
 export interface ThungRacDonResponse {
   don: DonTrongThungRacDto[];
 }
+/** ADR-0288 Đ2: xem trước «Xoá hẳn» — `daThu` là tiền còn hiệu lực đã thu trừ đã hoàn (VNĐ); `dinhTien` là đơn khác có tiền chuyển qua lại, phải xoá hẳn cùng lượt. */
+export interface DonXemTruocXoaHanDto {
+  id: string;
+  maDon: string;
+  coTien: boolean;
+  daThu: number;
+  soHoaDon: string[];
+  thangDaKhoa: string[];
+  dinhTien: { id: string; maDon: string }[];
+}
+export interface XemTruocXoaHanResponse {
+  don: DonXemTruocXoaHanDto[];
+}
+export interface KetQuaXoaHanResponse {
+  daXoa: { id: string; maDon: string }[];
+  boQua: { id: string; maDon: string; lyDo: string }[];
+}
 /**
  * ADR-0238 Phần 2 (Task 3), Đ6: trang «Thùng rác» — khối Hồ sơ (`GET /api/parties/thung-rac`) và khối Tài khoản (`GET /api/staff/thung-rac`), chỉ Toàn quyền. Tên hiển thị đủ, ai xoá, lúc nào,
  * lý do — `lyDo` null khi người xoá để trống (giao diện hiện `CHU_KHONG_NEU_LY_DO`). Không số điện thoại, email, giấy tờ. Hồ sơ của tài khoản đã xoá chỉ ở khối Tài khoản.

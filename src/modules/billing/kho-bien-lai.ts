@@ -7,6 +7,7 @@
 import { LOAI_NOI_DUNG, type LoaiTep } from "../../shared/tep-dinh-kem.ts";
 import { anhChoDat, danhDauDaLuu, danhDauDaXoaKho, type AnhCanXoaRow } from "./bien-lai-repo.ts";
 import { anhNopChoDat, danhDauAnhNopDaLuu, danhDauAnhNopDaXoaKho } from "./khoan-nop-repo.ts";
+import { danhDauTepXoaHanDaGo, tepXoaHanChoGo } from "./xoa-han-repo.ts";
 
 /** Bảng ảnh của kho BIEN_LAI (ADR-0196 khoản thu; ADR-0182 phần B khoản nộp — cùng kho, tiền tố khoá riêng): hàm đọc dòng chờ đặt và hai hàm đánh dấu của từng bảng. */
 interface BangAnh { choDat: (db: D1Database, chuId: string) => Promise<AnhCanXoaRow[]>; daLuu: (db: D1Database, id: string, at: string) => Promise<number>; daXoaKho: (db: D1Database, id: string, at: string) => Promise<number> }
@@ -43,7 +44,7 @@ export async function datBienLai(db: D1Database, kho: R2Bucket, v: { receiptId: 
 }
 
 /** Xoá từng đối tượng rồi đánh dấu `r2_deleted_at`. Xoá R2 vốn không lỗi khi đối tượng đã mất (chạy lại an toàn). Không ném. */
-export async function xoaBienLaiKhoiKho(db: D1Database, kho: R2Bucket, ds: readonly AnhCanXoaRow[], luc: () => string, bang: BangAnh = BANG_THU): Promise<{ daXoa: number; loi: number }> {
+export async function xoaBienLaiKhoiKho(db: D1Database, kho: R2Bucket, ds: readonly AnhCanXoaRow[], luc: () => string, bang: Pick<BangAnh, "daXoaKho"> = BANG_THU): Promise<{ daXoa: number; loi: number }> {
   let daXoa = 0;
   let loi = 0;
   for (const t of ds) {
@@ -57,4 +58,15 @@ export async function xoaBienLaiKhoiKho(db: D1Database, kho: R2Bucket, ds: reado
     }
   }
   return { daXoa, loi };
+}
+
+/** ADR-0288 Đ3 mục 5: gỡ tệp của đơn đã xoá hẳn khỏi kho theo hàng chờ `bil_purge_file`. Không ném; thiếu kho hay lỗi thì dòng ở lại hàng chờ. */
+export async function goTepXoaHanBienLai(env: Env): Promise<void> {
+  try {
+    const kho = env.BIEN_LAI;
+    const ds = await tepXoaHanChoGo(env.DB, 100);
+    if (kho && ds.length > 0) await xoaBienLaiKhoiKho(env.DB, kho, ds, () => new Date().toISOString(), { daXoaKho: danhDauTepXoaHanDaGo });
+  } catch (e) {
+    ghiLoi("xoa_han_go_tep_loi", null, e);
+  }
 }

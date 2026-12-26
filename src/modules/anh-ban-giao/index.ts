@@ -302,3 +302,6 @@ export const anhBanGiaoModule: AppModule = {
     }),
   ],
 };
+// ADR-0288: phần «Xoá hẳn» đơn của module — CHỈ gốc lắp ráp gọi (src/xoa-han-lap-rap.ts).
+export { xoaHanAnhBanGiao } from "./xoa-han-repo";
+export { goTepXoaHanAnhBanGiao } from "./kho-anh";

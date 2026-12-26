@@ -9,6 +9,7 @@ import { cauLoiHeThong } from "./trang-thai-he-thong-chu.ts";
 import { bocDb } from "./lan-gui-boc.ts";
 import { HEADER_PHAT_LAI, HEADER_VE, ketQuaDeLuu, kiemKhoa, phanLoai, thanPhatLai, type DongVe } from "./lan-gui-luat.ts";
 import { laMienLanGui } from "./lan-gui-mien.ts";
+import type { SoDong } from "./xoa-han-sql.ts";
 import type { MocToiThieu } from "./moc-toi-thieu.ts";
 import type { LoDuyetDangKyRa, LoDuyetDangKyVao } from "./dang-ky-duyet.ts";
 /**
@@ -33,6 +34,19 @@ import { CAU_CHUA_KIEM_CAU_HINH, type LoaiCauHinhXoa } from "./thung-rac-cau-hin
 import type { TruongDaGiai } from "./ui-truong.ts";
 import { chonTuCach, type KetQuaChonTuCach, type TuCachDong } from "./booker.ts";
 
+/** ADR-0288: phần «Xoá hẳn» đơn của mọi module khác orders, do gốc lắp ráp ghép (src/xoa-han-lap-rap.ts). Hàm đọc lỗi thì NÉM: route không xoá khi chưa đọc được. */
+export interface XoaHanCtx {
+  tomTatTien: (orderId: string) => Promise<{ coDongTien: boolean; daThu: number; soHoaDon: string[]; thangDaKhoa: string[] }>;
+  /** Mã nội bộ các đơn KHÁC có tiền chuyển qua lại với đơn này. */
+  donDinhTien: (orderId: string) => Promise<string[]>;
+  /** Số dòng theo bảng của đơn, một phần tử cho mỗi module (đúng thứ tự mà `gac` nhận lại). */
+  dem: (orderId: string) => Promise<SoDong[]>;
+  gac: (orderId: string, soDong: readonly SoDong[]) => D1PreparedStatement[];
+  xoa: (v: { ids: readonly string[]; at: string; by: string }) => D1PreparedStatement[];
+  /** `null` = đúng PIN; ngược lại là phản hồi từ chối (401 sai, 429 quá số lần). */
+  kiemPin: (pin: string) => Promise<Response | null>;
+  donTep: () => Promise<void>;
+}
 /**
  * public: không cần đăng nhập; staff: mọi tài khoản đăng nhập; office: nhân sự văn phòng (mọi quyền trừ chỉ-FIELD — ADR-0007); orders: văn phòng HOẶC Đối tác (ADR-0014);
  * admin: quyền ADMIN/SUPER_ADMIN; accounts: Quản lý tài khoản — ADMIN/SUPER_ADMIN/HR (ADR-0071, ACCOUNTS_GATE).
@@ -485,6 +499,8 @@ export interface Ctx<A extends Access = Access> {
    * `donConVeMo`: số vé đã cấp chưa đóng (ve-dien-tu). `null` = không tiêm / đọc lỗi ⇒ route chặn 503 (không đoán «0»).
    */
   donDaCoTien: (orderId: string) => Promise<boolean | null>;
+  /** «XOÁ HẲN» ĐƠN (ADR-0288): phần của mọi module khác, ghép ở src/xoa-han-lap-rap.ts. `null` = không tiêm ⇒ route chặn 503. */
+  xoaHan: XoaHanCtx | null;
   donConKhachTrenChuyenMo: (orderId: string) => Promise<number | null>;
   donConVeMo: (orderId: string) => Promise<number | null>;
   /**
@@ -829,6 +845,8 @@ export interface AppOptions {
     veHangNgoaiDaMoCuaDon: (env: Env, orderId: string) => Promise<boolean | null>;
     /** ADR-0238 Đ4. BẮT BUỘC trong mã chạy thật (`src/index.ts`: billing `donDaCoDongTien`); thiếu (khung thử cố ý) hoặc ném lỗi → `null` (route coi như có tiền). */
     donDaCoTien: (env: Env, orderId: string) => Promise<boolean>;
+    /** ADR-0288: BẮT BUỘC trong mã chạy thật (`src/index.ts`). `soDienThoai`: SĐT đăng nhập của người bấm, để kiểm lại PIN. */
+    xoaHan: (env: Env, request: Request, soDienThoai: string) => XoaHanCtx;
     /** ADR-0164 Đ2 (ADR-0238). BẮT BUỘC trong mã chạy thật (`src/index.ts`: van-chuyen / ve-dien-tu); thiếu (khung thử cố ý) hoặc ném lỗi → `null` (route chặn 503). */
     donConKhachTrenChuyenMo: (env: Env, orderId: string) => Promise<number>;
     donConVeMo: (env: Env, orderId: string) => Promise<number>;
@@ -1195,6 +1213,7 @@ export function createApp(opts: AppOptions) {
         try { return await opts.injected.dienDoiTacCuaDon(envH, id); } catch { return null; }
       },
       // ADR-0238: ba câu hỏi của lệnh Xoá đơn — thiếu tiêm hoặc ném lỗi ⇒ null (route từ chối kín; chỉ ghi TÊN lỗi, không dữ liệu).
+      xoaHan: who && typeof opts.injected.xoaHan === "function" ? opts.injected.xoaHan(envH, request, who.phone) : null,
       donDaCoTien: async (id) => {
         if (typeof opts.injected.donDaCoTien !== "function") return null;
         try { return await opts.injected.donDaCoTien(envH, id); } catch (e) { console.error("don_da_co_tien_loi", e instanceof Error ? e.name : "loi"); return null; }
