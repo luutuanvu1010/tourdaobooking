@@ -128,7 +128,7 @@ try {
   {
     env.sql(`UPDATE mnt_setting SET allowed_phones = '${ACCOUNTS.owner.phone}' WHERE id = 'default'`);
     // Thứ tự khối mong đợi (public/account.html + web/account.ts của đợt E); chỉ so các khối đang hiện.
-    const THU_TU = ["me", "my-docs", "myjobs", "ho-so-cua-toi", "tra-sau-cua-toi", "to-chuc-cua-toi", "links-top", "vc-links", "links", "thanh-duoi", "maintenance", "mfa", "passkeys", "push", "my-sessions", "pin-khoi"];
+    const THU_TU = ["me", "my-docs", "cong-no-cua-toi", "myjobs", "ho-so-cua-toi", "tra-sau-cua-toi", "to-chuc-cua-toi", "links-top", "vc-links", "links", "thanh-duoi", "maintenance", "email-dang-nhap", "mfa", "passkeys", "push", "my-sessions", "pin-khoi"];
     const doTrang = (p) =>
       p.ev(`(() => {
         const vung = document.querySelector('main > .vung-ve');

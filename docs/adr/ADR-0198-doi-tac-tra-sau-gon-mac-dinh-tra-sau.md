@@ -61,6 +61,14 @@ Chưa có trong `docs/BANG-THAM-CHIEU.md`. Người soạn đưa khuyến nghị
 - Đơn của đối tác sẽ ra Trả sau nhiều hơn, vì được chọn sẵn. Hạn trả theo giờ và ân hạn (ADR-0172) giữ nguyên, nên số đơn tới hạn mỗi ngày có thể tăng.
 - **Chưa kiểm:** các chỗ khác (thông báo, email, Trợ lý) có nhắc số hạn mức cho đối tác không; người thi công dò `dongTien(` quanh chữ «hạn mức» trong mọi đường trả về cho đối tác và ghi kết quả vào nhật ký.
 
+## Sửa đổi 2026-12-24 — Đ1 mục 5, câu «Giữ từng đơn còn nợ kèm giờ hạn trả»
+
+Chủ dự án bấm «Duyệt phần 1b» ngày 24/12/2026 cho câu «Đặc tả phần 1b: bạn duyệt theo khuyến nghị ở ba câu hỏi, hay cần sửa?». Khuyến nghị của câu 1 là phương án a: «Trả sau của tôi» giữ hai câu, bỏ danh sách đơn; từng đơn còn phải trả kèm hạn trả chỉ hiện ở mục «Công nợ với Tour Đảo» của cùng trang. Đặc tả: `docs/superpowers/specs/2026-12-24-doi-tac-xem-tong-phai-tra.md`. (Ghi vào đây ngày 26/12/2026, khi thi công bản 3.126; đoạn này do AI soạn từ lời duyệt trên.)
+
+Chỉ áp cho tài khoản có mục mới (chỉ giữ quyền bên ngoài). Tài khoản vừa là nhân viên vừa giữ quyền Đối tác không có mục mới nên giữ nguyên danh sách đơn ở «Trả sau của tôi».
+
+Giữ nguyên: đối tác không thấy con số hạn mức hay hạn mức khả dụng, ở cả hai mục. Mọi điều khác giữ nguyên.
+
 ## Trang ghép (quy trình «bước ghép khi duyệt»)
 
 1. **Bảng chạm:** không bảng nào. Không migration.

@@ -1,6 +1,7 @@
 import { ApiError, api, type Api } from "./api";
 import { chipHan, coMucGiayToCuaToi, ngayVN, tenGiayTo } from "../src/shared/giay-to-hien-thi";
 import { PERMISSION_LABEL, can, hasPermission } from "../src/shared/permissions";
+import { initCongNoCuaToi } from "./cong-no-cua-toi";
 import { initTraSauCuaToi } from "./tra-sau-cua-toi";
 import { initToChucCuaToi } from "./to-chuc-cua-toi";
 import { CAU_CHI_UNG_DUNG_XAC_THUC } from "../src/shared/hai-lop-hien-thi";
@@ -127,6 +128,7 @@ async function initGiayToCuaToi(): Promise<void> {
 void initGiayToCuaToi();
 // Hồ sơ của tôi (ADR-0124, lát H-3): mọi tài khoản có hồ sơ + ô party.self.view (kể cả Đối tác) — khối tự ẩn khi không đủ điều kiện.
 void initHoSoCuaToi(staff, byId("ho-so-cua-toi"), (m) => showError(errorEl, m));
+void initCongNoCuaToi(staff, byId("cong-no-cua-toi"));
 void initTraSauCuaToi(staff, byId("tra-sau-cua-toi"));
 void initToChucCuaToi(staff, byId("to-chuc-cua-toi"));
 // ---- Đổi mã PIN (khung gốc đợt E): khối chỉ đọc + «Đổi PIN» mở bảng trượt. Bảng trượt mượn NGUYÊN biểu mẫu #pin-form của trang (giữ id ô, nút gửi,

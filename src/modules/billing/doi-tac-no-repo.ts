@@ -3,6 +3,7 @@
 // `v_ord_don_tra_sau` (có dòng = đơn Trả sau, kèm hai mốc hạn). Module NGHIÊM: câu TĨNH qua `defineSql`, chịu bài EXPLAIN. Import kèm đuôi .ts (bài kiểm nạp thẳng bằng Node).
 import { LOAI_NGUOI_MUA_MOI } from "../../shared/roles.ts";
 import { defineSql } from "../../shared/sql-registry.ts";
+import { donXongCanTinh } from "./so-luong-a-repo.ts";
 
 /**
  * Một đơn «được tính» của thẻ. `staff_id` = người lập đơn (đầu ra NỘI BỘ: phần «đối tác tự xem» lọc «đơn mình lập» từ đây; không ra thân trả cho Kế toán). `tra_sau` 1 = đơn Trả sau
@@ -10,11 +11,13 @@ import { defineSql } from "../../shared/sql-registry.ts";
  * đối tác nào khác.
  */
 export interface DonTinhCongNoRow {
-  id: string; order_code: string; staff_id: string; booker_party_id: string; tra_sau: number; credit_due_at: string | null; credit_grace_until: string | null; chi_khach_le: number;
+  id: string; order_code: string; staff_id: string; booker_party_id: string; tra_sau: number; credit_due_at: string | null; credit_grace_until: string | null; da_hoan_thanh: number; chi_khach_le: number;
 }
 
-// Đặc tả mục 3 «Đơn nào được tính»: đã xác nhận (đơn chờ xác nhận vẫn là nháp ⇒ tự loại), chưa huỷ, chưa «Hoàn thành», có bên đặt. Đơn đã qua bước «Đối tác đã trả đủ»
-// (`delivered_at`) mà chưa «Hoàn thành» VẪN vào. Lọc «có Phiếu» và «còn lại khác 0» làm ở TypeScript bằng hàm «Công nợ đại lý» (số không có biểu thức SQL cùng định nghĩa).
+// Đặc tả mục 3 «Đơn nào được tính»: đã xác nhận (đơn chờ xác nhận vẫn là nháp ⇒ tự loại), chưa huỷ, có bên đặt. Đơn đã qua bước «Đối tác đã trả đủ» (`delivered_at`) VẪN vào.
+// ĐƠN ĐÃ «HOÀN THÀNH» mà còn nợ cũng vào (chủ 26/12/2026 «đồng ý»; «Sửa đổi 26/12/2026» ở đặc tả). Bước «Hoàn thành» bị chặn khi còn bên nợ Công ty, nên khoản nợ đó chỉ sinh ra sau, từ điều
+// chỉnh có người thứ hai duyệt. Đơn «Hoàn thành» nào phải tính thì do `donXongCanTinh` (so-luong-a-repo.ts) chọn, truyền vào ở ?2.
+// Lọc «có Phiếu» và «còn lại khác 0» làm ở TypeScript bằng hàm «Công nợ đại lý» (số không có biểu thức SQL cùng định nghĩa).
 // ĐƠN Ở THÙNG RÁC KHÔNG VÀO (`is_trashed = 0`) — LỆCH CÓ CHỦ Ý so với gạch «Đơn trong Thùng rác vẫn tính» của đặc tả: ADR-0165 Đ2 và ADR-0238 Đ4 (đã duyệt, đứng trên đặc tả)
 // quy định «số tính từ đơn thì lọc, số tính từ sổ thì giữ»; ba số của thẻ là số của Phiếu công nợ — tính từ đơn, cùng nguồn với cột «Còn thu» (`POST /api/ledger/balances`) vốn
 // đã bỏ đơn đã xoá. Bài quét `tests/audit/thung-rac-quet-khung.mjs` giữ luật đó; muốn đơn đã xoá vẫn tính thì cần một ngoại lệ mới ở bài quét.
@@ -28,14 +31,15 @@ export interface DonTinhCongNoRow {
 const DON_TINH_CONG_NO = defineSql(
   "billing",
   "doi_tac_no_orders",
-  `SELECT s.id, l.order_code, b.staff_id, b.booker_party_id, t.id IS NOT NULL AS tra_sau, t.credit_due_at, t.credit_grace_until,
+  `SELECT s.id, l.order_code, b.staff_id, b.booker_party_id, t.id IS NOT NULL AS tra_sau, t.credit_due_at, t.credit_grace_until, s.completed_at IS NOT NULL AS da_hoan_thanh,
      (EXISTS (SELECT 1 FROM v_pty_open_role k WHERE k.party_id = b.booker_party_id AND k.role_type_code = ?1)
       AND NOT EXISTS (SELECT 1 FROM v_pty_open_role r JOIN v_pty_role_type y ON y.code = r.role_type_code
                       WHERE r.party_id = b.booker_party_id AND r.role_type_code <> ?1 AND (y.role_group = 'EXTERNAL' OR (y.role_group = 'OTHER' AND y.is_partner_label = 1)))) AS chi_khach_le
    FROM v_ord_order_state s JOIN v_ord_order_booker b ON b.id = s.id JOIN v_ord_order_label l ON l.id = s.id LEFT JOIN v_ord_don_tra_sau t ON t.id = s.id
-   WHERE s.status = 'confirmed' AND s.completed_at IS NULL AND s.is_trashed = 0 AND b.booker_party_id IS NOT NULL
+   WHERE s.status = 'confirmed' AND s.is_trashed = 0 AND b.booker_party_id IS NOT NULL
+     AND (s.completed_at IS NULL OR s.id IN (SELECT value FROM json_each(?2)))
    ORDER BY l.order_code`,
 );
 export async function donTinhCongNo(db: D1Database): Promise<DonTinhCongNoRow[]> {
-  return (await db.prepare(DON_TINH_CONG_NO).bind(LOAI_NGUOI_MUA_MOI).all<DonTinhCongNoRow>()).results;
+  return (await db.prepare(DON_TINH_CONG_NO).bind(LOAI_NGUOI_MUA_MOI, JSON.stringify(await donXongCanTinh(db))).all<DonTinhCongNoRow>()).results;
 }

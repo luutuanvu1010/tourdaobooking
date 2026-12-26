@@ -130,7 +130,7 @@ export function hangDanhSachNo(h: HangNo, dangLocCanTraLai: boolean, dinhDang: (
 /**
  * Câu của một hàng (đặc tả ví dụ 1, 3, 4): chỉ nợ ⇒ «2 đơn · 1.447.500 ₫»; có cả hai chiều ⇒ gọi tên từng chiều «Đối tác nợ Tour Đảo … · Tour Đảo cần trả lại đối tác …»
  * (không tự trừ giữa các đơn); chỉ MỘT PHẦN nợ là trả sau ⇒ thêm «trong đó trả sau …» (cả hàng là trả sau thì hai số bằng nhau, không lặp lại). Số trả sau bằng «Đang nợ» ở màn
- * Hạn mức trả sau CHỈ KHI đối tác không có đơn trả sau còn nợ đã «Hoàn thành» hay ở Thùng rác: màn đó tính cả hai loại đơn này, thẻ thì không.
+ * Hạn mức trả sau TRỪ KHI đối tác có đơn trả sau còn nợ ở Thùng rác: màn đó tính đơn này, thẻ thì không.
  */
 export function cauHangNo(h: HangNo, dinhDang: (n: number) => string): string {
   const haiChieu = h.no > 0 && h.canTraLai > 0;

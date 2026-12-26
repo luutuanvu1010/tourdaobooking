@@ -3287,7 +3287,7 @@ export interface MocSoLuongADto { ngay: string | null; tuLuc: string | null }
 
 /**
  * Một đơn của thẻ «Đối tác nợ» (màn Sổ công nợ — đặc tả docs/superpowers/specs/2026-12-24-man-tong-no-doi-tac.md). Ba số `tong`, `daThu`, `conLai` là ĐÚNG ba số của Phiếu
- * công nợ (hàm «Công nợ đại lý» của billing — không cách tính thứ hai); `conLai` giữ dấu: âm = Tour Đảo cần trả lại đối tác. Đơn đang ở Thùng rác KHÔNG có trong thẻ (số tính
+ * công nợ (hàm «Công nợ đại lý» của billing — không cách tính thứ hai); `conLai` giữ dấu: âm = Tour Đảo cần trả lại đối tác. Đơn đã «Hoàn thành» chỉ có mặt khi còn nợ (chủ 26/12/2026). Đơn đang ở Thùng rác KHÔNG có trong thẻ (số tính
  * từ đơn đi theo đơn — ADR-0165 Đ2, ADR-0238 Đ4). `hanTra` (ISO UTC) chỉ đơn Trả sau đã có hạn; `quaHan` = đã HẾT ÂN HẠN còn nợ (cùng hàm `quaHan` của màn Hạn mức trả sau —
  * đơn Thanh toán ngay không bao giờ «quá hạn»). `choXacNhan` = phần «Công nợ còn lại» đang chờ Kế toán xác nhận: khoản nộp của đối tác, khoản «Công ty thu» chờ đối chiếu và tiền mặt nhân viên thu hộ (ADR-0287), không vượt số còn lại.
  * `nguoiDoiTacGiu` = tiền khách người của đối tác đang giữ, chưa nộp về Công ty; chỉ có khi khác 0, KHÔNG kèm tên hay mã người giữ.
@@ -3322,6 +3322,31 @@ export interface DoiTacNoTongDto {
   quaHan: number; traSauTrongHan: number; thanhToanNgay: number; canTraLai: number;
   cho: { quaHan: number; traSauTrongHan: number; thanhToanNgay: number };
 }
+
+/**
+ * Một đơn của mục «Công nợ với Tour Đảo» ở trang «Của tôi» của đối tác (đặc tả docs/superpowers/specs/2026-12-24-doi-tac-xem-tong-phai-tra.md). `conLai` = Công nợ còn lại của Phiếu, GIỮ
+ * DẤU, luôn khác 0: dương = bạn còn phải trả Tour Đảo, âm = Tour Đảo cần trả lại bạn. `hanTra` (ISO UTC) chỉ đơn Trả sau đã có hạn; `quaHan`, `choXacNhan`: cùng nghĩa với `DoiTacNoDonDto`.
+ * `nguoiDoiTacGiu`: chỉ gửi cho NGƯỜI QUẢN LÝ của tổ chức, chỉ khi khác 0, không kèm tên; thành viên không bao giờ nhận (có thể là tiền người khác giữ).
+ */
+export interface CongNoCuaToiDonDto {
+  orderId: string; maDon: string; ngayDi: string | null; traSau: boolean; hanTra: string | null; quaHan: boolean; conLai: number; choXacNhan: number; nguoiDoiTacGiu?: number;
+  /** Đơn Trả sau đã qua hạn trả, còn trong ân hạn (chưa tính là `quaHan`): `hetLuc` = mốc hết ân hạn, ISO UTC. Chỉ có khi đang ân hạn. */
+  anHan?: { hetLuc: string | null };
+}
+/**
+ * Một nhóm của mục, MỘT tổng riêng, không cộng chung với nhóm khác; mọi số máy chủ cộng bằng hàm gom của thẻ «Đối tác nợ», trình duyệt chỉ vẽ. "CUA_TOI" = đơn đứng tên chính hồ sơ của
+ * phiên; "TO_CHUC" = đơn đứng tên một tổ chức người xem ĐANG gắn (`tenToChuc`), `chiDonToiLap` = người xem là thành viên nên chỉ gồm đơn họ lập. `phaiTra` = cộng các đơn DƯƠNG (`quaHan`,
+ * `choXacNhan` nằm trong số này); `canTraLai` = cộng độ lớn các đơn ÂM, đứng riêng, KHÔNG trừ vào `phaiTra`. `don` đã xếp: quá hạn trước, rồi ngày đi sớm trước, rồi số lớn trước.
+ */
+export interface CongNoCuaToiNhomDto {
+  loai: "CUA_TOI" | "TO_CHUC"; tenToChuc: string | null; chiDonToiLap: boolean;
+  phaiTra: number; quaHan: number; choXacNhan: number; canTraLai: number; don: CongNoCuaToiDonDto[];
+}
+/**
+ * `GET /api/cong-no/cua-toi` — cổng `orders`; chỉ tài khoản «đối tác thuần» (`apCongTacAnKhach`) giữ ô `credit.own.view`, người khác 403. Hồ sơ lấy từ PHIÊN, route không đọc tham số nào.
+ * Phạm vi = đúng những đơn người xem mở được Phiếu công nợ. Không bao giờ có hạn mức (ADR-0198 Đ1). Đơn trong Thùng rác không có mặt (chủ 25/12/2026 «Không tính»).
+ */
+export interface CongNoCuaToiResponse { nhom: CongNoCuaToiNhomDto[] }
 
 /**
  * Điều chỉnh công nợ CẦN NGƯỜI THỨ HAI DUYỆT (ADR-0115 đợt 1; migration 0094). `POST /api/ledger/adjustments` lệnh `dieu_chinh` không đổi số dư ngay: trả 201

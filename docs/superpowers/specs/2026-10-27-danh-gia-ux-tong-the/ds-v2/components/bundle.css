@@ -1103,6 +1103,13 @@ body[data-khung-goc] :is(.gt-chan, .gt-da-co) a { display: inline-flex; align-it
 /* ---------- Hết khung gốc giao diện (ADR-0222) ---------- */
 /* Trang Tôi (đợt E, 30/11/2026): liên kết «Chưa xác minh» ở khối Hồ sơ của tôi đủ vùng chạm 44 (luật riêng của trang, ngoài phần khung). */
 #ho-so-cua-toi a.dau-xm { min-height: var(--tap-min); }
+/* Trang Tôi, mục «Công nợ với Tour Đảo» của đối tác (đặc tả 2026-12-24-doi-tac-xem-tong-phai-tra): bố cục dùng lớp của khung (.muc-con, .ds-dong); ở đây chỉ chữ, khoanh trong mục này. */
+#cong-no-cua-toi .cn-nhom h3 { font-size: var(--fs-h2); font-weight: var(--fw-heading); line-height: var(--lh-24); overflow-wrap: anywhere; }
+#cong-no-cua-toi .cn-nhom h3 > .o-phu { font-weight: var(--fw-regular); }
+#cong-no-cua-toi .cn-tong > strong { display: block; font-size: var(--fs-step-11); line-height: 1.3; font-variant-numeric: tabular-nums; }
+#cong-no-cua-toi .cn-phu { font-size: var(--fs-label); line-height: var(--lh-20); color: var(--c-text-muted); }
+#cong-no-cua-toi .cn-phu[data-khoi="qua-han"] { font-weight: var(--fw-bold); color: var(--c-danger-text); }
+#cong-no-cua-toi .cn-mo { display: inline-flex; align-items: center; font-size: var(--fs-label); line-height: var(--lh-20); font-weight: var(--fw-bold); color: var(--c-primary); }
 
 /* ---------- Tạo / Sửa đơn — ruột trang theo ngôn ngữ thị giác (ADR-0234 nguyên tắc 1: một dòng một thứ đậm; khối một con số nổi). Chỉ đổi ĐỘ ĐẬM, khoanh trong
    #order-form nên thành phần dùng chung ở màn khác không đổi. Còn đậm: tên khối, tên dịch vụ, tên hành khách, bước đang xem, lựa chọn đang chọn, số khách đã có tên, tổng tiền, chữ nút. */

@@ -1,7 +1,7 @@
 // ADR-0226 (Việc 6, chủ duyệt 21/11/2026): Kế toán thuần xem đơn ĐỐI TÁC theo số nợ với Tour Đảo, không theo giá đối tác bán cho khách. MỘT luật thuần dùng chung máy chủ
 // (`GET /api/orders`, `GET /api/orders/dashboard`, `POST /api/ledger/balances` bỏ số bán lẻ của đơn đối tác) và giao diện (chọn nhãn). Đây là luật HIỂN THỊ (siết bớt số được gửi),
 // không cho thêm quyền: người không thuộc luật vẫn đi đúng đường cũ.
-import { nhanNoDoiTac } from "./nhan-no-doi-tac.ts";
+import { NHAN_BAN_CON_PHAI_TRA, nhanNoDoiTac } from "./nhan-no-doi-tac.ts";
 import type { PermissionHolder } from "./permissions.ts";
 
 /**
@@ -36,7 +36,7 @@ export { nhanNoDoiTac };
 export const NHAN_THU_HO_TIEN_MAT = "Tour Đảo đã thu hộ tiền mặt";
 
 /** ADR-0280 «Chữ chờ chủ chọn» (chủ duyệt theo cột «Khuyến nghị» 22/12/2026): dòng chính ở trang đơn khi ĐỐI TÁC đọc. */
-export const NHAN_BAN_CON_PHAI_TRA = "Bạn còn phải trả Tour Đảo";
+export { NHAN_BAN_CON_PHAI_TRA };
 /**
  * Nhãn dòng chính của trang đơn (ADR-0280 Đ1 mục 6): cùng nhãn với cột «Còn thu» (`nhanNoDoiTac`), riêng đối tác đọc số họ còn nợ thì là «Bạn còn phải trả Tour Đảo».
  * Chiều ngược (số âm) giữ nhãn «Tour Đảo cần trả lại đối tác» cho mọi người đọc — ADR không đặt chữ riêng cho chiều này.

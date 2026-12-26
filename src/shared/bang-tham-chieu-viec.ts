@@ -131,7 +131,7 @@ export const VIEC_QUAN_TRONG: readonly ViecQuanTrong[] = [
   },
   {
     nhom: "Thu tiền",
-    manHinh: "Đơn hàng › dưới từng đơn đã xác nhận (tài khoản Đối tác); Chi tiết đơn › thẻ Thanh toán, ngay dưới dòng công nợ «Bạn còn phải trả Tour Đảo» (tài khoản Đối tác; đơn không có dòng đó thì cuối thẻ); thẻ Thanh toán với Kế toán, Quản trị, Quản trị hệ thống, Bán hàng làm thay (đơn đại lý đã xác nhận)",
+    manHinh: "Đơn hàng › dưới từng đơn đã xác nhận (tài khoản Đối tác); Tôi › mục «Công nợ với Tour Đảo», ở từng đơn (tài khoản Đối tác); Chi tiết đơn › thẻ Thanh toán, ngay dưới dòng công nợ «Bạn còn phải trả Tour Đảo» (tài khoản Đối tác; đơn không có dòng đó thì cuối thẻ); thẻ Thanh toán với Kế toán, Quản trị, Quản trị hệ thống, Bán hàng làm thay (đơn đại lý đã xác nhận)",
     ten: "Quét QR thanh toán (tài khoản Đối tác, đơn còn nợ) · Xem phiếu công nợ (tài khoản Đối tác, đơn không còn nợ: phiếu không có mã QR) · Thanh toán đơn này cho công ty Tour Đảo (Kế toán, Quản trị, Quản trị hệ thống, Bán hàng làm thay)",
     thatSuLam: "Mở «Phiếu công nợ với Tour Đảo»: giá đại lý từng dịch vụ, Tổng công nợ, Đã thu, Công nợ còn lại, hạn trả và mã QR đúng số còn lại do máy chủ tính. Phía đối tác thấy: bên đặt của đơn (ai lập cũng được), người quản lý của tổ chức là bên đặt, thành viên đang gắn với tổ chức trên đơn chính mình lập (ADR-0271). Phía Tour Đảo: Kế toán, Quản trị, Quản trị hệ thống, Bán hàng làm thay. Bấm ở danh sách thì mở trang đơn và bật sẵn phiếu. Không ghi gì.",
     hoiLai: "không",

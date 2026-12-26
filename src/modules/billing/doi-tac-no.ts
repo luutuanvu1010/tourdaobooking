@@ -14,13 +14,14 @@ import { partyLabels } from "./repository";
  * «chỉ Khách lẻ». Phần «đối tác tự xem tổng mình còn phải trả» (phần 1b) lọc «đơn mình lập» từ chính đầu ra này. KHÔNG trả thẳng ra ngoài: route của Kế toán đi qua `gomDoiTacNo`,
  * hàm đó dựng đầu ra từng trường nên mã người lập không ra thân. KHÔNG tự kiểm quyền — nơi gọi hỏi `can(` trước.
  * Số câu truy vấn không phụ thuộc số đơn (trừ đường khoản khai của `congNoNhieuDon`). Lượt hai (ngày đi, khoản chờ) chỉ đọc cho đơn sẽ hiện nên đơn đã trả đủ không làm nặng thêm.
+ * `chiBenDat`: chỉ tính đơn của các bên đặt này (mục của đối tác — khỏi tính đơn của mọi đối tác khác mỗi lần một người mở trang); vắng = mọi bên đặt (thẻ của Kế toán).
  */
-export async function donNoDoiTac(db: D1Database): Promise<DonDoiTacNo[]> {
-  const dons = await donTinhCongNo(db);
+export async function donNoDoiTac(db: D1Database, chiBenDat?: ReadonlySet<string>): Promise<DonDoiTacNo[]> {
+  const dons = (await donTinhCongNo(db)).filter((d) => chiBenDat === undefined || chiBenDat.has(d.booker_party_id));
   const kq = await congNoNhieuDon(db, dons.map((d) => ({ id: d.id, booker_party_id: d.booker_party_id, status: "confirmed" })));
   const hien = dons.filter((d) => {
     const p = kq.get(d.id)?.phieu;
-    return p != null && p.conLai !== 0;
+    return p != null && (d.da_hoan_thanh === 1 ? p.conLai > 0 : p.conLai !== 0); // đơn đã «Hoàn thành»: chỉ khi còn nợ (chủ 26/12/2026); chiều Tour Đảo cần trả lại chưa hỏi chủ nên giữ như trước
   });
   const ids = hien.map((d) => d.id);
   const [ngay, nopCho] = await Promise.all([

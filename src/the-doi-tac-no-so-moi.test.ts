@@ -5,10 +5,11 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 // tệp .mjs không có khai kiểu; typecheck không phủ *.test.ts
 import {
-  ADM, BEN, DT, HDV, KT, KT2, ORG, QL, SUP, capHanMuc, datMocSo, dauSo, dichVuDau, donA, donB, donC, dongSo, dung, dvCoPhi, dvMau, ghiNop, ghiThay, huyKhoanThu, khoanCuoi, manHanMuc, ngayVN, nopThang, nopVaXacNhan, phuTrach,
+  ADM, BEN, DT, HDV, KT, KT2, ORG, QL, SUP, capHanMuc, datMocSo, dauSo, dichVuDau, donA, donB, donC, dongSo, dung, dvCoPhi, dvMau, ghiNop, ghiThay, huyKhoanThu, khoanCuoi, manHanMuc, ngayVN, nopThang, nopVaXacNhan, phuTrach, TV,
   suaSoKhach, thu, xacNhanNop, xacNhanTienMat,
 } from "../tests/audit/cua-ve-han-muc-khung.mjs";
 import { docThe, hangCua, theKhopPhieu } from "../tests/audit/the-doi-tac-no-khop-phieu.mjs";
+import { donTinhCongNo } from "./modules/billing/doi-tac-no-repo.ts";
 import { benLaNhaCungCap, ghiTayMuc } from "../tests/audit/so-luong-a-chot-tay.mjs";
 
 type W = Awaited<ReturnType<typeof dung>>;
@@ -163,15 +164,64 @@ test("hai thẻ khác số, đối tác cũng là nhà cung cấp của đơn: s
   assert.deepEqual(await soSach(w), { congTyNo: 840_000 });
 });
 
-test("hai thẻ khác số, đơn đã «Hoàn thành» rồi mới có điều chỉnh: thẻ không tính đơn đã «Hoàn thành» (đặc tả mục 3), sổ vẫn hiện", async () => {
-  const w = await moi();
-  const id = await donMoi(w);
+// ĐỔI LUẬT có lời chủ 26/12/2026 («đồng ý»): bài này trước đây khoá «thẻ không tính đơn đã Hoàn thành» (đặc tả mục 3). Nay đơn «Hoàn thành» còn nợ được tính ở thẻ và ở mục của đối tác.
+for (const cachMoi of [true, false]) test(`đơn đã «Hoàn thành» rồi mới có điều chỉnh (${cachMoi ? "cách ghi sổ mới" : "cách cũ"}): thẻ, mục của đối tác, Phiếu cùng ghi 100.000; đối tác chuyển tiền được, trả hết thì rời`, async () => {
+  const w = cachMoi ? await moi() : await dung();
+  const id = cachMoi ? await donMoi(w) : await donB(w, {}, [dvHomNay()]);
   await nopVaXacNhan(w, id, "b", 997_500);
   ok(await buoc(w, id, "delivered"));
   ok(await buoc(w, id, "completed"));
+  assert.equal(hangCua(await theKhopPhieu(w), BEN), undefined, "đã hết nợ: không hiện");
+  assert.deepEqual((await donTinhCongNo(w.env.DB)).map((d) => d.id), cachMoi ? [] : [id], "đơn cách mới đã hết nợ bị bỏ ngay ở câu đọc (khỏi tính lại mỗi lần mở); đơn cách cũ thì phải tính mới biết");
+  await dieuChinh(w, id, 100_000, cachMoi ? "MUA_GIA_DAI_LY" : "HOA_HONG");
+  assert.deepEqual(tom(hangCua(await theKhopPhieu(w), BEN)), { soDon: 1, no: 100_000, canTraLai: 0, choXacNhan: 0 });
+  if (cachMoi) assert.deepEqual(await soSach(w), { noTheoSo: 100_000 }, "bằng thẻ «Tiền đang giữ»");
+  await nopVaXacNhan(w, id, "b", 100_000);
+  assert.equal(hangCua(await theKhopPhieu(w), BEN), undefined, "trả hết thì rời thẻ và mục");
+});
+
+test("đơn «Hoàn thành» của đối tác kiêm nhà cung cấp: số dư sổ âm vì giá vốn mà Phiếu vẫn nợ 100.000 ⇒ phép bỏ đơn hết nợ không được bỏ sót", async () => {
+  const w = await dung();
+  await benLaNhaCungCap(w);
+  await datMocSo(w);
+  const id = await donMoi(w);
+  await ghiTayMuc(w, id, 500);
+  await nopVaXacNhan(w, id, "b", 997_500);
+  ok(await buoc(w, id, "delivered"));
+  ok(await buoc(w, id, "completed"));
+  assert.equal(hangCua(await theKhopPhieu(w), BEN), undefined);
   await dieuChinh(w, id, 100_000, "MUA_GIA_DAI_LY");
-  assert.equal(hangCua(await docThe(w), BEN), undefined);
-  assert.deepEqual(await soSach(w), { noTheoSo: 100_000 });
+  assert.deepEqual(await soSach(w), { congTyNo: 740_000 }, "chống bài rỗng: số dư sổ âm");
+  assert.equal(hangCua(await theKhopPhieu(w), BEN)!.no, 100_000);
+});
+
+for (const cachMoi of [true, false]) test(`đơn «Hoàn thành» mà Tour Đảo cần trả lại (${cachMoi ? "cách ghi sổ mới" : "cách cũ"}): KHÔNG tính (chủ chưa được hỏi chiều này, giữ như trước 26/12)`, async () => {
+  const w = cachMoi ? await moi() : await dung();
+  const id = await donB(w, {}, [dvHomNay()]);
+  phuTrach(w, id);
+  ok(await thu(w, id, HDV, 1_050_000, "toi"));
+  if (cachMoi) ok(await xacNhanTienMat(w, khoanCuoi(w, id)));
+  ok(await buoc(w, id, "delivered"));
+  ok(await w.call("POST", "/api/ledger/settlements", { as: KT, body: { chieu: "nop", partyId: `pty-${HDV}`, phanBo: [{ orderId: id, soTien: 1_050_000 }] } }));
+  assert.equal(hangCua(await theKhopPhieu(w), BEN)!.canTraLai, 52_500, "chống bài rỗng: trước «Hoàn thành» thì có");
+  ok(await buoc(w, id, "completed"));
+  assert.equal(hangCua(await theKhopPhieu(w), BEN), undefined);
+});
+
+test("đơn trả sau của tổ chức, thành viên lập, đã «Hoàn thành» rồi nợ thêm 100.000: thẻ, mục của người quản lý, mục của thành viên và «Đang nợ» ở Hạn mức cùng một số", async () => {
+  const w = await moi();
+  ok(await capHanMuc(w, ORG, 5_000_000));
+  const id = await donC(w, TV, { paymentTerm: "CREDIT" });
+  w.sqlite.prepare("UPDATE order_service SET depart_date = ? WHERE order_id = ?").run(ngayVN(0), id); // bước chốt chỉ bấm được từ ngày đi
+  ok(await ghiThay(w, id, 997_500, 0, KT));
+  ok(await xacNhanNop(w, id, KT2));
+  ok(await buoc(w, id, "delivered"));
+  ok(await buoc(w, id, "completed"));
+  const y = ok(await w.call("POST", "/api/ledger/adjustments", { as: KT, body: { loai: "dieu_chinh", orderId: id, benNo: ORG, benDuocNo: congTy(w), soTien: 100_000, loaiDong: "MUA_GIA_DAI_LY", lyDo: "Điều chỉnh theo biên bản đối soát" } }), 201);
+  ok(await w.call("POST", `/api/ledger/adjustment-requests/${y.json.yeuCauId}/approve`, { as: KT2 }), 201);
+  const h = hangCua(await theKhopPhieu(w), ORG)!; // `theKhopPhieu` so luôn mục của người quản lý và của thành viên với thẻ
+  assert.deepEqual([h.no, h.traSau, (await manHanMuc(w, ORG))!.dangNo], [100_000, 100_000, 100_000]);
+  for (const as of [QL, TV]) assert.equal((await w.call("GET", "/api/cong-no/cua-toi", { as })).json.nhom[0].phaiTra, 100_000);
 });
 
 test("đơn CŨ thu dư: trước bước chốt hai thẻ trái chiều (đặc tả ví dụ 3), số trên thẻ là số của Phiếu", async () => {

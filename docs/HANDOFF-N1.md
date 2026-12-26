@@ -41,9 +41,24 @@ Chủ tự chạy `day-len` rồi `npm run trien-khai` chiều 25/12/2026. Các 
 - Lỗ còn mở, định vá ở bản sau: gỡ loại đối tác của hồ sơ còn nợ thì đơn về luật cũ (vé có thể mở sớm, sửa số khách có thể vượt hạn mức); Kế toán sửa tay hoa hồng của đơn trả sau có thể làm nợ vượt hạn mức.
 - Hoàn tác: phát hành lại 3.118 là về luật cũ, không có dữ liệu phải lùi.
 
-## RUNBOOK — Phiên bản 3.126, CHƯA PHÁT HÀNH (đợt 2b nhập kho nhóm Tdbooking: PR 8; ADR-0293) — không migration
+## RUNBOOK — Phiên bản 3.127, CHƯA PHÁT HÀNH (đợt 2b nhập kho nhóm Tdbooking: PR 8; ADR-0293) — không migration
 
-Nền 3.125 (đang chạy, đọc `/api/auth/config`). `npm run day-len -- nhap-kho-nhom-dot-2b`, chọn `c`, rồi `npm run trien-khai`. Bấm thử: đặt một khoảng «Ngừng bán theo ngày», mở Tạo đơn, chọn ngày trong khoảng: dịch vụ vắng, tìm tên nó thì có câu nói lý do; gõ ngày hôm qua thì không lưu được; không chọn ngày thì lưu được. Lùi bản: lùi mã về 3.125, không đụng dữ liệu. Còn nợ (nhỏ): ô ngày sai chưa viền đỏ; thanh bước vẫn đánh dấu bước Khách đủ khi ngày sai; đổi ngày trúng khoảng thì thẻ đã chọn chưa có cảnh báo trước khi lưu.
+Nền 3.126 trên bản chính (chưa phát hành lúc soạn; bản chạy thật 3.125). `npm run day-len -- nhap-kho-nhom-dot-2b`, chọn `c`, rồi `npm run trien-khai`. Bấm thử: đặt một khoảng «Ngừng bán theo ngày», mở Tạo đơn, chọn ngày trong khoảng: dịch vụ vắng, tìm tên nó thì có câu nói lý do; gõ ngày hôm qua thì không lưu được; không chọn ngày thì lưu được. Lùi bản: lùi mã về 3.126, không đụng dữ liệu. Còn nợ (nhỏ): ô ngày sai chưa viền đỏ; thanh bước vẫn đánh dấu bước Khách đủ khi ngày sai; đổi ngày trúng khoảng thì thẻ đã chọn chưa có cảnh báo trước khi lưu.
+
+## RUNBOOK — Phiên bản 3.126, CHƯA PHÁT HÀNH (mục «Công nợ với Tour Đảo» ở trang Tôi của đối tác) — không migration
+
+Soạn 26/12/2026. Nền: 3.125 (nhập kho nhóm đợt 2a, ADR-0292) trên bản chính. Nhánh `claude/cong-no-voi-tour-dao`. Số và ngày trong nhật ký thay đổi là tạm: có bản khác phát hành trước thì chỉnh.
+
+- **Trước khi phát hành:** không có lệnh nào phải chạy trên bản chạy thật. Bản này chỉ đổi hiển thị, không ghi dòng nào, không đổi công thức.
+- **Phát hành:** `npm run day-len -- claude/cong-no-voi-tour-dao`, chờ GitHub kiểm xong, rồi `npm run trien-khai`. Lệnh hỏi áp migration thì DỪNG.
+- **Bấm thử sau khi phát hành:**
+  1. Tài khoản một đối tác đang còn nợ: mở trang Tôi, mục «Công nợ với Tour Đảo» đứng ngay dưới tên. Tổng bằng hàng của đối tác đó ở thẻ «Đối tác nợ» của Kế toán. Bấm một đơn: Phiếu tự mở, cùng số.
+  2. Người quản lý một tổ chức đối tác thấy nhóm mang tên tổ chức; thành viên thấy chữ «chỉ gồm đơn bạn lập».
+  3. Tài khoản Bán hàng, Kế toán mở trang Tôi: không có mục này.
+  4. «Trả sau của tôi» (đối tác đang được trả sau) chỉ còn hai câu.
+- **Lùi bản:** lùi về mã 3.125 bất cứ lúc nào, không đụng dữ liệu. Chỉ muốn trả lại danh sách đơn ở «Trả sau của tôi» thì hoàn nguyên một lần lưu «Trả sau của tôi» giữ hai câu.
+- **Đổi cho Kế toán:** thẻ «Đối tác nợ» nay có cả đơn đã «Hoàn thành» còn nợ, nên tổng có thể tăng so với 3.125.
+- **Còn mở:** đơn đã «Hoàn thành» mà Tour Đảo cần trả lại đối tác vẫn không có ở thẻ và ở mục (chủ chưa được hỏi); xem thẻ «Tiền đang giữ».
 
 ## RUNBOOK — Phiên bản 3.125, ĐÃ PHÁT HÀNH 26/12/2026 (bản chạy thật trả 3.125) (đợt 2a nhập kho nhóm Tdbooking: PR 6, 7; ADR-0292) — không migration
 
@@ -81,7 +96,9 @@ Nền: 3.123 đang chạy (đọc `/api/auth/config` tối 26/12). `npm run day-
 - **Chưa xoá hẳn mục nào:** lùi mã được, để nguyên hai migration. Người kiểm độc lập đã chạy bài của mã cũ trên cơ sở dữ liệu có 0244, 0245: 300/301 xanh, bài đỏ là bài quét câu ghi ở migration, không phải hành vi.
 - **Đã xoá hẳn:** mã cũ hiện lại dòng rỗng tên «—» ở «Dữ liệu đã xoá», «Khôi phục» bị cơ sở dữ liệu từ chối. Mục đã xoá hẳn không lấy lại riêng được.
 
-## RUNBOOK — Phiên bản 3.123, CHƯA PHÁT HÀNH (thẻ «Đối tác nợ» của Sổ công nợ; ADR-0290: Phiếu đơn cách cũ trừ tiền Tour Đảo đã trả lại) — không migration
+## RUNBOOK — Phiên bản 3.123, ĐÃ PHÁT HÀNH 26/12/2026 (thẻ «Đối tác nợ» của Sổ công nợ; ADR-0290: Phiếu đơn cách cũ trừ tiền Tour Đảo đã trả lại) — không migration
+
+**Đã lên production:** 20:38 26/12/2026 (giờ Việt Nam), commit `c16d37657`, phiên bản Worker `3242486c-f72a-48a1-833c-54220931d0b1`, không migration; kiểm đủ bộ GitHub run 51954406690 XANH; GET công khai trả đúng 3.123, các trang trả 200 (phiên điều phối kiểm và báo lại, người ghi dòng này không tự kiểm). CHƯA xác nhận kết quả soát dữ liệu ở cuối `trien-khai`; chưa thử trên iPhone thật.
 
 Soạn 26/12/2026. Nền: 3.122 đang chạy (đọc `/api/auth/config` 26/12, bảo trì tắt). Nhánh `claude/the-doi-tac-no-3122` (tên nhánh đặt khi số 3.122 chưa ai dùng). Số và ngày trong nhật ký thay đổi là tạm: có bản khác phát hành trước thì chỉnh.
 

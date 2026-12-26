@@ -89,6 +89,7 @@ export const BANG_CI = [
   // Giây ước cho chia mảnh ghi cùng lần ở thoi-gian-khung.json (bài học D2: thiếu giây ⇒ một mảnh dồn màn rồi treo).
   { khoa: "account", trang: "/account", bo: "SUPER_ADMIN" },
   { khoa: "account-hdv", trang: "/account", bo: "FIELD" }, // khối «Việc của tôi» chỉ Hướng dẫn viên thấy — đo riêng (đợt E: Toàn quyền không lộ khối này)
+  { khoa: "account-doi-tac", trang: "/account", bo: "PARTNER", sauGieo: true }, // mục «Công nợ với Tour Đảo» chỉ đối tác thấy (bản 3.126) — đo ở lượt hai, khi đối tác thử có một đơn còn nợ
   { khoa: "to-chuc", trang: "/to-chuc", bo: "PARTNER", ma: "toChuc" },
   { khoa: "dang-ky", trang: "/dang-ky", bo: "SUPER_ADMIN" },
   { khoa: "quen-ma-pin", trang: "/quen-ma-pin", bo: "SUPER_ADMIN" }, // ADR-0263: trang công khai «Quên mã PIN» — như đăng ký, bố cục không đổi theo đăng nhập
@@ -322,6 +323,15 @@ async function chay() {
         const o = co.status === 200 ? await L.call(ban, "POST", "/api/orders", L.orderInput({ customerName: "Khách Chờ Xác Nhận", customerPhone: "0905 678 901", services: [L.catalogService({ catalogCode: "ZDK1", catalogPriceSeen: { adult: 100000 }, pax: { adult: 2 }, departDate: L.vnDate(3) })] })) : co;
         const gui = o.status === 201 ? await L.call(ban, "POST", `/api/orders/${o.body.order.id}/gui-xac-nhan`, {}) : o;
         if (gui.status !== 201) { console.log(`  ✗ gieo đơn chờ xác nhận: ${gui.status} ${JSON.stringify(gui.body?.error ?? gui.body).slice(0, 300)}`); return false; }
+        // Một đơn ĐÃ XÁC NHẬN đối tác thử tự lập, chưa trả (màn `account-doi-tac`): dịch vụ giả không cần xác nhận nên gửi là xác nhận ngay.
+        if (!moi.taiKhoan.PARTNER) { console.log("  ✗ gieo đơn đối tác: thiếu tài khoản Đối tác"); return false; }
+        await L.sql(`INSERT INTO catalog_item (code,name,unit,price_adult,sheet_row,in_sheet,first_seen_at,updated_at) VALUES ('ZDK2','Dịch vụ đo khung của đối tác','perPax',100000,97,1,${AT},${AT}) ON CONFLICT(code) DO UPDATE SET in_sheet = 1`);
+        const khongCan = await L.call(sup, "POST", "/api/cai-dat/xac-nhan-don", { pham: "SERVICE", ma: "ZDK2", canXacNhan: false });
+        const dt = await L.session(moi.taiKhoan.PARTNER);
+        const od = khongCan.status === 200 ? await L.call(dt, "POST", "/api/orders", { customerName: "Khách Của Đối Tác", customerPhone: "0905 678 902", paymentTerm: "PREPAID", services: [L.catalogService({ catalogCode: "ZDK2", catalogPriceSeen: { adult: 100000 }, pax: { adult: 2 }, departDate: L.vnDate(3), legs: [], pickupChoice: "KHONG_DON" })] }) : khongCan;
+        const guiDt = od.status === 201 ? await L.call(dt, "POST", `/api/orders/${od.body.order.id}/gui-don`, {}) : od;
+        const no = guiDt.status === 200 ? (await L.call(dt, "GET", "/api/cong-no/cua-toi")).body?.nhom?.[0]?.don?.length : 0;
+        if (!no) { console.log(`  ✗ gieo đơn đối tác còn nợ: ${guiDt.status} ${JSON.stringify(guiDt.body?.error ?? guiDt.body).slice(0, 300)}`); return false; }
         return true;
       } catch (e) { console.log(`  ✗ gieo đơn chờ xác nhận: ${String(e?.message ?? e).slice(0, 300)}`); return false; }
     };
