@@ -48,7 +48,7 @@ test("bản sao có đơn thử ở thùng rác: xoá hẳn trọn, đơn khác 
     assert.match(r.stdout, /daXoaHan: 2\n/);
     assert.match(r.stdout, /donKhacKhongDoi: true/);
     assert.match(r.stdout, /"dac_diem":\{"oThungRac":1,"daXoaHan":1,/);
-    assert.match(r.stdout, /"dich_vu":\{"oThungRac":1,"daXoaHan":0,"conDung":\{"còn n đơn đang dùng/);
+    assert.match(r.stdout, /"dich_vu":\{"oThungRac":1,"daXoaHan":0,"conDung":\{"Còn n đơn đang dùng dịch vụ này/);
     assert.match(r.stdout, /donConLaiKhongDoiSauLoaiKhac: true/);
     assert.doesNotMatch(r.stdout, /Tên Bí Mật|Khách Bản Sao|0912345678|TD-\d/);
     // Bản sao không có đơn nào ở thùng rác: chưa thử được gì ⇒ KHÔNG được báo ĐẠT.

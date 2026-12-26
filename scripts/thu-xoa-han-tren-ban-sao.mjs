@@ -107,7 +107,7 @@ try {
       const r = await goi("/api/xoa-han", { loai, ma: ds.slice(i, i + TOI_DA_XOA_HAN), lyDo: "Thử trên bản sao", pin: PIN, xacNhanChungTu: true });
       dem1.daXoaHan += r.daXoa.length;
       for (const b of r.boQua) {
-        if (!b.lyDo.startsWith("Chưa xoá hẳn được")) hongLoai++;
+        if (!/chưa xoá hẳn được/i.test(b.lyDo)) hongLoai++; // câu «còn được dùng»; câu khác là lệnh hỏng
         const c = b.lyDo.replace(/^[^:]*: /, "").replace(/\d+/g, "n").slice(0, 110);
         dem1.conDung[c] = (dem1.conDung[c] ?? 0) + 1;
       }

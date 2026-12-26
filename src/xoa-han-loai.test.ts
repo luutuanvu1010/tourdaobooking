@@ -8,7 +8,7 @@ import { A, ACC, ADM, B, SUP, setup } from "../tests/audit/xac-nhan-khung.mjs";
 import { doNhatKyHang } from "../tests/audit/nhat-ky-hang.mjs";
 import { CHECKS, demViPham } from "../scripts/audit-checks.mjs";
 import { hashPin } from "./modules/staff/password.ts";
-import { LOAI_XOA_HAN, XOA_HAN_NGUOI_CO_TAI_KHOAN } from "./shared/xoa-han-loai.ts";
+import { LOAI_XOA_HAN, cauConDung, XOA_HAN_NGUOI_CO_TAI_KHOAN } from "./shared/xoa-han-loai.ts";
 
 type W = ReturnType<typeof setup>;
 const PIN = "246810", BAM = await hashPin(PIN), AT = "2026-01-02T03:04:05.000Z";
@@ -156,7 +156,7 @@ for (const loai of LOAI_XOA_HAN) {
       xong(w);
       const xem = await w.call("POST", "/api/xoa-han/xem-truoc", { as: SUP, body: { loai, ma: [a] } });
       assert.equal(xem.status, 200, xem.text);
-      assert.match(String(xem.json.muc[0].vuong), /^Chưa xoá hẳn được/, `${mod}.${bang}`);
+      assert.match(String(xem.json.muc[0].vuong), /chưa xoá hẳn được/i, `${mod}.${bang}`);
       const r = await goi(w, loai, [a]);
       assert.deepEqual([r.json.daXoa, r.json.boQua.length], [[], 1], r.text);
       assert.equal(w.q(`SELECT purged_at FROM ${k.goc} WHERE ${k.khoa} = ?`, a)[0].purged_at, null);
@@ -272,4 +272,29 @@ test("người có tài khoản, trạng thái MỞ: không xoá được hồ s
   assert.match((await goi(w, "ho_so", [cua], ADM)).json.boQua[0].lyDo, /hồ sơ của chính bạn/);
   w.sqlite.prepare("INSERT INTO aud_purge_ticket (kind, code, created_at, updated_at) VALUES ('ho_so', ?, 'x', 'x')").run(cua);
   assert.throws(() => w.sqlite.prepare("UPDATE staff SET purged_at = 'x' WHERE id = ?").run(ADM), /xoa_han_khong_o_da_xoa/);
+});
+
+test("Quản trị đọc được MỌI khối của «Dữ liệu đã xoá» trừ Tài khoản, và không gọi được lệnh khôi phục nào; khối phiếu không mang tên hay liên hệ", async () => {
+  const w = dung("phieu_dang_ky"), ma = MA.phieu_dang_ky![0];
+  xong(w);
+  const DOC = ["orders", "parties", "parties/documents", "catalog", "pricing", "van-chuyen", "locations", "dang-ky"];
+  for (const d of DOC) {
+    const r = await w.call("GET", `/api/${d}/thung-rac`, { as: ADM });
+    assert.equal(r.status, 200, `${d}: ${r.text}`);
+    assert.equal((await w.call("GET", `/api/${d}/thung-rac`, { as: A })).status, 403, `Bán hàng, ${d}`);
+  }
+  assert.equal((await w.call("GET", "/api/staff/thung-rac", { as: ADM })).status, 403);
+  const phieu = (await w.call("GET", "/api/dang-ky/thung-rac", { as: ADM })).json.phieu.find((p: any) => p.id === ma);
+  assert.deepEqual(Object.keys(phieu).sort(), ["coTaiKhoan", "guiLuc", "id", "lyDo", "nguoiXoa", "tenLoai", "trangThai", "xoaLuc"]);
+  const KP = ["orders/x", "parties/x", `parties/${U(91)}/documents/${U(21)}`, "staff/x", "catalog/x", "catalog/groups/x", "catalog/dac-diem/x", "pricing/loai-doi-tac/x", "pricing/muc-ta/x", "pricing/hoa-hong/x", "van-chuyen/xe/x",
+    `van-chuyen/xe/${U(94)}/giay-to/x`, "van-chuyen/chuyen/x", "locations/x", "diem-den/x", "location-zones/x", `dang-ky/phieu/${ma}`];
+  for (const k of KP) assert.equal((await w.call("POST", `/api/${k}/khoi-phuc`, { as: ADM, body: { lyDo: "Lấy lại" } })).status, 403, k);
+});
+test("câu từ chối vì còn đơn chỉ nêu chỗ vướng, không xui xoá đơn; vướng cấu hình thì mới chỉ cách gỡ", () => {
+  assert.equal(cauConDung("ho_so", { don: 2 }), "Còn 2 đơn đang đứng tên hồ sơ này nên chưa xoá hẳn được.");
+  assert.equal(cauConDung("dich_vu", { don: 1, lo_ve: 3 }), "Còn 1 đơn đang dùng dịch vụ này nên chưa xoá hẳn được. Ngoài ra còn 3 lô vé.");
+  assert.equal(cauConDung("khu_vuc", { dia_diem: 2 }), "Chưa xoá hẳn được khu vực này: còn 2 địa điểm. Hãy xoá hẳn những mục đó trước.");
+  assert.doesNotMatch(cauConDung("chuyen_xe", { khach_cua_don: 1 })!, /Hãy xoá/);
+  assert.doesNotMatch(cauConDung("ho_so", { so_tien: 1, phan_cong: 1 })!, /Hãy xoá/);
+  assert.equal(cauConDung("xe", {}), null);
 });

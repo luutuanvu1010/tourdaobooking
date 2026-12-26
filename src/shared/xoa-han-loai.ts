@@ -66,11 +66,19 @@ export function gopConDung(ds: readonly ConDung[]): ConDung {
 }
 /** Chỗ vướng mà «xoá hẳn mục kia trước» không gỡ được. */
 const KHONG_GO_DUOC = new Set(["tai_khoan", "tai_khoan_chua_ngung", "tai_khoan_goc", "toan_quyen_cuoi", "phien_mo", "chinh_minh", "cong_ty_chu"]);
+/** Vướng vào đơn, tiền, vé: là việc thật, không bao giờ gợi ý «xoá hẳn mục kia trước» (người chấm giao diện 26/12/2026). */
+const LA_VIEC_THAT = new Set(["don", "khach_cua_don", "so_tien", "phan_cong", "lo_ve"]);
 /** null = xoá được. Câu nêu mọi chỗ vướng; mục trong «Dữ liệu đã xoá» vẫn tính là còn dùng. */
 export function cauConDung(loai: LoaiXoaHan, d: ConDung): string | null {
-  const y = Object.entries(d).filter(([, n]) => n > 0).map(([k, n]) => (CAU_CON_DUNG[k] ?? (() => "còn dữ liệu khác trỏ tới"))(n));
-  if (y.length === 0) return null;
-  return `Chưa xoá hẳn được ${TEN_LOAI_XOA_HAN[loai]} này: ${y.join("; ")}.${Object.entries(d).some(([k, n]) => n > 0 && KHONG_GO_DUOC.has(k)) ? "" : " Hãy xoá hẳn những mục đó trước."}`;
+  const vuong = Object.entries(d).filter(([, n]) => n > 0);
+  if (vuong.length === 0) return null;
+  const chu = (ds: typeof vuong) => ds.map(([k, n]) => (CAU_CON_DUNG[k] ?? (() => "còn dữ liệu khác trỏ tới"))(n)).join("; ");
+  const don = d["don"] ?? 0, ten = TEN_LOAI_XOA_HAN[loai];
+  if (don > 0) {
+    const khac = vuong.filter(([k]) => k !== "don");
+    return `Còn ${don} đơn đang ${loai === "ho_so" ? "đứng tên" : "dùng"} ${ten} này nên chưa xoá hẳn được.${khac.length > 0 ? ` Ngoài ra ${chu(khac)}.` : ""}`;
+  }
+  return `Chưa xoá hẳn được ${ten} này: ${chu(vuong)}.${vuong.some(([k]) => KHONG_GO_DUOC.has(k) || LA_VIEC_THAT.has(k)) ? "" : " Hãy xoá hẳn những mục đó trước."}`;
 }
 
 export const CAU_XOA_HAN_LOAI = {
