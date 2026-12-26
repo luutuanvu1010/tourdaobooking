@@ -909,6 +909,11 @@ export interface OrderDetailResponse {
   lamThayBenDat?: true;
   /** ADR-0271 Đ2: người xem mở được «Phiếu công nợ với Tour Đảo» của đơn này (cùng luật với route phiếu) ⇒ trang hiện nút phiếu công nợ (đơn nháp: câu nhắc). Vắng = không. */
   xemPhieu?: true;
+  /**
+   * ADR-0295 Đ-D1: nút mở phiếu của người xem GIỮ tên «Phiếu công nợ» (không đổi theo trạng thái nợ), hộp mở ra giữ tên «Phiếu công nợ với Tour Đảo». Máy chủ gửi kèm `xemPhieu` cho tài khoản chỉ
+   * giữ quyền Kế toán («Kế toán thuần», ADR-0226) — màn không tự hỏi vai. Vắng = tên theo trạng thái nợ («Quét QR thanh toán» / «Xem phiếu công nợ»). Chỉ là TÊN, không quyết ai mở được phiếu.
+   */
+  phieuGiuTen?: true;
   /** ADR-0294 Đ1: không dịch vụ nào của đơn có đưa đón và đơn không còn chặng nào ⇒ trang ẩn khối «Đưa đón». Máy chủ tính (`khongCoDuaDon`); vắng = vẫn hiện. */
   khongDuaDon?: true;
   order: OrderDetailDto; history: AuditEntryDto[]; canModify: boolean; mocToiThieuPhut: number | null; suaSoKhach: SuaSoKhachDichVuDto[] | null;

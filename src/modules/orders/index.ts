@@ -2061,7 +2061,7 @@ export const ordersModule: AppModule = {
         ...(order.paymentTerm === "CREDIT" && order.status === "confirmed" && !chiCanThu ? { traSau: await traSauTrenDon(env.DB, traSauCuaDon, staff, order) } : {}),
         ...((await nutDuyetTraSau(duyetTraSauBat, staff, order, duocGiaoTheoO("credit.order.approve", { laNguoiPhuTrach: assigned, laBanHangPhuTrach: laBanHang }))) ? { duyetTraSau: true as const } : {}),
         ...(lamThay ? { lamThayBenDat: true as const } : {}),
-        ...(xemPhieu ? { xemPhieu: true as const } : {}),
+        ...(xemPhieu ? { xemPhieu: true as const, ...(keToanThuan(staff) ? { phieuGiuTen: true as const } : {}) } : {}), // ADR-0295 Đ-D1: tên nút mở phiếu do máy chủ nói, màn không hỏi vai
         ...coKhongDuaDon,
         ...(holdsPartner(staff) ? await coVeDaMoTrenDon(veDaMoCuaDon, order.id) : {}), // ADR-0170 Đ3: chỉ để giao diện ẩn nút Huỷ (không đọc được ⇒ bỏ khoá, nút còn và máy chủ nói «chưa kiểm tra được»); máy chủ vẫn chặn ở hai đường huỷ
         // ADR-0142: Bán hàng người lập đã mời — CHỈ người lập đơn nháp thấy (tên + mã tài khoản để chọn lại), và chỉ khi người đó còn mời được.

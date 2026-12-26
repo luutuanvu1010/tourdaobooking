@@ -24,12 +24,6 @@ const NHOM_CAM = ["ADMIN", "SUPER_ADMIN", "HR", "SALES", "ACCOUNTING", "INTERN",
 /** Ngoại lệ có lý do — mỗi dòng một câu hỏi danh tính hoặc luật mà ADR định nghĩa thẳng bằng mã (không phải ô MATRIX). */
 const CHO_PHEP: { file: string; khuon: RegExp; ma: string; lyDo: string }[] = [
   {
-    file: "src/shared/no-doi-tac-ke-toan.ts",
-    khuon: /^return who\.permissions\.includes\("ACCOUNTING"\) && !who\.permissions\.some\(\(p\) => GIU_GIA_BAN\.has\(p\)\);$/,
-    ma: "ACCOUNTING",
-    lyDo: "ADR-0226 (chủ chọn khuyến nghị 6A) định nghĩa «Kế toán thuần» thẳng bằng MÃ quyền. Trang đơn hỏi để chọn TÊN nút mở phiếu công nợ (ADR-0295 D1, chủ 27/12/2026: Kế toán giữ «Phiếu công nợ»); không quyết ai mở được phiếu (cờ `xemPhieu` do máy chủ tính)",
-  },
-  {
     file: "src/shared/tra-sau.ts",
     khuon: /^export const laDoiTacTraSau = .*who\.permissions\.includes\("PARTNER"\) && !who\.permissions\.includes\("ACCOUNTING"\);$/,
     ma: "ACCOUNTING",

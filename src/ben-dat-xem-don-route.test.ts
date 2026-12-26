@@ -75,6 +75,10 @@ test("Đ1: đơn nhân viên lập giùm, đã xác nhận ⇒ bên đặt thấ
   const ct = await w.call("GET", `/api/orders/${id}`, { as: A });
   assert.equal(ct.status, 200, ct.text);
   assert.equal(ct.json.xemPhieu, true);
+  assert.equal("phieuGiuTen" in ct.json, false, "Đối tác: tên nút theo trạng thái nợ");
+  // ADR-0295 Đ-D1 (lượt sửa 27/12/2026): tên nút mở phiếu do máy chủ nói — Kế toán thuần nhận cờ giữ tên «Phiếu công nợ», Bán hàng và Quản trị hệ thống không nhận.
+  const co = async (as: string) => { const j = (await w.call("GET", `/api/orders/${id}`, { as })).json; return [j.xemPhieu, j.phieuGiuTen]; };
+  assert.deepEqual([await co(ACC), await co(SALES), await co(SUP)], [[true, true], [true, undefined], [true, undefined]]);
   assert.equal(ct.json.canModify, false);
   for (const x of ["payments", "passengers", "receipt", "cong-no-dai-ly"]) assert.equal(await ma(w, A, `/api/orders/${id}/${x}`), 200, x);
   const tien = await w.call("POST", "/api/ledger/balances", { as: A, body: { orderIds: [id] } });

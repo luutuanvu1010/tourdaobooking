@@ -131,7 +131,7 @@ test("D2: form QR — số cần chuyển một lần chữ lớn, ba dòng tài
   assert.ok(dongThongTinQr(qr).length >= 3, "ảnh lưu ra vẫn in đủ dòng");
   const i = don.indexOf("async function moPhieuCongNo(");
   const than = don.slice(i, don.indexOf("\nfunction khoiLichSuSoKhach", i));
-  assert.match(than, /textContent = p\.qr && !keToanThuan\(staff!\) \? "Quét QR thanh toán" : TEN_PHIEU_CONG_NO;/);
+  assert.match(than, /textContent = p\.qr && !phieuGiuTenDon \? "Quét QR thanh toán" : TEN_PHIEU_CONG_NO;/);
   assert.match(than, /ma: "phieu-chi-tiet",\n\s*nhan: "Xem chi tiết công nợ",\n\s*mo: p\.qr === null,/, "có mã thì đóng sẵn, không có mã thì mở sẵn");
   assert.equal(than.split('"data-so": "can-chuyen"').length - 1, 1, "số cần chuyển chỉ một chỗ");
   assert.match(than, /if \(!qr\) return datSo\(null\);\n\s*datSo\(qr\.soTien\);/, "số lớn luôn là số của mã đang hiện");
