@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import type { OrderItemDto, OrderServiceDto } from "./contracts.ts";
-import { banHangSuaDuoc, catalogTag, cauKhoaXacNhan, khongQuyenSuaText, orderActions, paxFullText, serviceView, soKhachDon, suaChuyenDuoc, suaKhachDuoc, type OrderActions, cauChuaCoNgay, lyDoKhongSuaBieuMau, CAU_SUA_DON_THUNG_RAC } from "./order-view.ts";
+import { banHangSuaDuoc, catalogTag, cauKhoaXacNhan, khongQuyenSuaText, orderActions, paxFullText, serviceView, soKhachDon, suaChuyenDuoc, suaKhachDuoc, donDaDong, type OrderActions, cauChuaCoNgay, lyDoKhongSuaBieuMau, CAU_SUA_DON_THUNG_RAC } from "./order-view.ts";
 import { can, PERMISSION_CODES, type PermissionCode } from "./permissions.ts";
 import { duocGiaoTheoO } from "./ban-hang-phu-trach.ts";
 
@@ -102,9 +102,9 @@ test("orderActions: nút theo trạng thái và quyền; đơn đã xác nhận 
 test("khongQuyenSuaText: HDV (chỉ xem đơn mình phụ trách) — câu riêng, KHÔNG nói 'người phụ trách đơn … mới được sửa'; đơn đã xác nhận chỉ tới mục “Việc của tôi”", () => {
   const hdv = { permissions: ["FIELD"] as const };
   const daXacNhan = khongQuyenSuaText({ ownerName: "Sales Một", status: "confirmed", viewer: hdv });
-  assert.equal(daXacNhan, "Hướng dẫn viên không sửa, xác nhận hoặc huỷ đơn ở trang này. Việc hướng dẫn viên làm được với đơn đã xác nhận nằm ở mục “Việc của tôi” (trang Tôi); việc khác, nhờ Sales Một (người lập đơn) hoặc văn phòng.");
+  assert.equal(daXacNhan, "Hướng dẫn viên không sửa hoặc huỷ đơn ở đây: việc của bạn nằm ở mục “Việc của tôi” (trang Tôi); việc khác, nhờ Sales Một (người lập đơn) hoặc văn phòng.");
   for (const status of ["draft", "cancelled"] as const) {
-    assert.equal(khongQuyenSuaText({ ownerName: "Sales Một", status, viewer: hdv }), "Hướng dẫn viên không sửa, xác nhận hoặc huỷ đơn ở trang này — cần đổi gì, nhờ Sales Một (người lập đơn) hoặc văn phòng.", status);
+    assert.equal(khongQuyenSuaText({ ownerName: "Sales Một", status, viewer: hdv }), "Hướng dẫn viên không sửa, xác nhận hoặc huỷ đơn ở đây; cần đổi gì, nhờ Sales Một (người lập đơn) hoặc văn phòng.", status);
   }
   for (const c of [daXacNhan]) assert.ok(!c.includes("người phụ trách đơn"), c);
 });
@@ -215,23 +215,27 @@ test("banHangSuaDuoc: đơn Đã giao mà người xem là Bán hàng phụ trá
   assert.equal(orderActions("confirmed", false, suaChuyenDuoc(ban, "lap", false, suaDuoc)).editTrip, false);
 });
 
-test("cauKhoaXacNhan (D5, bản vẽ M3): câu khoá đơn đã xác nhận theo những gì người xem còn sửa được", () => {
-  assert.equal(cauKhoaXacNhan(true, true), "Đơn đã xác nhận: dịch vụ và đơn giá đã khoá. Còn sửa được thông tin chuyến, đưa đón và danh sách hành khách.");
-  assert.equal(cauKhoaXacNhan(false, true), "Đơn đã xác nhận: dịch vụ và đơn giá đã khoá. Còn sửa được danh sách hành khách.");
-  assert.equal(cauKhoaXacNhan(false, false), "Đơn đã xác nhận: dịch vụ và đơn giá đã khoá.");
+// Đợt dọn bề mặt 26/12/2026 (lời chủ «xem trường nào không cần thiết thì loại bỏ»): câu khoá thôi kể lại các phần có nút ngay trên màn; hai câu cạnh nhau thôi cùng chỉ một lối.
+test("cauKhoaXacNhan: chỉ nói cái đã khoá; số khách (nút khuất trong «⋯», ADR-0063 D1) vẫn được chỉ đường khi có nút", () => {
+  assert.equal(cauKhoaXacNhan(false), "Đơn đã xác nhận: dịch vụ và đơn giá đã khoá.");
+  assert.equal(cauKhoaXacNhan(true), "Đơn đã xác nhận: dịch vụ và đơn giá đã khoá. Đổi số khách: bấm ⋯ rồi chọn “Sửa số khách dịch vụ”.");
+  for (const c of [true, false]) assert.doesNotMatch(cauKhoaXacNhan(c), /số khách và tiền|số khách[^:]*đã khoá/);
 });
 
-test("cauKhoaXacNhan (ADR-0063 D1, phiếu kiểm A2 V-1): không còn nói 'số khách đã khoá'; người có nút sửa số khách được chỉ tới nút đó trong «⋯» (lô 2 CT-2)", () => {
-  assert.equal(cauKhoaXacNhan(true, true, true), "Đơn đã xác nhận: dịch vụ và đơn giá đã khoá. Còn sửa được số khách (bấm ⋯ rồi chọn “Sửa số khách dịch vụ”), thông tin chuyến, đưa đón và danh sách hành khách.");
-  assert.equal(cauKhoaXacNhan(false, false, true), "Đơn đã xác nhận: dịch vụ và đơn giá đã khoá. Còn sửa được số khách (bấm ⋯ rồi chọn “Sửa số khách dịch vụ”).");
-  for (const a of [true, false]) for (const b of [true, false]) for (const c of [true, false]) assert.doesNotMatch(cauKhoaXacNhan(a, b, c), /số khách và tiền|số khách.*đã khoá/);
-});
-
-test("khongQuyenSuaText + nút sửa số khách (ADR-0063 D1, phiếu kiểm A2 V-1): Kế toán có nút thì câu nói rõ số khách sửa được và nút nằm trong «⋯» (lô 2 CT-2)", () => {
+test("khongQuyenSuaText: đơn đã xác nhận không nói việc «xác nhận»; không nhắc lại lối sửa số khách (câu khoá đã chỉ)", () => {
   assert.equal(
-    khongQuyenSuaText({ ownerName: "Sales Một", status: "confirmed", viewer: { permissions: ["ACCOUNTING"] }, suaSoKhach: true }),
-    "Chỉ Sales Một (người lập đơn), Hướng dẫn viên của đơn hoặc quản trị viên mới được sửa, xác nhận hoặc huỷ đơn này. Số khách thì bạn sửa được: bấm ⋯ rồi chọn “Sửa số khách dịch vụ”.",
+    khongQuyenSuaText({ ownerName: "Sales Một", status: "confirmed", viewer: { permissions: ["ACCOUNTING"] } }),
+    "Chỉ Sales Một (người lập đơn), Hướng dẫn viên của đơn hoặc quản trị viên mới được sửa hoặc huỷ đơn này.",
   );
+});
+
+test("donDaDong: huỷ, Đối tác đã trả đủ, Hoàn thành là đã đóng; nháp và đã xác nhận thì chưa", () => {
+  const o = { status: "confirmed", deliveredAt: null, completedAt: null } as const;
+  assert.equal(donDaDong(o), false);
+  assert.equal(donDaDong({ ...o, status: "draft" }), false);
+  assert.equal(donDaDong({ ...o, status: "cancelled" }), true);
+  assert.equal(donDaDong({ ...o, deliveredAt: "2026-12-26T00:00:00.000Z" }), true);
+  assert.equal(donDaDong({ ...o, completedAt: "2026-12-26T00:00:00.000Z" }), true);
 });
 
 // YC-0016 (24/10): đơn nháp lưu được khi chưa chọn ngày, nhưng máy chủ chặn xác nhận — trang đơn phải nói thẳng vì sao, không để người dùng bấm rồi mới thấy lỗi.

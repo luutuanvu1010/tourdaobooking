@@ -30,10 +30,12 @@ import { suKienVeDon, taoBoLamMoi } from "./lam-moi-logic";
 import { renderServices } from "./order-services";
 import { initAnhBanGiao } from "./anh-ban-giao";
 import { goiSom } from "./goi-som";
+import { taoKhoiGap } from "./khoi-gap";
 import { layKhungNho } from "./khung-nho";
 import { luuHoacChiaSe } from "./luu-anh";
 import { dungAnhQr, veMaQr } from "./qr-ve";
 import { TRANG } from "../src/shared/muc-giao-dien";
+import { homeRedirect } from "../src/shared/start-page";
 import { initShell, setBarTitle } from "./shell";
 import { trangThaiToanTrang } from "./trang-thai-he-thong";
 import { openTripSheet } from "./trip-sheet";
@@ -44,14 +46,14 @@ import { openSheetDuaDon } from "./sheet-dua-don";
 import { openSheetHanhKhach } from "./sheet-hanh-khach";
 import { openSheetSoKhach } from "./sheet-so-khach";
 import { canhBaoQuaTen } from "../src/shared/hanh-khach";
-import { CAU_CAN_NOI_TRA, canhBaoXacNhan, cauThieuTen, thieuNoiTra } from "../src/shared/canh-bao-xac-nhan";
+import { CAU_CAN_NOI_TRA, canhBaoXacNhan, cauThieuTen, laCauThieuTen, thieuNoiTra } from "../src/shared/canh-bao-xac-nhan";
 import { dongThongTinQr } from "../src/shared/qr-thong-tin";
 import { PAX_LABEL } from "../src/shared/order-lines";
 import { CHIEU_LABEL } from "../src/shared/chang-dua-don";
 import { CAU_VAN_PHONG_DIEN_NOI_DON, laNoiDonTam, nhanNoiDon } from "../src/shared/noi-don-tam";
 import { CHU_MIEN_PHI, TEN_PHI_DUA_DON, dongPhiTrenDon } from "../src/shared/phi-don-hien-thi";
 import { nhanCamKet } from "../src/shared/cam-ket-xe";
-import { can, holdsPartner, seesOnlyAssignedOrders } from "../src/shared/permissions";
+import { can, canAccessOrders, holdsPartner, seesOnlyAssignedOrders } from "../src/shared/permissions";
 import { anTienNhapNguoiKhac } from "../src/shared/tu-cach-hien-thi";
 import { CAU_NHAC_NOP_TIEN, CAU_PHIEU_CHUA_XAC_NHAN, CHU_THIEU_MUC, NHAN_DA_TRA_LAI, TEN_PHIEU_CONG_NO, cauMayGhiKhachDaTra, dongDaThu, laTaiKhoanDoiTac, soCanChuyen, soVuotCongNo } from "../src/shared/cong-no-dai-ly";
 import { nhanNoDoiTac } from "../src/shared/nhan-no-doi-tac";
@@ -75,7 +77,7 @@ import { moHopTuChoi } from "./tu-choi-sheet";
 import { HANDLER_HIDDEN } from "../src/shared/order-confirmation";
 import { LOI_409_KHONG_CU, banner, classifyOrderError, type Banner } from "../src/shared/order-errors";
 import { cauDongBoChuyen } from "../src/shared/dong-bo-chuyen-cau";
-import { banHangSuaDuoc, cauChuaCoNgay, cauKhoaXacNhan, khongQuyenSuaText, orderActions, soKhachDon, suaChuyenDuoc, suaKhachDuoc, type ChoXacNhan } from "../src/shared/order-view";
+import { banHangSuaDuoc, cauChuaCoNgay, cauKhoaXacNhan, donDaDong, khongQuyenSuaText, orderActions, soKhachDon, suaChuyenDuoc, suaKhachDuoc, type ChoXacNhan } from "../src/shared/order-view";
 import { bangXacNhanDon, daiChoXacNhan, nutGuiDon, nutGuiXacNhan, nutRutLai, type BoiCanhXacNhan } from "./xac-nhan-don-ui";
 import { nutThanhVien, nutTraLai } from "./thanh-vien-don-ui";
 import { cauLoiGuiDon } from "../src/shared/xac-nhan-hien-thi";
@@ -109,6 +111,8 @@ const root = byId("order");
 const actions = thanhViec({ id: "actions", "data-len-dau": "" });
 const sendEl = thanhDay({ id: "send" });
 let current: Order | null = null;
+/** Khối «Lịch sử» đang mở hay đóng — giữ qua các lần trang tự vẽ lại (Bảng tin). */
+let lichSuMo = false;
 /** ADR-0195: chính sách ẩn hiển thị của màn «Chi tiết đơn» cho người đang xem — CHỈ ẩn trên màn này (dữ liệu vẫn có trong API, biên nhận / ảnh xác nhận không theo). Lỗi tải ⇒ hiện đủ. */
 let chinhSach: ChinhSachUi = CHINH_SACH_DAY_DU;
 const anChiTiet = (truong: string): boolean => chinhSach.an("chi-tiet-don", truong);
@@ -121,6 +125,8 @@ let xacNhan: Api.XacNhanTrenDonDto | null = null;
 let thanhVien: Api.ThanhVienTrenDonDto | null = null;
 /** Tiền của đơn từ billing (`GET /api/orders/:id/payments` — sổ tiền lượt 1); null = chưa tải được / không được xem (khối tiền hiện "—", không đoán). */
 let tien: Api.OrderPaymentsResponse | null = null;
+/** `tien` là null vì người xem KHÔNG ĐƯỢC xem tiền của đơn (máy chủ 403 / 404), không phải vì lỗi tải: thẻ bỏ dòng số thay vì ghi «Chưa tải được» (chủ dự án 26/12/2026). */
+let tienKhongDuocXem = false;
 /** Tiền của KHÁCH ở đơn theo luật sổ mới (ADR-0284 Đ7); null = đơn luật cũ hoặc nháp, thẻ «Thanh toán» giữ các dòng như trước; undefined = đơn luật mới mà chưa tải được. */
 let tienKhach: TienKhachDon = null;
 /** Đơn theo luật sổ mới đã rời nháp: tiền của khách tách khỏi số đối tác nợ. */
@@ -334,7 +340,8 @@ function dongChang(l: Api.LegDto, vanPhong: boolean, doiTac: boolean): HTMLEleme
   );
 }
 
-function khoiDuaDonDon(order: Order, vanPhong: boolean, viec: HTMLElement[], them: HTMLElement | null, doiTac: boolean): HTMLElement {
+function khoiDuaDonDon(order: Order, suaChuyen: boolean, viec: HTMLElement[], doiTac: boolean): HTMLElement {
+  const vanPhong = suaChuyen && !donDaDong(order); // câu nhắc «cần … trước khi xếp xe» chỉ khi đơn còn chạy
   const coChang = order.services.filter((s) => s.legs.length > 0);
   // G-02: đơn nháp có dịch vụ chưa chọn Đón / Không đón thì nói «Chưa chọn đón», không «Không đưa đón».
   const nhan = order.services.some((s) => nhanDuaDonTrangDon({ status: order.status, pickupChoice: s.pickupChoice, soChang: s.legs.length }) === CHIP_CHUA_CHON_DON) ? CHIP_CHUA_CHON_DON : KHONG_DUA_DON;
@@ -343,11 +350,11 @@ function khoiDuaDonDon(order: Order, vanPhong: boolean, viec: HTMLElement[], the
     { tieuDe: "Đưa đón", viec, thuoc: { class: "dd-card", "data-khoi": "dua-don" } },
     coChang.length === 0 ? h("p", { class: "muted" }, nhan) : null,
     ...coChang.map((s) => h("div", { class: "dd-dv" }, h("span", { class: "dd-dv-ten" }, s.name), ...s.legs.map((l) => dongChang(l, vanPhong, doiTac)))),
-    them,
   );
 }
 
-function khoiHanhKhachDon(ds: Api.PassengerListResponse, viec: HTMLElement[], khongCan: boolean): HTMLElement {
+/** `nhacThieuTen` = false khi câu thiếu tên không còn nghĩa (đơn đã đóng) hoặc đã có ở cảnh báo cạnh nút «Xác nhận đơn». Số x/y ở đầu khối luôn hiện. */
+function khoiHanhKhachDon(ds: Api.PassengerListResponse, viec: HTMLElement[], nhacThieuTen: boolean, khongCan: boolean): HTMLElement {
   const du = ds.soNguoiCoTen;
   const mau = ds.soKhachDoan;
   const quaTen = canhBaoQuaTen(du, mau);
@@ -355,7 +362,7 @@ function khoiHanhKhachDon(ds: Api.PassengerListResponse, viec: HTMLElement[], kh
   const dem = h("div", { class: "hk-dem" }, h("span", { class: "hk-dem-icon" }, icon("guests", 18)), h("span", { class: "hk-dem-so" }, `${du}/${mau}`), h("span", { class: "hk-dem-chu" }, "khách đã có tên"));
   const k = khoiKhung(
     { tieuDe: "Hành khách", viec, thuoc: { class: "hk-card-don", "data-khoi": "hanh-khach" } },
-    du > 0 && du < mau ? h("p", { class: "alert warn hk-nhac-don" }, icon("alert", 16), cauThieuTen(mau - du, khongCan)) : null,
+    nhacThieuTen && du > 0 && du < mau ? h("p", { class: "alert warn hk-nhac-don" }, icon("alert", 16), cauThieuTen(mau - du, khongCan)) : null,
     quaTen ? h("p", { class: "alert warn hk-nhac-don", "data-canh-bao": "qua-ten" }, icon("alert", 16), quaTen) : null,
     du === 0 ? h("p", { class: "muted" }, "Chưa có hành khách nào.") : null,
     du > 0
@@ -428,6 +435,9 @@ function kv(label: string, value: string | null, cls = "", so = false): HTMLElem
   return cap(label, value || "—", { kieu: so ? "so" : undefined, manh: cls === "strong", thuoc: cls && cls !== "strong" ? { class: cls } : undefined });
 }
 const kvSo = (label: string, value: string | null, cls = ""): HTMLElement => kv(label, value, cls, true);
+
+/** Số điện thoại khách: bấm là gọi, như ở danh sách Đơn hàng và Trang chủ. */
+const dongSdtKhach = (sdt: string): HTMLElement => (sdt ? cap("Số điện thoại", h("a", { href: `tel:${sdt.replace(/[^\d+]/g, "")}` }, sdt)) : kv("Số điện thoại", null));
 
 // ---- người phụ trách (v1.0, Task 8) ----
 // null = chưa có người phụ trách; undefined = CHƯA BIẾT (lời gọi lỗi) — xem handlerControls; HANDLER_HIDDEN = người xem không được biết (Đối tác, Thực tập — `hoiDuocNguoiPhuTrach`): ẩn cả khối
@@ -556,7 +566,9 @@ function refuseButton(order: Order): HTMLButtonElement {
  * Khối "Người phụ trách": tên (hoặc chip "Chưa có người phụ trách") + nút đổi/nhận theo `can()` (src/shared/handler-view.ts). Chưa biết người phụ trách → chữ báo + "Thử lại", không nút nào khác.
  * Người xem không được biết (`HANDLER_HIDDEN` — Đối tác, Thực tập; lỗi báo 30/9, L2) → không dựng khối (như ảnh biên nhận: không dòng, không câu chờ).
  */
+let giaoDonHuy: HTMLButtonElement | null = null;
 function handlerCard(order: Order, handler: Handler): HTMLElement | null {
+  giaoDonHuy = null;
   if (handler === HANDLER_HIDDEN) return null;
   const controls = handlerControls(
     staff!,
@@ -564,6 +576,11 @@ function handlerCard(order: Order, handler: Handler): HTMLElement | null {
     handler,
     banHangSuaDuoc(order, laBanHang), // ADR-0142: Bán hàng phụ trách (chưa Đã giao) đổi được Hướng dẫn viên như người phụ trách
   );
+  // Đơn đã đóng mà ô còn trống: không ai còn chờ nhận ⇒ không khối. Đơn huỷ vẫn GIAO được người theo dõi khách (ADR-0030 S20-5): nút «Chọn Hướng dẫn viên» của ca đó nằm trong «⋯» (`giaoDonHuy`).
+  if (handler === null && donDaDong(order)) {
+    if (order.status === "cancelled" && controls.assign && !order.deliveredAt) giaoDonHuy = changeButton(order, null, controls.assignLabel);
+    return null;
+  }
   const buttons: HTMLElement[] = [];
   let summary: HTMLElement;
   if (handler === undefined) {
@@ -706,7 +723,8 @@ function tienCard(order: Order): HTMLElement {
   // ADR-0284 Đ6 mục 2: hướng dẫn viên chỉ có dòng cần thu — không tổng tiền, không còn lại theo giá bán, không danh sách khoản thu.
   const chiCanThu = chiCanThuCua(order);
   // Chỉ «Còn lại» (hoặc «Khách trả dư») là dòng nhấn mạnh: hai dòng cùng in to thì không biết số nào phải thu (người chấm giao diện 05/12; lô 2 đã bỏ dải tóm tắt).
-  if (!moi) rows.push(kvSo("Tạm tính", vnd(order.subtotal)), kvSo("Giảm giá", vnd(order.discount)), kvSo("Tổng cộng", vnd(order.total)));
+  // Không giảm giá thì «Tạm tính» bằng «Tổng cộng» và «Giảm giá» là 0 ⇒ chỉ còn «Tổng cộng» (chủ dự án 26/12/2026; cùng luật với Tóm tắt của màn Tạo đơn).
+  if (!moi) rows.push(...(order.subtotal !== order.total || order.discount ? [kvSo("Tạm tính", vnd(order.subtotal)), kvSo("Giảm giá", vnd(order.discount))] : []), kvSo("Tổng cộng", vnd(order.total)));
   // Đặc tả 2026-11-20 (H3, chủ duyệt): tài khoản Đối tác thấy nút «Nhập khoản thu» NGAY DƯỚI dòng «Còn lại» (nút tiền đứng cạnh con số nó xử lý). -1 = đơn không có dòng đó.
   let sauConLai = -1;
   // Chủ dự án 26/12/2026: nút «Quét QR thanh toán» của tài khoản Đối tác đứng NGAY DƯỚI dòng công nợ («Bạn còn phải trả Tour Đảo» / «Tour Đảo nợ lại đối tác»), ở mọi khổ màn. -1 = đơn không có dòng đó.
@@ -731,20 +749,20 @@ function tienCard(order: Order): HTMLElement {
     // ADR-0280 Đ1 mục 6 (chủ duyệt 22/12/2026): đơn đi luật công nợ — DÒNG CHÍNH là số đối tác còn nợ Tour Đảo, đúng số và nhãn máy chủ gửi (`noDoiTac`; số âm hiện số dương với
     // nhãn đảo chiều, như cột «Còn thu»). Các dòng trên là phần giá bán cho khách: KHÔNG in dòng «Còn lại» của nó; khách trả dư vẫn báo, nhưng không còn là dòng nhấn mạnh
     // (một khối chỉ một dòng in to). Nút «Nhập khoản thu» của tài khoản Đối tác đứng ngay dưới dòng tiền khách đã trả (con số nó xử lý), trên dòng chính.
-    rows.push(kvSo(nhanTienDaTra(order).nhan, vnd(t.daThu)));
+    if (hienDaTra(order, t)) rows.push(kvSo(nhanTienDaTra(order).nhan, vnd(t.daThu)));
     if (t.du > 0) rows.push(kvSo("Khách trả dư", `${vnd(t.du)} — chờ Kế toán hoàn`));
     sauConLai = rows.length;
     rows.push(cap(t.noDoiTac.nhan, vnd(Math.abs(t.noDoiTac.no)), { kieu: "so", manh: true, thuoc: { "data-khoi": "no-doi-tac" } }));
     sauNoDoiTac = rows.length;
   } else if (t) {
-    rows.push(kvSo(nhanTienDaTra(order).nhan, vnd(t.daThu)));
+    if (hienDaTra(order, t)) rows.push(kvSo(nhanTienDaTra(order).nhan, vnd(t.daThu)));
     rows.push(t.du > 0 ? kvSo("Khách trả dư", `${vnd(t.du)} — chờ Kế toán hoàn`, "strong") : kvSo("Còn lại", vnd(t.conLai), "strong"));
     sauConLai = rows.length;
-  } else if (!anTienNhapNguoiKhac({ status: order.status, laNguoiLap: order.staffId === staff!.id, giuDoiTac: holdsPartner(staff!) }) && !(daXoaDon && order.status === "draft")) rows.push(kvSo("Đã thu / còn lại", "Chưa tải được")); // Task 18 (1b); ADR-0238: nháp người khác ở Thùng rác (C6) — route tiền giữ 404, nháp không có tiền
+  } else if (!anTienNhapNguoiKhac({ status: order.status, laNguoiLap: order.staffId === staff!.id, giuDoiTac: holdsPartner(staff!) }) && !tienKhongDuocXem) rows.push(kvSo("Đã thu / còn lại", "Chưa tải được")); // Task 18 (1b); route tiền trả 403 / 404 = không được xem (người xét duyệt đơn chờ, nháp người khác ở Thùng rác) ⇒ không dòng nào. Chỉ lỗi tải THẬT mới báo.
   if (order.paymentTerm === "CREDIT") rows.push(kvSo("Hình thức thanh toán", nhanHinhThucDon(order.paymentTerm, order.hanTra)), ...dongTraSauDon(order, traSauDon ?? null, () => load(true)), ...dongTheoDuyet(traSauDon?.theoDuyet));
   else if (order.traLucCheckin && (!chiCanThu || nhacHinhThucCheckin(tienKhach?.canThu?.canThu ?? null))) rows.push(kvSo("Hình thức thanh toán", NHAN_TRA_LUC_CHECKIN)); // ADR-0230 Đ2: khối ghi thu chỉ tiền mặt, không QR (cờ `chiTienMat` của sổ tiền)
   else if (duocDuyetTraSau) rows.push(nutDuyetTraSau(order.id, () => load(true))); // ADR-0273: đơn Thanh toán ngay đã xác nhận, người xem duyệt được (cờ máy chủ)
-  if (!anChiTiet("paymentNote")) rows.push(kvSo("Ghi chú thanh toán", order.paymentNote));
+  if (!anChiTiet("paymentNote") && order.paymentNote) rows.push(kvSo("Ghi chú thanh toán", order.paymentNote));
   // ADR-0063 D1 + ADR-0109 QĐ3: bớt khách tới mức giảm giá lớn hơn tạm tính KHÔNG bị chặn — câu cảnh báo hiện thường trực trên khối tiền (phải thu đã kẹp 0).
   // ADR-0114 D1: thêm câu nhắc khuyến mại MÀU ĐỎ (máy chủ gửi `canhBaoKhuyenMai`) cạnh câu vàng cũ — hai câu có thể cùng hiện. Hiện đúng chỗ trang đã hiện giảm giá (khối này), không thêm cổng quyền.
   const daXacNhan = order.status === "confirmed" && !chiCanThu;
@@ -883,6 +901,9 @@ function hangXacNhan(opts: { nhan: string; action: string; cau: string; nutGhi: 
 
 /** Nhãn khoản khách đã trả của đơn KHÔNG huỷ (ADR-0089 đ3: chưa "Đã giao" là "Khách hàng đã trả trước", sau đó "Đã thu") — một luật ở src/shared. */
 const nhanTienDaTra = (order: Order): { nhan: string } => nhanTienLuat({ status: order.status, deliveredAt: order.deliveredAt });
+
+/** «Khách hàng đã trả trước 0 ₫» không nói gì thêm nên không hiện; từ bước Đối tác đã trả đủ dòng này là «Đã thu» và luôn hiện, kể cả 0 ₫ (chủ dự án 26/12/2026). */
+const hienDaTra = (order: Order, t: Api.OrderPaymentsResponse): boolean => t.daThu !== 0 || order.deliveredAt !== null;
 
 /** Ô số tiền dùng chung cho các hàng thao tác cọc. */
 function oSoTien(macDinh: number | null): HTMLInputElement {
@@ -1828,28 +1849,13 @@ function render(order: Order, history: AuditEntry[], canModify: boolean, handler
   // ADR-0063 D1: người lập đơn (Bán hàng), Kế toán, Quản trị, Toàn quyền sửa số khách đơn đã xác nhận, chưa Đã giao — cùng luật ẩn/hiện với máy chủ
   // (`duocSuaSoKhachVanPhong`, hỏi bảng quyền) VÀ máy chủ phải gửi loại khách sửa được (`suaSoKhach`); không dịch vụ nào sửa được thì không có nút.
   const nguonSoKhach = duocSuaSoKhachVanPhong(staff!, order) && !daXoaDon ? nguonBangSuaSoKhach(order.services, suaSoKhach) : null;
-  // MỘT điều kiện cho nút «Sửa số khách dịch vụ» trong «⋯» và cho hai câu chỉ đường tới nút đó (câu khoá, câu cho Kế toán / Quản trị): Đối tác có đơn đã mở vé
-  // (ADR-0171 Đ1) thấy câu CAU_DON_DA_MO_VE_SUA_KHACH thay nút, nên không câu nào được bảo họ «bấm ⋯ rồi chọn …».
+  // MỘT điều kiện cho nút «Sửa số khách dịch vụ» trong «⋯» và cho câu khoá chỉ đường tới nút đó: Đối tác có đơn đã mở vé
+  // (ADR-0171 Đ1) thấy câu CAU_DON_DA_MO_VE_SUA_KHACH thay nút, nên câu khoá không được bảo họ «bấm ⋯ rồi chọn …».
   const coNutSuaSoKhach = nguonSoKhach !== null && !coVeDaMo;
-  // Nút sửa của hai khối mới: đơn đã xác nhận → bảng trượt (M4, M5); đơn nháp → về biểu mẫu đơn (M1, M2).
-  const formHref = `/order-form?id=${encodeURIComponent(order.id)}`;
-  // Nút của khối đứng ở chỗ «việc của khối» (đầu khối khi khối rộng, cuối khối khi hẹp); câu nhắc của đơn nháp ở lại cuối thân khối.
-  const duaDonNhap = order.status === "draft" && a.edit && suaChuyen;
-  const viecDuaDon: HTMLElement[] =
-    order.status === "confirmed" && a.editTrip
-      ? [nutSuaDuaDon(order)]
-      : duaDonNhap
-        ? [h("a", { class: "nut", "data-cap": "phu", href: formHref, "data-action": "sua-dua-don" }, "Sửa đưa đón")]
-        : [];
-  const themDuaDon = duaDonNhap ? h("div", { class: "dd-nut dd-nut-nhap" }, h("span", { class: "hint" }, "Đơn nháp — sửa trong biểu mẫu đơn.")) : null;
-  const viecDs: HTMLElement[] =
-    khachDon && suaKhach
-      ? order.status === "confirmed"
-        ? [nutSuaDanhSach(order, khachDon)]
-        : order.status === "draft"
-          ? [h("a", { class: "nut", "data-cap": "phu", href: formHref, "data-action": "sua-danh-sach" }, "Sửa danh sách hành khách")]
-          : []
-      : [];
+  // Nút sửa của hai khối «Đưa đón», «Hành khách»: chỉ đơn đã xác nhận (bảng trượt M4, M5). Đơn nháp sửa cả ba thứ ở MỘT biểu mẫu nên chỉ còn nút «Sửa» của thanh việc
+  // (chủ dự án 26/12/2026; trước đây ba nút cùng dẫn về /order-form?id=…).
+  const viecDuaDon: HTMLElement[] = order.status === "confirmed" && a.editTrip ? [nutSuaDuaDon(order)] : [];
+  const viecDs: HTMLElement[] = khachDon && suaKhach && order.status === "confirmed" ? [nutSuaDanhSach(order, khachDon)] : [];
   // Cảnh báo sớm lúc xác nhận (lời chủ 1/10 "2 — Có"): chỉ cảnh báo, vẫn xác nhận được.
   const canhBaoXN = a.confirm ? canhBaoXacNhan(order.services, khachDon ? khachDon.passengers.map((p) => p.personKey) : null, order.manifestExempt) : [];
   // ADR-0049 V12: chặng đơn nháp còn dưới mốc chưa đặt gấp (luật kiemMocDat, dữ liệu N-14) — chỉ để hiện; máy chủ vẫn quyết lúc xác nhận (409).
@@ -1857,6 +1863,31 @@ function render(order: Order, history: AuditEntry[], canModify: boolean, handler
   const duocDatGap = can(staff!, "order.leg.short_notice") && !daXoaDon;
   document.title = `${order.orderCode} — Island Booking System`;
   setBarTitle(order.orderCode);
+  // CT-8 (bản vẽ 1280): hai cột «giờ | việc» bằng cặp nhãn và giá trị của khung. Giờ giữ đủ ngày tháng năm (`dateTime`) — bản vẽ bỏ năm thì lịch sử qua năm sẽ lẫn.
+  // Thu gọn (chủ dự án 26/12/2026): khối dài 400–600px ở điện thoại mà ít khi đọc ⇒ đóng sẵn, bấm tên khối thì mở; mọi dòng vẫn nằm trong trang. Trang vẽ lại thì giữ trạng thái đang mở.
+  const lichSuGap = taoKhoiGap({
+    ma: "lich-su",
+    nhan: "Lịch sử",
+    mo: lichSuMo,
+    khiDoi: (mo) => { lichSuMo = mo; },
+    than: h(
+      "div",
+      null,
+      h(
+        "div",
+        { role: "list" },
+        ...history.map((e) =>
+          cap(
+            dateTime(e.at),
+            [`${actionLabel(e.action)}${e.staffName ? ` · ${e.staffName}` : ""}`, e.detail ? h("span", { class: "o-phu history-detail" }, e.detail) : null],
+            { thuoc: { role: "listitem" } },
+          ),
+        ),
+      ),
+      // ADR-0114 D2: số khách từ lúc xác nhận qua từng lần sửa. Cùng điều kiện khối Lịch sử (máy chủ chỉ gửi khi có order.history.view); ẩn khi đơn chưa sửa lần nào.
+      khoiLichSuSoKhach(dongLichSuHienThi(lichSuSoKhach, vnd)),
+    ),
+  });
   // Khuôn Chi tiết của khung gốc (ADR-0222; chủ dự án duyệt hình 21/11/2026). THỨ TỰ TRONG MÃ LÀ THỨ TỰ CỦA ĐIỆN THOẠI: dòng đầu trang, các dải, ghi chú khoá,
   // thanh việc (có «⋯» ở cuối), hai cột (tệp kiểu đưa cột phụ lên trước khi vùng nội dung hẹp), nút chính dính đáy. Vùng nội dung từ 560: thanh việc lên đầu
   // trang, ngay dưới dòng đầu trang (CT-4, luật `order` ở khối Chi tiết đơn của public/app.css); từ 800: hai cột 7/5, từ 1040: 8/4. Cột chính mở đầu bằng «Dịch vụ»,
@@ -1875,8 +1906,8 @@ function render(order: Order, history: AuditEntry[], canModify: boolean, handler
     order.deliveredAt
       ? h("p", { class: "lock-note" }, icon("lock", 18), order.completedAt ? "Đơn đã Hoàn thành — đơn đã khoá." : "Đơn đã ở bước Đối tác đã trả đủ — đơn đã khoá, không sửa, huỷ hay đổi người phụ trách được nữa.")
       : a.locked
-        // D5 (bản vẽ M3): câu khoá theo những gì người xem còn sửa được; số khách chỉ khi nút thật có trong «⋯» (`coNutSuaSoKhach`).
-        ? h("p", { class: "lock-note" }, icon("lock", 18), cauKhoaXacNhan(a.editTrip, suaKhach, coNutSuaSoKhach))
+        // Câu khoá chỉ nói cái đã khoá; lối tới nút số khách chỉ khi nút thật có trong «⋯» (`coNutSuaSoKhach`).
+        ? h("p", { class: "lock-note" }, icon("lock", 18), cauKhoaXacNhan(coNutSuaSoKhach))
         : null,
     actions,
 
@@ -1894,14 +1925,15 @@ function render(order: Order, history: AuditEntry[], canModify: boolean, handler
         khoiKhung(
           { tieuDe: "Khách hàng", viec: a.editTrip ? [bookerButton(order)] : [], thuoc: { "data-khoi": "khach-hang" } },
           // Việc 8: tên khách trùng tên bên đặt (đơn đối tác lập lúc công tắc tên, SĐT bật — tên là của chính đối tác) ⇒ bỏ dòng «Tên», dòng «Bên đặt» bên dưới đã nói.
-          order.bookerName && order.customerName.trim() === order.bookerName.trim() ? null : kv("Tên", order.customerName),
-          kv("Số điện thoại", order.customerPhone),
+          // Người xét duyệt đơn đang chờ không được biết khách (máy chủ gửi chuỗi rỗng — ADR-0136 Đ6) ⇒ bỏ hai dòng thay vì ghi «—».
+          (order.bookerName && order.customerName.trim() === order.bookerName.trim()) || (nguoiXetDuyet && !order.customerName) ? null : kv("Tên", order.customerName),
+          nguoiXetDuyet && !order.customerPhone ? null : dongSdtKhach(order.customerPhone),
           anChiTiet("customerEmail") || !order.customerEmail ? null : kv("Email", order.customerEmail),
           anChiTiet("customerNote") || !order.customerNote ? null : kv("Ghi chú", order.customerNote),
           kv(nhanBenDat(order.bookerLaDoiTac), order.bookerName ?? (order.coBenDat ? CHU_DA_CO_DOI_TAC : NO_BOOKER_VALUE)), // ADR-0250 Đ6, B3-R12: người không xem được hồ sơ chỉ biết đơn đã có đối tác // "Bên đặt (đối tác)" khi bên đặt là hồ sơ được hưởng hoa hồng (cờ máy chủ), còn lại "Hồ sơ khách"
         ),
-        khongDuaDonDon ? null : khoiDuaDonDon(order, suaChuyen, viecDuaDon, themDuaDon, laTaiKhoanDoiTac(staff!)),
-        khachDon ? khoiHanhKhachDon(khachDon, viecDs, order.manifestExempt) : null,
+        khongDuaDonDon ? null : khoiDuaDonDon(order, suaChuyen, viecDuaDon, laTaiKhoanDoiTac(staff!)),
+        khachDon ? khoiHanhKhachDon(khachDon, viecDs, !donDaDong(order) && !canhBaoXN.some(laCauThieuTen), order.manifestExempt) : null,
 
         // Sổ đại lý đợt 1 (Task 11): "Phần đối tác" — ẩn cho tới khi máy chủ trả dữ liệu (404 ⇒ ẩn luôn); nội dung do web/phan-doi-tac.ts dựng.
         // ADR-0238 (điều phối 1/12, C8-1): đơn ở Thùng rác vẫn hiện khối này CHỈ ĐỌC (phần tiền giữ nguyên) — `coGhiTay` tắt bên dưới (không «Ghi mức tay», «Chụp bù»).
@@ -1918,23 +1950,10 @@ function render(order: Order, history: AuditEntry[], canModify: boolean, handler
         // trước (audit/repository.ts:listByOrder chọn cả cột `detail`) nhưng trang này chưa từng dựng ra — hiện thêm ở ĐÂY, bên trong khối "Lịch sử"
         // đã có, không thêm chỗ hiện nào khác trên trang (thẻ đơn, phần xổ, khối tiền): ô quyền order.history.view đã quyết ai thấy KHỐI này, hiện
         // thêm `detail` của MỘT dòng đã được phép xem không mở rộng thêm ai xem được gì — không đụng permissions.ts.
-        // CT-8 (bản vẽ 1280): hai cột «giờ | việc» bằng cặp nhãn và giá trị của khung. Giờ giữ đủ ngày tháng năm (`dateTime`) — bản vẽ bỏ năm thì lịch sử qua năm sẽ lẫn.
         history.length
           ? khoiKhung(
-              { tieuDe: "Lịch sử", thuoc: { "data-khoi": "lich-su" } },
-              h(
-                "div",
-                { role: "list" },
-                ...history.map((e) =>
-                  cap(
-                    dateTime(e.at),
-                    [`${actionLabel(e.action)}${e.staffName ? ` · ${e.staffName}` : ""}`, e.detail ? h("span", { class: "o-phu history-detail" }, e.detail) : null],
-                    { thuoc: { role: "listitem" } },
-                  ),
-                ),
-              ),
-              // ADR-0114 D2: số khách từ lúc xác nhận qua từng lần sửa. Cùng điều kiện khối Lịch sử (máy chủ chỉ gửi khi có order.history.view); ẩn khi đơn chưa sửa lần nào.
-              khoiLichSuSoKhach(dongLichSuHienThi(lichSuSoKhach, vnd)),
+              { tieuDe: lichSuGap.nut, thuoc: { "data-khoi": "lich-su", class: "ls-gap" } },
+              lichSuGap.than,
             )
           : null,
       ],
@@ -1958,7 +1977,7 @@ function render(order: Order, history: AuditEntry[], canModify: boolean, handler
   const btns: HTMLElement[] = [];
   // Quyền sửa/xác nhận/huỷ do MÁY CHỦ quyết (`canModify`, kể cả người phụ trách — ADR-0009); câu này chỉ giải thích cho người không có quyền.
   // Hướng dẫn viên LÀ người phụ trách mà không sửa được (order.modify FIELD = none) → câu riêng, không nói "người phụ trách đơn … mới được sửa" (`khongQuyenSuaText`).
-  if (a.noPermission && !order.deliveredAt && !daXoaDon) btns.push(h("p", { class: "muted" }, khongQuyenSuaText({ ownerName: order.staffName, status: order.status, viewer: staff!, suaSoKhach: coNutSuaSoKhach })));
+  if (a.noPermission && !order.deliveredAt && !daXoaDon) btns.push(h("p", { class: "muted" }, khongQuyenSuaText({ ownerName: order.staffName, status: order.status, viewer: staff! })));
   if (a.edit) btns.push(h("a", { class: "nut", "data-cap": "phu", href: `/order-form?id=${encodeURIComponent(order.id)}` }, "Sửa"));
   const xoa = daXoaDon ? null : nutXoa(order, canModify); // CT-2: vào «⋯» bên dưới (bản vẽ vẽ cho người không giữ Quyền xoá — đưa vào «⋯» là giả định bề mặt, đảo ngược được)
   // Bản vẽ 7a / 7b: còn chặng phải đặt gấp → nút Xác nhận khoá + dòng nói vì sao (`tomTatChanXacNhan` — người có ô đặt gấp: "Đặt gấp xong thì xác nhận được."; Đối tác, Thực tập: "Cần văn phòng đặt gấp").
@@ -2007,7 +2026,7 @@ function render(order: Order, history: AuditEntry[], canModify: boolean, handler
   // CT-2 (kế hoạch 2026-12-05 lô 2, bản vẽ chủ duyệt): việc ít dùng vào «⋯» ở cuối thanh việc — «Sửa số khách dịch vụ», «Huỷ đơn», «Xoá». Mỗi nút giữ đúng điều kiện
   // ẩn / hiện cũ, chỉ đổi chỗ; vẫn dựng bằng h("button") ở tệp này để máy quét bảng tham chiếu đọc được chữ nút. Không còn việc nào thì không có «⋯».
   // «Xem ảnh gửi khách» / «Tạo biên nhận cho khách» là MỘT nút đổi chữ theo vai (ADR-0182 Đ2 mục 1): giữ là nút chính, không vào «⋯».
-  const viecKhac = nutViecDong(order.orderCode, [coNutSuaSoKhach && nguonSoKhach ? nutSuaSoKhach(order, nguonSoKhach) : null, huyDuoc ? nutHuyDon() : null, xoa]);
+  const viecKhac = nutViecDong(order.orderCode, [coNutSuaSoKhach && nguonSoKhach ? nutSuaSoKhach(order, nguonSoKhach) : null, huyDuoc ? nutHuyDon() : null, giaoDonHuy, xoa]);
   if (viecKhac) {
     viecKhac.classList.add("day-phai"); // mép phải thanh việc từ 560 (phần khung); điện thoại: luật canh ở khối Chi tiết đơn của public/app.css
     viecKhac.dataset.action = "viec-khac"; // chỗ bám của kịch bản kiểm và của tiêu điểm sau khi lưu số khách
@@ -2324,7 +2343,8 @@ async function load(quiet = false): Promise<void> {
     canhBaoKhuyenMai = nhacKhuyenMai ?? null; // `??`: bản máy chủ cũ (trang mới, máy chủ chưa lên) không gửi khoá ⇒ không nhắc, không hỏng trang
     canhBaoGiamGia = canhBaoHoaHong ?? null;
     lichSuSoKhach = lichSu ?? null;
-    tien = tienDon;
+    tienKhongDuocXem = tienDon === "khong-duoc-xem";
+    tien = tienDon === "khong-duoc-xem" ? null : tienDon;
     tienKhach = tienKhachDon;
     xeDon = xe;
     nhapKt = nhapKtDon;
@@ -2378,6 +2398,13 @@ async function load(quiet = false): Promise<void> {
       return;
     }
     if (quiet && current) return;
+    // Máy chủ từ chối vì vai (Thực tập mở đơn người khác, Tài xế mở đường dẫn đơn): «Tải lại đơn» vô ích ⇒ nói đúng chuyện và chỉ lối ra (chủ dự án 26/12/2026). Người mở được danh sách Đơn
+    // hàng thì về đó; người không có màn đó (Tài xế) giữ câu của máy chủ và về trang đầu của mình.
+    if (err instanceof ApiError && err.status === 403 && err.code === "forbidden") {
+      if (canAccessOrders(staff!)) trangThaiToanTrang("403", { trangCha: { nhan: "Đơn hàng", href: TRANG.donHang.duong } });
+      else trangThaiToanTrang("403", { cau: err.message, trangDau: homeRedirect(staff!) ?? "/" });
+      return;
+    }
     // Có nút "Tải lại đơn": PWA standalone không có tải lại của trình duyệt, và `load()` tự nuốt lỗi nên các nút vừa bấm (Xác nhận/Huỷ) có thể đang khoá.
     show(banner("danger", err instanceof ApiError ? err.message : "Không tải được đơn.", { action: "reload_order" }));
   }
@@ -2392,9 +2419,9 @@ const lamMoi = taoBoLamMoi(async () => {
   await load(true);
 });
 
-/** Tiền của đơn (billing). KHÔNG ném lỗi: 403 / lỗi mạng → null — khối tiền hiện "—", đơn vẫn hiển thị. */
-const layTien = (orderId: string): Promise<Api.OrderPaymentsResponse | null> =>
-  api<Api.OrderPaymentsResponse>(`/api/orders/${encodeURIComponent(orderId)}/payments`).catch(() => null);
+/** Tiền của đơn (billing). KHÔNG ném lỗi, đơn vẫn hiển thị: "khong-duoc-xem" = máy chủ từ chối (403 / 404 — đơn thì đọc được); null = lỗi tải thật (mất mạng, 5xx), thẻ nói «Chưa tải được». */
+const layTien = (orderId: string): Promise<Api.OrderPaymentsResponse | "khong-duoc-xem" | null> =>
+  api<Api.OrderPaymentsResponse>(`/api/orders/${encodeURIComponent(orderId)}/payments`).catch((e: unknown) => (e instanceof ApiError && (e.status === 403 || e.status === 404) ? "khong-duoc-xem" : null));
 
 /** Danh sách hành khách (ADR-0047 A2). KHÔNG ném lỗi: 403 / 404 / lỗi mạng → null — ẩn khối, không đoán "chưa có ai". */
 const layKhach = (orderId: string): Promise<Api.PassengerListResponse | null> =>

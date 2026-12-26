@@ -21,6 +21,9 @@ export const CAU_XE_RIENG_CHUA_GIA_NHOM = "Có lượt đưa đón Xe riêng nh�
 export const cauThieuTen = (n: number, khongCan = false): string =>
   khongCan ? `Còn ${n} khách chưa có tên. Đơn này không cần đủ tên để xe chạy.` : `Còn ${n} khách chưa có tên — cần đủ trước khi xe chạy`;
 
+/** Câu này có phải câu thiếu tên của `cauThieuTen` không (hai chỗ của trang đơn không nói cùng một điều hai lần). */
+export const laCauThieuTen = (cau: string): boolean => /^Còn \d+ khách chưa có tên/.test(cau);
+
 /** Chặng mở chưa có nơi trả — qua `lyDoNoiTra` (nhãn nơi trả null = không điểm, không chữ). */
 export const thieuNoiTra = (l: { dropoffLabel: string | null }): boolean => lyDoNoiTra({ coNoiTra: l.dropoffLabel !== null, orderCode: "" }) !== null;
 

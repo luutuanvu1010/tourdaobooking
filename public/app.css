@@ -1572,8 +1572,17 @@ body.login-page::before { content: ""; display: block; height: env(safe-area-ins
    rộng, cột hay khoảng cách (không tính vào trần bố cục của src/khung-goc.test.ts). */
 /* CT-4: vùng nội dung từ 560 thanh việc lên đầu trang (order -1 của phần khung) — dòng đầu trang đứng trên nó. Điện thoại giữ thứ tự trong mã. */
 @container trang (min-width: 560px) { #order > .dau-trang { order: -2; } }
-/* CT-2: «⋯» cuối thanh việc. Từ 560 nó đứng mép phải nhờ .day-phai của phần khung; hẹp hơn thì thanh việc xếp dọc, giãn hết hàng — giữ «⋯» là nút vuông bên phải. */
-@container trang (max-width: 559px) { #actions > .hh-viec-khac { align-self: flex-end; } }
+/* CT-2: «⋯» cuối thanh việc. Từ 560 nó đứng mép phải nhờ .day-phai của phần khung. Hẹp hơn (chủ dự án 26/12/2026): thanh việc có «⋯» xếp hàng ngang, «⋯» đứng CÙNG HÀNG với nút đầu tiên
+   đang hiện, các nút sau và câu giải thích mỗi thứ kín một hàng bên dưới; không còn nút nào thì «⋯» đứng cùng hàng câu đầu. */
+@container trang (max-width: 559px) {
+  #actions:not([data-chi="rong"]):has(> .hh-viec-khac) { flex-flow: row wrap; align-items: center; }
+  #actions:has(> .hh-viec-khac) > * { flex: 1 1 100%; }
+  #actions > .nut.hh-viec-khac { flex: none; order: -1; }
+  #actions:has(> .hh-viec-khac) > :nth-child(1 of .nut:not([data-chi="rong"]):not(.hh-viec-khac)),
+  #actions:has(> .hh-viec-khac):not(:has(> .nut:not([data-chi="rong"]):not(.hh-viec-khac))) > :nth-child(1 of p) { flex: 1 1 0; order: -2; }
+}
+/* Khối «Lịch sử» đóng sẵn: nút mở / đóng CHÍNH LÀ tên khối (chữ của tên khối, dấu + / − của .gap-nut). */
+.ls-gap .khoi-dau .nut.gap-nut { font: inherit; color: inherit; }
 @media (min-width: 900px) {
   .cot-phu .pay-form .grid.two { grid-template-columns: minmax(0, 1fr); } /* hàng Kế toán (Công ty đã nhận / Thay / Ghi lần thu / Ghi bù) nằm trong cột phụ hẹp của khuôn Chi tiết (khung gốc): `.grid.two` chia theo KHUNG NHÌN nên ô mã bị bóp còn vài ký tự — trong cột hẹp xếp một cột */
 }

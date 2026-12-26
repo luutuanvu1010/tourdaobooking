@@ -37,6 +37,8 @@ export function banHangTrang(viewer: PermissionHolder, dto: BanHangDonDto | unde
   const nhapChuaGui = don.status === "draft" && !don.dangChoQuyet;
   if (nhapChuaGui) return don.banHangMoi ? { dong: { kieu: "moi", text: `Đang mời ${don.banHangMoi.name}` }, nhan: false, tuChoi: false, doi: false, doiNhan: "" } : null;
   const dong: BanHangTrang["dong"] = dto.banHang ? { kieu: "ten", text: dto.banHang.name } : { kieu: dto.loiMoi ? "moi" : "cho", text: dongBanHangDanhSach(dto) };
+  // Đơn đã huỷ / đã trả đủ mà ô còn trống: không ai còn chờ nhận nữa (chủ dự án 26/12/2026). Có người phụ trách thì tên vẫn hiện (ADR-0142).
+  if (!dto.banHang && (don.daGiao || don.status === "cancelled")) return null;
   const dangMo = !don.daGiao && (don.status === "confirmed" || don.dangChoQuyet);
   const laX = dto.loiMoi !== null && dto.loiMoi.staffId !== null && dto.loiMoi.staffId === viewer.id;
   const duocNhan = can(viewer, "dispatch.sales.claim") && !holdsPartner(viewer);

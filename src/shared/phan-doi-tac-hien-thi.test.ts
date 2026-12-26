@@ -319,3 +319,15 @@ test("ADR-0251 Q1.2: hienPhiBenDat — chỉ đơn phí bên đặt trả CÓ d�
   assert.equal(chuTraCongTy({ traCongTy: null, tong: { giaDaiLy: 900_000 } }, vnd), "—");
   assert.equal(NHAN_DOI_TAC_TRA_CONG_TY, "Đối tác trả Công ty");
 });
+
+// Chủ dự án 26/12/2026: đơn một dịch vụ thì hàng tổng của «Phần đối tác» lặp y ba số của dịch vụ đó.
+test("canHangTong: một dịch vụ và ba số trùng thì bỏ hàng tổng; lệch một số, nhiều dịch vụ, hoặc còn dòng phí thì giữ", async () => {
+  const { canHangTong } = await import("./phan-doi-tac-hien-thi.ts");
+  const mot = { thanhTien: 100, hoaHong: 10, giaDaiLy: 90 };
+  assert.equal(canHangTong({ dong: [mot], tong: mot }, false), false);
+  assert.equal(canHangTong({ dong: [{ ...mot, hoaHong: null, giaDaiLy: null }], tong: { ...mot, hoaHong: null, giaDaiLy: null } }, false), false, "thiếu mức: câu cảnh báo của dòng đã nói");
+  assert.equal(canHangTong({ dong: [mot], tong: mot }, true), true);
+  assert.equal(canHangTong({ dong: [mot], tong: { ...mot, giaDaiLy: 80 } }, false), true);
+  assert.equal(canHangTong({ dong: [mot, mot], tong: mot }, false), true);
+  assert.equal(canHangTong({ dong: [], tong: mot }, false), true);
+});

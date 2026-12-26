@@ -42,6 +42,14 @@ test("đơn chờ xác nhận: Nhận chỉ hiện cho người quyết định 
   assert.equal(banHangTrang(nv("b", "SALES"), dto(), cho)?.dong.kieu, "cho");
 });
 
+test("đơn đã huỷ hoặc đã trả đủ mà chưa ai phụ trách: không khối «Chờ Bán hàng nhận»; đã có người thì vẫn hiện tên (ADR-0142)", () => {
+  for (const don of [{ ...xacNhan, status: "cancelled" as const }, { ...xacNhan, daGiao: true }]) {
+    assert.equal(banHangTrang(nv("b", "SALES"), dto(), don), null);
+    assert.equal(banHangTrang(nv("q", "ADMIN"), dto({ loiMoi: { staffId: "x", name: "Mai", conPhut: 5 } }), don), null);
+    assert.equal(banHangTrang(nv("p", "PARTNER"), dto({ banHang: { staffId: null, name: "Lan" } }), don)?.dong.text, "Lan");
+  }
+});
+
 test("đơn nháp chưa gửi: không khối, trừ khi người lập đã mời ai đó (dòng «Đang mời <tên>», không nút)", () => {
   const nhap = { ...xacNhan, status: "draft" as const };
   assert.equal(banHangTrang(nv("b", "SALES"), dto(), nhap), null);

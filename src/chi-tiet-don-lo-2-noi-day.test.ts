@@ -32,12 +32,12 @@ test("CT-4: vùng nội dung từ 560 dòng đầu trang đứng TRÊN thanh vi�
 
 test("CT-2: «⋯» cuối thanh việc gom «Sửa số khách dịch vụ», «Huỷ đơn», «Xoá» qua nutViecDong (web/viec-dong.ts); mỗi nút giữ điều kiện cũ và vẫn dựng bằng h(\"button\") trong web/order.ts", () => {
   assert.match(don, /import \{ nutViecDong \} from "\.\/viec-dong";/, "dùng thành phần chung của Task 7, không nhập thẳng catalog-kiem-ve.ts");
-  assert.match(don, /nutViecDong\(order\.orderCode, \[coNutSuaSoKhach && nguonSoKhach \? nutSuaSoKhach\(order, nguonSoKhach\) : null, huyDuoc \? nutHuyDon\(\) : null, xoa\]\)/, "thứ tự trong «⋯»: Sửa số khách, Huỷ đơn, Xoá");
-  // MỘT điều kiện cho nút sửa số khách trong «⋯» và hai câu chỉ đường tới nó (câu khoá đơn đã xác nhận, câu cho Kế toán / Quản trị): Đối tác có đơn đã mở vé không có
+  assert.match(don, /nutViecDong\(order\.orderCode, \[coNutSuaSoKhach && nguonSoKhach \? nutSuaSoKhach\(order, nguonSoKhach\) : null, huyDuoc \? nutHuyDon\(\) : null, giaoDonHuy, xoa\]\)/, "thứ tự trong «⋯»: Sửa số khách, Huỷ đơn, Chọn Hướng dẫn viên (chỉ đơn huỷ chưa có ai — ADR-0030 S20-5 giao được cả đơn huỷ), Xoá");
+  // MỘT điều kiện cho nút sửa số khách trong «⋯» và câu khoá chỉ đường tới nó (từ 26/12/2026 chỉ còn MỘT câu chỉ đường, câu cho Kế toán / Quản trị thôi nhắc lại): Đối tác có đơn đã mở vé không có
   // nút, nên câu không được bảo «bấm ⋯ rồi chọn …» (phiên điều phối 05/12, sau khi câu đổi sang chỉ đường tới «⋯»).
   assert.match(don, /const coNutSuaSoKhach = nguonSoKhach !== null && !coVeDaMo;/);
-  assert.match(don, /cauKhoaXacNhan\(a\.editTrip, suaKhach, coNutSuaSoKhach\)/);
-  assert.match(don, /khongQuyenSuaText\(\{ ownerName: order\.staffName, status: order\.status, viewer: staff!, suaSoKhach: coNutSuaSoKhach \}\)/);
+  assert.match(don, /cauKhoaXacNhan\(coNutSuaSoKhach\)/);
+  assert.match(don, /khongQuyenSuaText\(\{ ownerName: order\.staffName, status: order\.status, viewer: staff! \}\)/);
   // Máy quét bảng tham chiếu (ADR-0167) đọc chữ nút ở chính chỗ dựng: ba nút phải còn là h("button", …, "chữ") trong tệp này.
   assert.match(don, /h\("button", \{ type: "button", class: "nut", "data-cap": "phu", "data-action": "sua-so-khach" \}, "Sửa số khách dịch vụ"\)/);
   assert.match(don, /h\("button", \{ type: "button", class: "nut", "data-cap": "nguy-hiem", "data-action": "xoa-don" \}, "Xoá"\)/);
@@ -52,7 +52,9 @@ test("CT-2: «⋯» cuối thanh việc gom «Sửa số khách dịch vụ», �
   assert.match(don, /replaceChildren\(actions, coAnh \? nutAnh\(true\) : null, \.\.\.btns\.filter\(laNut\), viecKhac, \.\.\.btns\.filter\(\(e\) => !laNut\(e\)\)\);/, "nút chính mép trái, nút phụ ở giữa, «⋯» rồi câu giải thích");
   assert.match(don, /viecKhac\.classList\.add\("day-phai"\);/, "«⋯» mép phải thanh việc từ 560");
   assert.match(don, /viecKhac\.dataset\.action = "viec-khac";/, "chỗ bám cho kịch bản kiểm và cho tiêu điểm");
-  assert.match(css, /@container trang \(max-width: 559px\) \{ #actions > \.hh-viec-khac \{ align-self: flex-end; \} \}/, "điện thoại: thanh việc xếp dọc, «⋯» không giãn hết hàng");
+  // 26/12/2026 (chủ dự án): «⋯» thôi chiếm riêng một hàng ở điện thoại — đứng cùng hàng nút đầu tiên; vẫn không giãn (flex: none).
+  assert.match(css, /#actions > \.nut\.hh-viec-khac \{ flex: none; order: -1; \}/);
+  assert.match(css, /#actions:not\(\[data-chi="rong"\]\):has\(> \.hh-viec-khac\) \{ flex-flow: row wrap;/);
   assert.match(don, /const focusSoKhach = \(\): void => \(document\.querySelector<HTMLElement>\('\[data-action="sua-so-khach"\]'\) \?\? actions\.querySelector<HTMLElement>\('\[data-action="viec-khac"\]'\)\)\?\.focus\(\);/, "lưu số khách xong, nút đã nằm trong «⋯»: tiêu điểm về «⋯» mới");
 });
 
@@ -89,12 +91,12 @@ test("CT-5: cột chính theo bản vẽ 1280 — Dịch vụ lên đầu, rồi
   const thuTu = [
     "renderServices(order, a.locked",
     'tieuDe: "Khách hàng"',
-    "khoiDuaDonDon(order, suaChuyen, viecDuaDon, themDuaDon, laTaiKhoanDoiTac(staff!))",
+    "khoiDuaDonDon(order, suaChuyen, viecDuaDon, laTaiKhoanDoiTac(staff!))",
     "khoiHanhKhachDon(khachDon",
     'id: "phan-doi-tac"',
     'id: "ve-don"',
     'id: "anh-ban-giao"',
-    'tieuDe: "Lịch sử"',
+    '"data-khoi": "lich-su"',
     "[tienCard(order)",
   ];
   const so = thuTu.map((mau) => {
@@ -129,7 +131,7 @@ test("CT-7: khối Thanh toán — «Nhập khoản thu» đứng trước «QR 
 });
 
 test("CT-8: khối Lịch sử bày hai cột giờ | việc bằng cặp nhãn và giá trị của khung; giữ giờ đủ ngày tháng năm, tên người làm, dòng chi tiết, mục «Số khách qua các lần sửa»", () => {
-  const ls = don.slice(don.indexOf('tieuDe: "Lịch sử"'), don.indexOf("khoiLichSuSoKhach(dongLichSuHienThi("));
+  const ls = don.slice(don.indexOf("const lichSuGap = taoKhoiGap("), don.indexOf("khoiLichSuSoKhach(dongLichSuHienThi("));
   assert.ok(ls.length > 0);
   assert.match(ls, /cap\(\s*dateTime\(e\.at\),/, "cột giờ: đủ ngày tháng năm (dateTime), không bỏ năm như bản vẽ");
   assert.match(ls, /`\$\{actionLabel\(e\.action\)\}\$\{e\.staffName \? ` · \$\{e\.staffName\}` : ""\}`/, "tên người làm (chỉ Toàn quyền nhận) giữ như cũ");
@@ -137,6 +139,10 @@ test("CT-8: khối Lịch sử bày hai cột giờ | việc bằng cặp nhãn 
   assert.match(ls, /role: "list"/);
   assert.match(ls, /role: "listitem"/);
   assert.match(don, /khoiLichSuSoKhach\(dongLichSuHienThi\(lichSuSoKhach, vnd\)\)/);
+  // Thu gọn (chủ dự án 26/12/2026): đóng sẵn, tên khối là nút mở (khối gập chung: aria-expanded, aria-controls); chỉ ẨN, không bỏ dòng nào; trang tự vẽ lại thì giữ trạng thái.
+  assert.match(don, /let lichSuMo = false;/);
+  assert.match(don, /mo: lichSuMo,\n\s*khiDoi: \(mo\) => \{ lichSuMo = mo; \},/);
+  assert.match(don, /history\.length\n\s*\? khoiKhung\(\n\s*\{ tieuDe: lichSuGap\.nut, thuoc: \{ "data-khoi": "lich-su", class: "ls-gap" \} \},\n\s*lichSuGap\.than,/);
 });
 
 test("CT-9: khối Hành khách — «x/y khách đã có tên» lên đầu khối, cạnh tên khối (tên khối vẫn là «Hành khách»)", () => {

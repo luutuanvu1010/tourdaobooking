@@ -168,6 +168,14 @@ export const chuGiaDaiLy = (d: { thanhTien: number; hoaHong: number | null; giaD
  */
 export const chuTongGiaDaiLy = (tong: { giaDaiLy: number | null }, dong: readonly { thanhTien: number; hoaHong: number | null }[], dinhDang: (n: number) => string): string =>
   dong.some(dongVuotThanhTien) ? CAU_HOA_HONG_VUOT : tong.giaDaiLy === null ? "Chưa đủ mức" : dinhDang(tong.giaDaiLy);
+/**
+ * Hàng «Tổng thành tiền / Tổng hoa hồng / Tổng giá đại lý» của khối «Phần đối tác» có nói thêm gì không: đơn MỘT dịch vụ mà ba số tổng trùng y ba số của dịch vụ đó thì không (chủ dự án
+ * 26/12/2026). Còn dòng «Phí đưa đón» (`coPhi`) thì giữ cả hàng, để thấy số nào cộng ra «Đối tác trả Công ty».
+ */
+export const canHangTong = (d: { dong: readonly { thanhTien: number; hoaHong: number | null; giaDaiLy: number | null }[]; tong: { thanhTien: number; hoaHong: number | null; giaDaiLy: number | null } }, coPhi: boolean): boolean => {
+  const mot = d.dong.length === 1 ? d.dong[0]! : null;
+  return coPhi || mot === null || mot.thanhTien !== d.tong.thanhTien || mot.hoaHong !== d.tong.hoaHong || mot.giaDaiLy !== d.tong.giaDaiLy;
+};
 /** Ô hoa hồng trong bảng của Đối tác: null = Công ty chưa cài mức cho dòng đó. */
 export const chuHoaHongDoiTac = (v: number | null, dinhDang: (n: number) => string): string => (v === null ? "Chờ Công ty cài mức" : dinhDang(v));
 /** Khối nhà cung cấp (chỉ người có `supply.terms.view` nhận được từ máy chủ). */

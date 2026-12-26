@@ -112,20 +112,21 @@ export interface OrderActions {
  * trách (`seesOnlyAssignedOrders`) — họ LÀ người phụ trách nhưng ô `order.modify` của FIELD là `none` (chỉ người phụ trách thuộc bán hàng mới sửa được
  * như người lập, ADR-0009) — nên câu chung "… người phụ trách đơn … mới được sửa" mâu thuẫn với chính họ (vòng sửa 1 sau kiểm độc lập lượt 1 ADR-0030,
  * phát hiện I-2). Câu cho họ chỉ nói điều TRANG NÀY không làm và nhờ ai; đơn đã xác nhận thì chỉ tới mục "Việc của tôi" (nơi có nút của HDV, `myJobActions`)
- * mà không hứa nút cụ thể (đã qua ngày đi thì không còn nút huỷ). Người khác giữ câu cũ.
+ * mà không hứa nút cụ thể (đã qua ngày đi thì không còn nút huỷ).
  */
-export function khongQuyenSuaText(input: { ownerName: string; status: OrderStatus; viewer: Pick<PermissionHolder, "permissions">; suaSoKhach?: boolean }): string {
+export function khongQuyenSuaText(input: { ownerName: string; status: OrderStatus; viewer: Pick<PermissionHolder, "permissions"> }): string {
   const { ownerName, status, viewer } = input;
   if (seesOnlyAssignedOrders(viewer)) {
     return status === "confirmed"
-      ? `Hướng dẫn viên không sửa, xác nhận hoặc huỷ đơn ở trang này. Việc hướng dẫn viên làm được với đơn đã xác nhận nằm ở mục “Việc của tôi” (trang Tôi); việc khác, nhờ ${ownerName} (người lập đơn) hoặc văn phòng.`
-      : `Hướng dẫn viên không sửa, xác nhận hoặc huỷ đơn ở trang này — cần đổi gì, nhờ ${ownerName} (người lập đơn) hoặc văn phòng.`;
+      ? `Hướng dẫn viên không sửa hoặc huỷ đơn ở đây: việc của bạn nằm ở mục “Việc của tôi” (trang Tôi); việc khác, nhờ ${ownerName} (người lập đơn) hoặc văn phòng.`
+      : `Hướng dẫn viên không sửa, xác nhận hoặc huỷ đơn ở đây; cần đổi gì, nhờ ${ownerName} (người lập đơn) hoặc văn phòng.`;
   }
-  const goc = `Chỉ ${ownerName} (người lập đơn), Hướng dẫn viên của đơn hoặc quản trị viên mới được sửa, xác nhận hoặc huỷ đơn này.`;
-  // ADR-0063 D1 (phiếu kiểm A2 V-1): Kế toán / Quản trị có nút "Sửa số khách dịch vụ" — nói rõ để câu "chỉ … mới được sửa" không mâu thuẫn. Từ lô 2 (05/12, CT-2)
-  // nút nằm trong «⋯» cuối thanh việc nên câu chỉ đường tới đó.
-  return input.suaSoKhach ? `${goc} Số khách thì bạn sửa được: bấm ⋯ rồi chọn “Sửa số khách dịch vụ”.` : goc;
+  // Đơn đã xác nhận thì không còn việc «xác nhận» để nói tới. Lối sửa số khách của Kế toán / Quản trị đã nằm ở câu khoá ngay trên (`cauKhoaXacNhan`) nên không nhắc lại ở đây.
+  return `Chỉ ${ownerName} (người lập đơn), Hướng dẫn viên của đơn hoặc quản trị viên mới được ${status === "confirmed" ? "sửa hoặc huỷ" : "sửa, xác nhận hoặc huỷ"} đơn này.`;
 }
+
+/** Đơn đã đóng: đã huỷ, «Đối tác đã trả đủ» hoặc Hoàn thành. Việc chờ còn trống (chờ người nhận, chờ đủ tên) không còn nghĩa ở đơn này nên màn không nhắc (chủ dự án 26/12/2026). */
+export const donDaDong = (o: { status: OrderStatus; deliveredAt: string | null; completedAt: string | null }): boolean => o.status === "cancelled" || o.deliveredAt !== null || o.completedAt !== null;
 
 /** Câu khi mở biểu mẫu sửa của đơn đang ở Thùng rác (ADR-0238 Đ1 — chỉ Toàn quyền tới được: người khác nhận 410). Chữ chờ chủ chọn (bảng tham chiếu, «cho-chon»). */
 export const CAU_SUA_DON_THUNG_RAC = "Đơn này đã bị xoá nên không sửa được. Mở trang đơn, bấm «Khôi phục» trước.";
@@ -193,17 +194,11 @@ export function suaKhachDuoc(viewer: PermissionHolder, ownerId: string, canModif
 }
 
 /**
- * Câu khoá của đơn đã xác nhận theo những gì người xem còn sửa được (D5 — bản vẽ M3: câu cũ hứa "chỉ sửa được thông tin chuyến"). Sau ADR-0063 D1 số khách
- * KHÔNG còn khoá với người lập đơn / Kế toán / Quản trị / Toàn quyền (nút "Sửa số khách dịch vụ", `suaSoKhach`) và HDV phụ trách (Việc của tôi), nên câu gốc
- * chỉ nói dịch vụ và đơn giá (phiếu kiểm A2 V-1).
+ * Câu khoá của đơn đã xác nhận: nói cái gì đã khoá. Những phần còn sửa được đều có nút ngay trên màn («Sửa thông tin chuyến», «Sửa đưa đón», «Sửa danh sách hành khách») nên câu không kể lại
+ * (chủ dự án 26/12/2026: bỏ chỗ dư). Riêng số khách (ADR-0063 D1) nằm khuất trong «⋯» nên vẫn chỉ đường, chỉ khi nút đó thật sự có.
  */
-export function cauKhoaXacNhan(suaChuyen: boolean, suaKhach: boolean, suaSoKhach = false): string {
-  const goc = "Đơn đã xác nhận: dịch vụ và đơn giá đã khoá.";
-  const con = [...(suaSoKhach ? ["số khách (bấm ⋯ rồi chọn “Sửa số khách dịch vụ”)"] : []), ...(suaChuyen ? ["thông tin chuyến", "đưa đón"] : []), ...(suaChuyen || suaKhach ? ["danh sách hành khách"] : [])];
-  if (con.length === 0) return goc;
-  const ds = con.length === 1 ? con[0]! : `${con.slice(0, -1).join(", ")} và ${con[con.length - 1]}`;
-  return `${goc} Còn sửa được ${ds}.`;
-}
+export const cauKhoaXacNhan = (suaSoKhach: boolean): string =>
+  `Đơn đã xác nhận: dịch vụ và đơn giá đã khoá.${suaSoKhach ? " Đổi số khách: bấm ⋯ rồi chọn “Sửa số khách dịch vụ”." : ""}`;
 
 /**
  * YC-0016 (24/10): đơn nháp lưu được khi chưa chọn ngày khởi hành, nhưng máy chủ chặn xác nhận (`repository.ts`, câu UPDATE xác nhận). Trang đơn khoá nút

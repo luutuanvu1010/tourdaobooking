@@ -4,7 +4,7 @@
 // 404 ⇒ ẩn khối LẶNG LẼ (Đối tác không có phần ở đơn này, hoặc đơn không có phần đối tác — Ruling 18); lỗi khác ⇒ dòng lỗi trong khối kèm nút tải lại.
 // Quyết định ẩn/hiện, chữ và dựng thân ghi tay ở src/shared/phan-doi-tac-hien-thi.ts (có bài, và bài nối với route thật); tệp này chỉ dựng DOM. Không innerHTML.
 import {
-  CAU_CHO_CAI_MUC, NHAN_DOI_TAC_TRA_CONG_TY, TIEU_DE_DOI_TAC, TIEU_DE_LOI, TIEU_DE_VAN_PHONG, canhBaoHaMucTay, canhBaoThieuMuc, chuGiaDaiLy, chuHoaHongDoiTac, chuNhaCungCap, chuTongGiaDaiLy, chuTongHoaHong, chuTraCongTy, demLyDo, docThanGhiTay, ghiChuTrangThai, hienNutGhiTay, nhanNguoiHuong,
+  CAU_CHO_CAI_MUC, NHAN_DOI_TAC_TRA_CONG_TY, TIEU_DE_DOI_TAC, TIEU_DE_LOI, TIEU_DE_VAN_PHONG, canHangTong, canhBaoHaMucTay, canhBaoThieuMuc, chuGiaDaiLy, chuHoaHongDoiTac, chuNhaCungCap, chuTongGiaDaiLy, chuTongHoaHong, chuTraCongTy, demLyDo, docThanGhiTay, ghiChuTrangThai, hienNutGhiTay, nhanNguoiHuong,
   type FormGhiTay, type LoiGhiTay, type NguoiBanForm, type TruongGhiTay,
 } from "../src/shared/phan-doi-tac-hien-thi";
 import { hienNutChupBu } from "../src/shared/ben-kia-hien-thi";
@@ -124,14 +124,16 @@ export async function initPhanDoiTac(host: HTMLElement, v: PhanDoiTacVao): Promi
       trangThai ? h("p", { class: "pdt-trang-thai" }, h("span", { class: "chip chip-muted" }, trangThai)) : null,
       hienNutChupBu(v.coGhiTay, d) ? khoiChupBu() : null,
       h("div", { class: "pdt-ds" }, ...d.dong.map((x) => dongVanPhong(x, coNut, daChup))),
-      h(
-        "dl",
-        { class: "pdt-luoi pdt-tong" },
-        o("Tổng thành tiền", vnd(d.tong.thanhTien)),
-        o("Tổng hoa hồng", chuTongHoaHong(d.tong.hoaHong, vnd)),
-        o("Tổng giá đại lý", chuTongGiaDaiLy(d.tong, d.dong, vnd)),
-        ...dongPhiBenDat(d, NHAN_DOI_TAC_TRA_CONG_TY),
-      ),
+      canHangTong(d, v.phiBenDat === true)
+        ? h(
+            "dl",
+            { class: "pdt-luoi pdt-tong" },
+            o("Tổng thành tiền", vnd(d.tong.thanhTien)),
+            o("Tổng hoa hồng", chuTongHoaHong(d.tong.hoaHong, vnd)),
+            o("Tổng giá đại lý", chuTongGiaDaiLy(d.tong, d.dong, vnd)),
+            ...dongPhiBenDat(d, NHAN_DOI_TAC_TRA_CONG_TY),
+          )
+        : null,
     ];
   }
 
