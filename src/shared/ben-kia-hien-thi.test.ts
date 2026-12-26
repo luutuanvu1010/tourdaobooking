@@ -106,7 +106,9 @@ test("form lập / sửa đơn — ô giảm giá của tài khoản chỉ giá 
   assert.equal(khong.cau, "Đơn này không giảm giá được.");
   for (const c of [huong.cau, khong.cau]) assert.ok(!/hoa hồng/i.test(c), c);
   assert.ok(!khong.cau.includes("tạm chưa"), khong.cau);
-  assert.deepEqual(B.oGiamGiaChiGiaDanhMuc({ laDoiTac: false, laThucTap: true, duocHuong: false }), { khoa: true, cau: "Tài khoản Thực tập không được giảm giá." });
+  assert.deepEqual(B.oGiamGiaChiGiaDanhMuc({ laDoiTac: false, laThucTap: true, duocHuong: false }), { khoa: true, cau: "Tài khoản Thực tập không được giảm giá.", an: true });
+  // ADR-0295 Đ-B (lượt sửa 27/12): chỉ ô của Thực tập thuần được bỏ khỏi màn; ô khoá của Đối tác vẫn hiện kèm lý do.
+  assert.equal("an" in khong || "an" in huong, false);
   assert.equal(B.oGiamGiaChiGiaDanhMuc({ laDoiTac: true, laThucTap: true, duocHuong: true }).khoa, true, "Đối tác + Thực tập: máy chủ trần 0");
 });
 

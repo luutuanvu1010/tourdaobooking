@@ -129,6 +129,12 @@ export const nutXacNhanDoiChieu = (loai: LoaiDoiChieu): string | null => (loai =
 export const cauCanhBaoGiamGia = (c: { vuot: number } | null, dinhDang: (n: number) => string): string | null =>
   c && c.vuot > 0 ? `Giảm giá đang lớn hơn hoa hồng ${dinhDang(c.vuot)} — đại lý chịu phần này.` : null;
 
+/**
+ * Cùng cảnh báo trên, gửi cho tài khoản Đối tác (ADR-0295 Đ-E1; người kiểm độc lập 27/12/2026 bắt câu cũ còn chữ «hoa hồng» ở trang đơn): dùng lại câu trần của Đối tác (`cauTranDoiTac`),
+ * không đặt khái niệm mới. Trần = giảm giá hiệu lực trừ phần vượt (chính là số máy chủ đem so), không âm.
+ */
+export const cauCanhBaoGiamGiaDoiTac = (c: { vuot: number } | null, giamGiaHieuLuc: number): string | null => (c && c.vuot > 0 ? cauTranDoiTac(Math.max(0, giamGiaHieuLuc - c.vuot)) : null);
+
 /** Câu trần giảm giá theo hoa hồng của đơn (ADR-0079 điều 8): MỘT nguồn cho máy chủ (`viPhamTranGiamGia`) và form lập / sửa đơn. */
 export const CAU_TRAN_HOA_HONG = (tran: number): string => `Giảm tối đa ${tran.toLocaleString("vi-VN")} ₫ (bằng hoa hồng của đơn).`;
 
@@ -152,10 +158,10 @@ export const lyDoCanTaiLai = (ma: string): boolean => ma === "stale";
  * (`benDatCuaToi` của `/api/auth/me` khác null — máy chủ ép bên đặt về chính họ) giảm được tới hoa hồng của đơn ⇒ mở ô; Đối tác không hưởng và Thực tập (kể cả Đối tác +
  * Thực tập) trần 0 ⇒ khoá. Máy chủ vẫn kiểm lại khi lưu (`viPhamTranGiamGia`).
  */
-export function oGiamGiaChiGiaDanhMuc(v: { laDoiTac: boolean; laThucTap: boolean; duocHuong: boolean }): { khoa: boolean; cau: string } {
+export function oGiamGiaChiGiaDanhMuc(v: { laDoiTac: boolean; laThucTap: boolean; duocHuong: boolean }): { khoa: boolean; cau: string; /** ADR-0295 Đ-B: ô đang khoá thì bỏ hẳn khỏi màn (Thực tập thuần). */ an?: true } {
   if (v.laDoiTac && !v.laThucTap && v.duocHuong) return { khoa: false, cau: "Giảm giá được tới một mức tối đa của đơn; Nền tảng báo số cụ thể nếu vượt khi lưu." };
   if (v.laDoiTac) return { khoa: true, cau: "Đơn này không giảm giá được." };
-  return { khoa: true, cau: "Tài khoản Thực tập không được giảm giá." };
+  return { khoa: true, cau: "Tài khoản Thực tập không được giảm giá.", an: true };
 }
 
 /**

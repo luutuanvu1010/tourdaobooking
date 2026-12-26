@@ -176,3 +176,20 @@ test("C1: dòng «Hạn trả … · còn nợ …» của đơn Trả sau khôn
   assert.match(don, /dongTraSauDon\(order, chiDuocGiao \? null : \(traSauDon \?\? null\)/);
   assert.match(don, /const chiDuocGiao = seesOnlyAssignedOrders\(staff!\);/);
 });
+
+import { cauCanhBaoGiamGia, cauCanhBaoGiamGiaDoiTac } from "./shared/ben-kia-hien-thi.ts";
+test("E1: trang đơn — câu cảnh báo giảm giá vượt gửi cho tài khoản Đối tác không có chữ «hoa hồng» (dùng câu trần đã có); văn phòng giữ câu cũ", () => {
+  const vnd = (n: number) => `${n.toLocaleString("vi-VN")} ₫`;
+  assert.equal(cauCanhBaoGiamGiaDoiTac({ vuot: 20_000 }, 72_500), "Giảm tối đa 52.500 ₫ cho đơn này.");
+  assert.equal(cauCanhBaoGiamGiaDoiTac({ vuot: 80_000 }, 72_500), "Đơn này chưa giảm giá được.");
+  assert.equal(cauCanhBaoGiamGiaDoiTac(null, 72_500), null);
+  assert.equal(cauCanhBaoGiamGiaDoiTac({ vuot: 0 }, 72_500), null);
+  assert.equal(cauCanhBaoGiamGia({ vuot: 20_000 }, vnd), "Giảm giá đang lớn hơn hoa hồng 20.000 ₫ — đại lý chịu phần này.");
+  assert.match(don, /const vuotHoaHong = holdsPartner\(staff!\) \? cauCanhBaoGiamGiaDoiTac\(canhBaoGiamGia, order\.giamGiaHieuLuc\) : cauCanhBaoGiamGia\(canhBaoGiamGia, vnd\);/);
+});
+
+test("B: màn Tạo đơn của Thực tập không còn ô «Giảm giá» luôn khoá và câu kèm theo; đơn cũ đã có giảm giá thì ô còn để đưa về 0", () => {
+  const form = doc("web/order-form.ts");
+  assert.match(form, /discountEl\.readOnly = o\.khoa && num\("discount"\) === 0;\n    if \(o\.an && discountEl\.readOnly\) discountEl\.closest<HTMLElement>\("\.o-kem-goi-y"\)!\.hidden = true;\n    else hint = datHint\(o\.cau\);/);
+  assert.match(doc("public/order-form.html"), /<div class="o-kem-goi-y" data-cot="6"><label class="o-noi"><span class="o-noi-khung"><input id="discount"/, "khung bao ô giảm giá mà màn ẩn");
+});

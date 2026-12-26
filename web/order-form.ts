@@ -1905,11 +1905,12 @@ mocPhut = await layMoc;
   };
   let hint: HTMLElement | null = null;
   if (retailOnly) {
-    // Sổ đại lý đợt 2 (Task 7 → Task 12): Đối tác ĐƯỢC HƯỞNG giảm được tới hoa hồng của đơn ⇒ ô mở; Đối tác không hưởng / Thực tập trần 0 ⇒ khoá (đơn cũ đã lưu giảm giá > 0
+    // Sổ đại lý đợt 2 (Task 7 → Task 12): Đối tác ĐƯỢC HƯỞNG giảm được tới hoa hồng của đơn ⇒ ô mở; Đối tác không hưởng trần 0 ⇒ khoá; Thực tập trần 0 ⇒ BỎ ô khỏi màn (ADR-0295 Đ-B: ô luôn khoá là thông tin thừa; máy chủ vẫn chặn) (đơn cũ đã lưu giảm giá > 0
     // thì vẫn để sửa được — đưa về 0). Luật chọn ở src/shared/ben-kia-hien-thi.ts; máy chủ kiểm lại khi lưu.
     const o = oGiamGiaChiGiaDanhMuc({ laDoiTac: holdsPartner(staff), laThucTap: holdsIntern(staff), duocHuong: benDatCuaToi() != null });
     discountEl.readOnly = o.khoa && num("discount") === 0;
-    hint = datHint(o.cau);
+    if (o.an && discountEl.readOnly) discountEl.closest<HTMLElement>(".o-kem-goi-y")!.hidden = true;
+    else hint = datHint(o.cau);
   }
   // Việc 5 (b1): form Đối tác không còn ô đặt cọc ⇒ khối gập chỉ còn câu giảm giá; câu đó nằm dưới ô (ô khoá) thì khối gập trống — ẩn luôn nút, không để nút mở ra khoảng trống.
   if (gapGiaiThich) gapGiaiThich.nut.hidden = !coODatCoc && !gapGiaiThich.than.querySelector("#discount-hint");

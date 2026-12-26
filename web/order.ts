@@ -63,7 +63,7 @@ import { GHI_CHU_HUY_TOI_DA, NHOM_HUY_NHAN, luaChonLyDo, nhanNhomHuy } from "../
 import { nhanTienDaTra as nhanTienLuat } from "../src/shared/nhan-tien";
 import { ngayDayDu } from "../src/shared/vn-date";
 import { cauNhacKhoan, quaHanDoiChieu, soNgayCho } from "../src/shared/doi-chieu-hien-thi";
-import { NHAN_O_THU_CHO, cauThayFormGhiThu, hinhThucChoPhep, luaChonNguoiThuSoKeToan, cauBenKiaDaNhan, cauCanhBaoGiamGia, cauChoKeToan, laBenKia, luaChonNguoiThu, luaChonThuCho, lyDoCanTaiLai, nguoiThuTuGiaTri, oThuCho } from "../src/shared/ben-kia-hien-thi";
+import { NHAN_O_THU_CHO, cauThayFormGhiThu, hinhThucChoPhep, luaChonNguoiThuSoKeToan, cauBenKiaDaNhan, cauCanhBaoGiamGia, cauCanhBaoGiamGiaDoiTac, cauChoKeToan, laBenKia, luaChonNguoiThu, luaChonThuCho, lyDoCanTaiLai, nguoiThuTuGiaTri, oThuCho } from "../src/shared/ben-kia-hien-thi";
 import { boSoNoTrongCau } from "../src/shared/an-gia-hdv";
 import { cauMoc, changDuoiMoc, tomTatChanXacNhan, type ChangCanDatGap } from "../src/shared/dat-gap-hien-thi";
 import { NO_BOOKER_VALUE } from "../src/shared/booker";
@@ -773,7 +773,7 @@ function tienCard(order: Order): HTMLElement {
   const daXacNhan = order.status === "confirmed" && !chiCanThu;
   const nhac = cauNhacSoKhach({ tongAm: daXacNhan ? canhBaoGiamGiaVuot(order) : null, khuyenMai: daXacNhan ? canhBaoKhuyenMai : null });
   for (const c of nhac) rows.push(h("p", { class: c.muc === "do" ? "dd-canh-xn is-do" : "dd-canh-xn", "data-canh-bao": c.khoa }, icon("alert", 16), c.cau));
-  const vuotHoaHong = cauCanhBaoGiamGia(canhBaoGiamGia, vnd);
+  const vuotHoaHong = holdsPartner(staff!) ? cauCanhBaoGiamGiaDoiTac(canhBaoGiamGia, order.giamGiaHieuLuc) : cauCanhBaoGiamGia(canhBaoGiamGia, vnd); // ADR-0295 Đ-E1: tài khoản Đối tác không đọc chữ «hoa hồng»
   if (vuotHoaHong) rows.push(h("p", { class: "dd-canh-xn is-do", "data-canh-bao": "giam-gia-vuot-hoa-hong" }, icon("alert", 16), vuotHoaHong));
   const lanThu =
     t && t.lanThu.length && !chiCanThu
