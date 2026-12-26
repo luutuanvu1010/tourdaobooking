@@ -7,6 +7,7 @@ import { CAU_XOA_HAN, TOI_DA_XOA_HAN } from "./xoa-han.ts";
  * docs/superpowers/specs/2026-12-26-de-xuat-sua-luat-xoa-han-nguoi.md). Không phát hành bản có `true` trước khi luật gốc v5.0.0 có hiệu lực (ADR-0291, dòng Trạng thái). `false` = từ chối như cũ.
  */
 export const XOA_HAN_NGUOI_CO_TAI_KHOAN: boolean = true;
+export const CAU_MAT_CA_HO_SO = "Mất cả tài khoản đăng nhập lẫn hồ sơ Danh bạ của người này.";
 export const CAU_NHAT_KY_MAT_TEN = "Nhật ký cũ của người này sẽ hiện «Người dùng đã xoá».";
 
 export const LOAI_XOA_HAN = [

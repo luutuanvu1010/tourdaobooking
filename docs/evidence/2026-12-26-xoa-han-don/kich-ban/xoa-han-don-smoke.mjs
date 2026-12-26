@@ -170,6 +170,9 @@ try {
     assert.equal(await p.ev(`document.querySelectorAll('#tr-ho-so [data-action="khoi-phuc"], #tr-ho-so .dong a').length`), 0);
     assert.ok(await p.ev(`document.querySelectorAll('#tr-loc button').length > 5 && document.querySelector('#tr-loc').getClientRects().length > 0`), "hàng lọc hiện với Quản trị");
     assert.equal(await p.ev(`!!document.querySelector('#tr-loc [data-loc="tai_khoan"]')`), false);
+    assert.deepEqual((await p.ev(`[...document.querySelectorAll('#tr-ho-so .dong [data-action="xoa-han"]')].map((b) => b.getAttribute('aria-label'))`)).sort(), ["Xoá hẳn Khách Còn Đơn Mua", "Xoá hẳn Nguyễn Hồ Sơ Một", "Xoá hẳn Trần Hồ Sơ Hai"]);
+    assert.ok(!(await p.ev(chu("#tr-doan-dan"))).includes("chỉ thấy đơn"));
+    await p.waitFor(`document.querySelector('#tr-phieu-dang-ky').getClientRects().length >= 0 && !document.querySelector('#tr-phieu-dang-ky-trang-thai [data-loi]') && !document.querySelector('#tr-phieu-dang-ky').innerText.includes('Thử lại')`, "khối phiếu đăng ký đọc được", 8000);
     await p.ev(click('#tr-ho-so [data-action="chon-tat-ca"]'));
     await chup(p, "4a-ho-so-390", MOB);
     await axe(p, "khối hồ sơ 390");
@@ -177,13 +180,17 @@ try {
     await p.waitFor(`!!document.querySelector('#xoa-han-pin')`, "hộp", 12000);
     assert.equal(await p.ev(chu(".sheet-title")), "Xoá hẳn 2 mục?");
     const than = await p.ev(chu(".sheet-body"));
-    assert.ok(than.includes("Không xoá hẳn được") && than.includes("còn 1 đơn đang dùng"), than);
+    assert.ok(than.includes("Không xoá hẳn được") && than.includes("Còn 1 đơn đang đứng tên hồ sơ này nên chưa xoá hẳn được.") && !than.includes("Hãy xoá hẳn"), than);
     assert.equal(await p.ev(noCode), "");
+    // Hộp dài mở ở ĐẦU: câu «Không khôi phục được» nằm trong khung nhìn; tiêu điểm ở hộp.
+    assert.ok(await p.ev(`(() => { const s = document.querySelector('.sheet-body strong').getBoundingClientRect(), b = document.querySelector('.sheet-body').getBoundingClientRect(); return s.top >= b.top - 1 && s.bottom <= Math.min(b.bottom, innerHeight); })()`), "câu «Không khôi phục được» phải thấy ngay");
+    assert.ok(await p.ev(`document.querySelector('.sheet').contains(document.activeElement)`), "tiêu điểm trong hộp");
     await chup(p, "4b-hop-390", MOB);
     await axe(p, "hộp hồ sơ 390");
     await p.ev(go("#xoa-han-ly-do", "Dọn hồ sơ thử"));
     await p.ev(go("#xoa-han-pin", QT.pin));
-    await p.ev(`${nutHop("Xoá hẳn")}.click()`);
+    const dangGui = await p.ev(`(() => { const n = ${nutHop("Xoá hẳn")}; n.focus(); n.click(); const t = document.querySelector('.sheet [role=status]'); return { trong: document.querySelector('.sheet').contains(document.activeElement), chu: t?.innerText ?? '' }; })()`);
+    assert.ok(dangGui.trong && /Đang xoá/.test(dangGui.chu), `đang gửi: tiêu điểm ở lại hộp, có vùng đọc: ${JSON.stringify(dangGui)}`);
     await p.waitFor(`(document.querySelector('.sheet-body')?.innerText ?? '').includes('Đã xoá hẳn 2 mục')`, "kết quả", 30000);
     await chup(p, "4c-ket-qua-390", MOB);
     await p.ev(`${nutHop("Đóng")}.click()`);
@@ -203,6 +210,7 @@ try {
     await p.ev(click(`${dong} [data-action="xoa-han"]`));
     await p.waitFor(`!!document.querySelector('#xoa-han-pin')`, "hộp", 12000);
     assert.ok((await p.ev(chu(".sheet-body"))).includes("Nhật ký cũ của người này sẽ hiện «Người dùng đã xoá»."));
+    assert.ok((await p.ev(chu(".sheet-body"))).includes("Mất cả tài khoản đăng nhập lẫn hồ sơ Danh bạ của người này."));
     await chup(p, "5b-hop-1280", RONG);
     await axe(p, "hộp tài khoản 1280");
     await p.ev(go("#xoa-han-ly-do", "Dọn tài khoản thử"));

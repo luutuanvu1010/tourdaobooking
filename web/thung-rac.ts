@@ -1,4 +1,4 @@
-// Trang «Dữ liệu đã xoá» (/thung-rac — ADR-0238 Đ6; ADR-0240 Đ4 đổi tên, đường dẫn giữ nguyên). Toàn quyền, và Quản trị với riêng khối đơn (ADR-0288): chốt chặn trình duyệt là CHÍNH hàm của bảng mục
+// Trang «Dữ liệu đã xoá» (/thung-rac — ADR-0238 Đ6; ADR-0240 Đ4 đổi tên, đường dẫn giữ nguyên). Toàn quyền, và Quản trị để «Xoá hẳn», không khối tài khoản (ADR-0288, 0291): chốt chặn trình duyệt là CHÍNH hàm của bảng mục
 // (`moTrang("thungRac")` = ô order.purge); máy chủ kiểm lại ở mọi route. Các khối, đúng thứ tự `LOAI_DA_XOA`, và hàng nút lọc theo loại (Đ6 — ADR-0238 Phần 2, Task 7):
 //   - «Đơn hàng»: `GET /api/orders/thung-rac` — mỗi đơn đã xoá một dòng (mã đơn mở trang đơn — Toàn quyền mở thẳng được, kể cả nháp người lập đã tự xoá (C6); tên khách; ai xoá;
 //     lúc nào; lý do), «Khôi phục» → `POST /api/orders/:id/khoi-phuc`.
@@ -113,7 +113,7 @@ function gomXoaHan(l: Exclude<LoaiDaXoa, "don">, x: unknown, dong: HTMLElement):
   const boc = h("span", { class: "chon-dong" });
   dau.replaceWith(boc);
   boc.append(thanhChon.get(l)!.oChon(chon), dau);
-  const nut = h("button", { type: "button", class: "nut", "data-cap": "nguy-hiem", "data-action": "xoa-han" }, "Xoá hẳn");
+  const nut = h("button", { type: "button", class: "nut", "data-cap": "nguy-hiem", "data-action": "xoa-han", "aria-label": `Xoá hẳn ${m.ten}` }, "Xoá hẳn");
   nut.addEventListener("click", () => void hopXoaHanLoai([m], nut, () => void taiHet()));
   khoiPhuc?.remove();
   dong.append(h("span", { class: "thanh-nut" }, duocKhoiPhuc ? khoiPhuc : null, nut));
@@ -204,7 +204,7 @@ function dongDon(d: Api.DonTrongThungRacDto): HTMLElement {
     taiLai: taiDon,
   });
   const chon = { id: d.id, maDon: d.maDon, ten: d.tenHienThi };
-  const xoaHan = h("button", { type: "button", class: "nut", "data-cap": "nguy-hiem", "data-action": "xoa-han" }, "Xoá hẳn");
+  const xoaHan = h("button", { type: "button", class: "nut", "data-cap": "nguy-hiem", "data-action": "xoa-han", "aria-label": `Xoá hẳn ${d.maDon}` }, "Xoá hẳn");
   xoaHan.addEventListener("click", () => void hopXoaHan([chon], xoaHan, () => void taiDon()));
   return h(
     "div",

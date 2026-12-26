@@ -1,6 +1,6 @@
 // «XOÁ HẲN» MỌI LOẠI KHÁC ĐƠN ở trang «Dữ liệu đã xoá» (ADR-0291; đơn: xoa-han-don.ts, ADR-0288): hộp xác nhận hai pha — XEM TRƯỚC (chỉ đọc: còn vướng gì, có tiền không) rồi gửi lệnh theo lượt nhỏ,
 // mỗi lượt một loại. Mục còn được dùng đứng ngoài lượt, nêu lý do. Máy chủ kiểm lại mọi điều. Cửa một chiều. Không innerHTML.
-import { CAU_NHAT_KY_MAT_TEN, CAU_XOA_HAN_LOAI, type LoaiXoaHan } from "../src/shared/xoa-han-loai";
+import { CAU_MAT_CA_HO_SO, CAU_NHAT_KY_MAT_TEN, CAU_XOA_HAN_LOAI, type LoaiXoaHan } from "../src/shared/xoa-han-loai";
 import { TOI_DA_XOA_HAN } from "../src/shared/xoa-han";
 import { LY_DO_MAX, kiemLyDoXoa } from "../src/shared/thung-rac";
 import { ApiError, api, type Api } from "./api";
@@ -53,12 +53,14 @@ export async function hopXoaHanLoai(muc: readonly MucXoaHan[], opener: HTMLEleme
   const pin = h("input", { type: "password", class: "o", id: "xoa-han-pin", inputmode: "numeric", maxLength: 6, autocomplete: "off", required: true });
   const chungTu = h("input", { type: "checkbox", id: "xoa-han-chung-tu" });
   const loi = h("p", { class: "alert hop-ly-do-loi", role: "alert", hidden: true });
+  /** Vùng đọc cho trình đọc màn hình; nhận tiêu điểm lúc gửi vì mọi ô và nút bị khoá. */
+  const tienDo = h("p", { class: "muted", role: "status", tabindex: -1 });
   const bao = (cau: string, o?: HTMLElement) => { loi.textContent = cau; loi.hidden = false; o?.focus(); };
   replaceChildren(
     bang.body,
     h("div", { class: "sheet-canh-bao" }, icon("alertCircle", 24)),
     h("p", null, h("strong", null, "Không khôi phục được."), " Nội dung và mọi dữ liệu thuộc riêng mục này mất hẳn, chỉ còn nhật ký."),
-    ...(seXoa.some((m) => cua(m)!.matTenNhatKy) ? [h("p", null, CAU_NHAT_KY_MAT_TEN)] : []),
+    ...(seXoa.some((m) => cua(m)!.matTenNhatKy) ? [h("p", null, CAU_MAT_CA_HO_SO), h("p", null, CAU_NHAT_KY_MAT_TEN)] : []),
     ...(coTien ? [h("p", null, "Có mục mang tiền: phần tiền đó cũng mất khỏi sổ.")] : []),
     luoi(null,
       h("div", { class: "khoi" }, h("div", { class: "ds-dong" }, ...seXoa.map((m) => h("div", { class: "dong" }, h("span", { class: "dong-chu" }, h("span", null, m.ten)))))),
@@ -68,11 +70,12 @@ export async function hopXoaHanLoai(muc: readonly MucXoaHan[], opener: HTMLEleme
       truong("Mã PIN của bạn (6 số)", pin),
     ),
     loi,
+    tienDo,
   );
   const tieuDeHop = document.querySelector(".sheet-title"); // có mục đứng ngoài lượt thì câu hỏi nêu đúng số sẽ xoá
   if (tieuDeHop && seXoa.length < muc.length) tieuDeHop.textContent = seXoa.length === 1 ? `Xoá hẳn «${seXoa[0]!.ten}»?` : `Xoá hẳn ${seXoa.length} mục?`;
   chot.disabled = false;
-  lyDo.focus();
+  bang.body.scrollTop = 0; // hộp dài mở ở đầu: câu «Không khôi phục được» phải thấy ngay; tiêu điểm ở hộp (moBangTruot), không nhảy xuống ô lý do
   for (const o of [lyDo, pin, chungTu]) o.addEventListener("input", () => { loi.hidden = true; });
 
   let dangGui = false;
@@ -85,6 +88,7 @@ export async function hopXoaHanLoai(muc: readonly MucXoaHan[], opener: HTMLEleme
     dangGui = true;
     const khoa = (b: boolean) => { bang.setBusy(b); for (const x of [chot, thoi, lyDo, pin, chungTu]) x.disabled = b; };
     khoa(true);
+    tienDo.focus();
     const luot = chiaLuot(seXoa);
     const daXoa: string[] = [];
     const khongXoa = [...boQua];
@@ -92,6 +96,7 @@ export async function hopXoaHanLoai(muc: readonly MucXoaHan[], opener: HTMLEleme
     let conLai: string[] = [];
     for (const [i, l] of luot.entries()) {
       chot.textContent = `Đang xoá ${daXoa.length} / ${seXoa.length}…`;
+      tienDo.textContent = `Đang xoá ${daXoa.length} / ${seXoa.length}…`;
       const ten = (ma: string) => l.find((m) => m.ma === ma)?.ten ?? ma;
       try {
         const kq = await api<Api.KetQuaXoaHanLoaiResponse>("/api/xoa-han", { method: "POST", body: { loai: l[0]!.loai, ma: l.map((m) => m.ma), lyDo: lyDo.value.trim(), pin: pin.value, xacNhanChungTu: chungTu.checked, luot: maLuot() }, giuTrangKhiHetPhien: true });
@@ -102,6 +107,7 @@ export async function hopXoaHanLoai(muc: readonly MucXoaHan[], opener: HTMLEleme
         if (i === 0 && e instanceof ApiError && typeof e.status === "number" && e.status < 500) {
           khoa(false);
           chot.textContent = "Xoá hẳn";
+          tienDo.textContent = "";
           dangGui = false;
           pin.value = "";
           return bao(loiCua(e), pin);

@@ -252,7 +252,7 @@ const CHO_TK: [string, RegExp, (w: W) => void][] = [
   ["tài khoản gốc", /tài khoản gốc/, (w) => chen(w, "stf_tai_khoan_goc", { staff_id: TK, valid_from_at: "2999-01-01T00:00:00.000Z" })],
   ["Quản trị hệ thống cuối cùng", /Quản trị hệ thống cuối cùng/, (w) => w.sqlite.exec("UPDATE stf_permission SET valid_to_at = valid_from_at WHERE permission_type_code = 'SUPER_ADMIN'")],
   ["hồ sơ công ty chủ", /công ty chủ/, (w) => chen(w, "pty_party_role", { party_id: MA.ho_so![0], role_type_code: "OWNER_COMPANY", valid_from_date: "2026-01-01" })],
-  ["người lập một đơn còn đó", /còn 1 đơn/, (w) => chen(w, "orders", { staff_id: TK })],
+  ["người lập một đơn còn đó", /Còn 1 đơn đang đứng tên/, (w) => chen(w, "orders", { staff_id: TK })],
   ["người thu tiền ở lần thu còn sống", /sổ tiền/, (w) => chen(w, "bil_payment_receipt", { collector_party_id: MA.ho_so![0] })],
   ["phiếu đăng ký sinh ra tài khoản", /phiếu đăng ký/, (w) => chen(w, "dk_registration", { id: "DK_CCCCCCCC", staff_id: TK })],
   ["đơn thành viên gửi lên", /đơn/, (w) => chen(w, "ord_member_submit", { member_staff_id: TK })],
