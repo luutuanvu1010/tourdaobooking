@@ -899,7 +899,7 @@ body[data-khung-goc] .dai-so { display: grid; grid-template-columns: repeat(auto
 body[data-khung-goc] .dai-so > div { display: flex; flex-direction: column; gap: var(--s1); min-width: 0; }
 body[data-khung-goc] .dai-so dt { font-size: var(--fs-label); line-height: var(--lh-20); color: var(--c-text-muted); }
 body[data-khung-goc] .dai-so dd { margin: 0; font-size: var(--fs-step-10); line-height: var(--lh-28); font-variant-numeric: tabular-nums; color: var(--c-text); }
-body[data-khung-goc] .dai-so dd > .o-phu { display: inline; margin-left: var(--s2); }
+body[data-khung-goc] .dai-so dd > .o-phu { display: inline; margin-left: var(--s2); white-space: normal; } /* chỉ con số không ngắt; chữ phụ dài (dải số Điều phối) xuống dòng trong ô, không đè ô bên cạnh */
 body[data-khung-goc] .dai-so dd.o-phu { font-size: var(--fs-label); line-height: var(--lh-20); color: var(--c-text-muted); white-space: normal; } /* dòng phụ dưới con số: «trong đó … chờ …» */
 /* Ô được nhấn của dải số (data-nhan-manh): con số mang màu cảnh báo, chữ vẫn thường (ADR-0234 nguyên tắc 1 — nhấn bằng màu, không bằng độ đậm). Mỗi dải tối đa MỘT ô
    («Quá hạn» của thẻ «Đối tác nợ», Sổ công nợ — đặc tả 2026-12-24-man-tong-no-doi-tac mục 2); trang chỉ gắn khi con số khác 0. */

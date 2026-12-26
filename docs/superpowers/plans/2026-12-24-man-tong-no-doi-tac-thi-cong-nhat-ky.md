@@ -211,6 +211,7 @@ Phiên trên máy của chủ, nhánh `claude/the-doi-tac-no-3121` từ `8bd61fb
 | Phát hiện | Xử lý |
 |---|---|
 | Nặng (M2): ô tổng đè chữ khi số lớn | Khuôn dải số tiền của hai thẻ: ô không bao giờ hẹp hơn con số, hết chỗ thì xuống hàng. Bước đo trong kịch bản Chrome: 320, 360, 390, 430, 768, 1280, tới 9.999.999.999 ₫ |
+| Màn khác dùng cùng khuôn dải số: chỉ có Điều phối | Đo thấy lỗi có sẵn: chữ phụ dài («2 sắp tới hạn chốt · 1 quá hạn chốt») đè ô bên cạnh ở cả năm khổ đo. Đã cho chữ phụ xuống dòng ở khuôn chung; đo lại 360, 390, 430, 768, 1280 không còn đè |
 | Nặng (S8): số nợ không thẳng cột | Hàng hai cột ở mọi khổ (`data-hang-so`): tên, số nợ thẳng mép phải; chữ khác xuống dòng phụ |
 | Nặng (S10): không nói vì sao hai thẻ khác số | Mỗi thẻ một câu (`CAU_KHAC_THE`) |
 | Tiền: «Công ty thu» chờ đối chiếu không hiện là chờ | Cộng `congTyCho`. Đảo ruling R7 ở điểm này |
@@ -219,3 +220,5 @@ Phiên trên máy của chủ, nhánh `claude/the-doi-tac-no-3121` từ `8bd61fb
 | «trong đó trả sau» lặp tổng; chưa nói cách xếp; «Khách lẻ» lệch ô tổng; nút «Mở Phiếu» trùng tên khi đọc; mất tiêu điểm bàn phím; đổi thẻ mất đối tác; ba số khác thứ tự; tên không dấu cách | Đã sửa cả tám; kịch bản Chrome kiểm từng điểm |
 | Chú thích «trả sau» bằng «Đang nợ» sai ở hai ca | Đã sửa chú thích; hai ca ghi ở SYSTEM-DESIGN |
 | `src/modules/dang-ky/duyet-route.test.ts` đỏ oan khi mã ngẫu nhiên chứa «0912» | Soát trên chuỗi đã bỏ UUID, kèm ca chứng minh vẫn bắt số điện thoại thật |
+
+**Kết quả kiểm:** typecheck 0 lỗi; `npm test` 13.213 bài, 13.209 đạt, 0 đỏ, 4 bài «để sau» có sẵn; e2e 11 bộ xanh; kịch bản Chrome của thẻ 33/33, `so-cong-no-so-moi-smoke` 12/12, `so-cong-no-nop-truoc-smoke` 8/8. Đỏ trước xanh sau: bỏ `congTyCho` hoặc `phiaDoiTacGiu` khỏi thẻ thì bài đỏ; chèn số điện thoại vào nhật ký thật thì bài duyệt phiếu đăng ký đỏ.
