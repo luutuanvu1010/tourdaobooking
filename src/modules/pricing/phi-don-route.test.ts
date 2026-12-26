@@ -516,7 +516,7 @@ test("pricing không đọc locations: phi-don-repo.ts không nhắc loc_", () =
 test("điều kiện của dòng mức chỉ được chèn cùng lô tạo mức: một câu INSERT duy nhất, một nơi dùng, một route gọi (lưới thứ hai là bất biến R-PRC-PD-1)", () => {
   const nguon = (f: string) => readFileSync(f, "utf8");
   const tepNhacBang = duyet(join(ROOT, "src")).filter((f) => nguon(f).includes("prc_transfer_fee_condition")).map((f) => f.slice(ROOT.length + 1));
-  assert.deepEqual(tepNhacBang, ["src/modules/pricing/phi-don-repo.ts"], "chỉ phi-don-repo.ts được nhắc bảng điều kiện");
+  assert.deepEqual(tepNhacBang, ["src/modules/pricing/phi-don-repo.ts", "src/modules/pricing/xoa-han-loai-repo.ts" /* ADR-0291: chỉ đếm để từ chối */], "chỉ phi-don-repo.ts được nhắc bảng điều kiện");
   assert.equal((nguonRepo.match(/INSERT INTO prc_transfer_fee_condition/g) ?? []).length, 1, "đúng một câu chèn điều kiện");
   assert.equal((nguonRepo.match(/\bCAU_THEM_DIEU_KIEN\b/g) ?? []).length, 2, "hằng câu chèn điều kiện: một khai báo, MỘT nơi dùng (trong cauThemMucPhiDon)");
   const dung = duyet(join(ROOT, "src")).filter((f) => /\bcauThemMucPhiDon\(/.test(nguon(f)) && !f.endsWith("phi-don-repo.ts"));

@@ -21,7 +21,7 @@ test("S1 (người chấm giao diện 06/12): bảng KẾT QUẢ gọi đơn b�
 
 test("chỉ chuỗi xoá nhiều (đơn: web/xoa-nhieu.ts; dịch vụ: web/xoa-nhieu-dich-vu.ts — đặc tả 2026-12-07), hàm bỏ lượt chung web/bo-luot-don.ts và chuỗi xoá lẻ của trang đơn web/order.ts (đặc tả 2026-12-08 §8) xin giữ trang khi hết phiên, cho đúng lệnh xoá trong lượt; thân lệnh theo mã lượt sinh MỘT lần mỗi lượt (M2)", () => {
   const tep = readdirSync(new URL("../web/", import.meta.url), { recursive: true }).map(String).filter((f) => f.endsWith(".ts") && f !== "api.ts");
-  assert.deepEqual(tep.filter((f) => /\bgiuTrangKhiHetPhien\b/.test(doc(`web/${f}`))).sort(), ["bo-luot-don.ts", "order.ts", "xoa-han-don.ts", "xoa-nhieu-dich-vu.ts", "xoa-nhieu.ts"]); // xoa-han-don: ADR-0288, một lượt nhiều lệnh, hết phiên giữa chừng thì dừng và giữ bảng kết quả
+  assert.deepEqual(tep.filter((f) => /\bgiuTrangKhiHetPhien\b/.test(doc(`web/${f}`))).sort(), ["bo-luot-don.ts", "order.ts", "xoa-han-don.ts", "xoa-han-loai.ts", "xoa-nhieu-dich-vu.ts", "xoa-nhieu.ts"]); // xoa-han-don: ADR-0288, một lượt nhiều lệnh, hết phiên giữa chừng thì dừng và giữ bảng kết quả
   assert.equal(doc("web/order.ts").match(/\bgiuTrangKhiHetPhien\b/g)?.length, 2, "trang đơn: chỉ hai lệnh xoá và huỷ của chuỗi xoá lẻ");
   const t = doc("web/xoa-nhieu.ts");
   assert.match(t, /body: thanLenhXoaNhieu\(lyDo, luot\), giuTrangKhiHetPhien: true/);

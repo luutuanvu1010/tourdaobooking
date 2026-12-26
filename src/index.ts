@@ -30,7 +30,7 @@ import { xoaHanLoaiDangKy } from "./modules/dang-ky";
 import { xoaHanLoaiDispatch } from "./modules/dispatch";
 import { xoaHanLoaiLocations } from "./modules/locations";
 import { xoaHanLoaiOrders } from "./modules/orders";
-import { xoaHanLoaiParties } from "./modules/parties";
+import { goTepHoSoTheoKhoa, xoaHanLoaiParties } from "./modules/parties";
 import { xoaHanLoaiPricing } from "./modules/pricing";
 import { xoaHanLoaiStaff } from "./modules/staff";
 import { xoaHanLoaiVanChuyen } from "./modules/van-chuyen";
@@ -122,7 +122,7 @@ const PHAN_XOA_HAN: readonly PhanXoaHan[] = [xoaHanVanChuyen, xoaHanVe, xoaHanAn
 async function donTepXoaHan(env: Env): Promise<void> {
   await goTepXoaHanBienLai(env);
   await goTepXoaHanAnhBanGiao(env);
-  await goTepXoaHanLoai(env);
+  await goTepLoai(env);
 }
 
 const lapRapXoaHan = (env: Env, request: Request, soDienThoai: string): XoaHanCtx => ({
@@ -151,6 +151,7 @@ export const phanCuaLoai = (loai: LoaiXoaHan): PhanMotLoai[] => {
   const ds = PHAN_XOA_HAN_LOAI.flatMap((p) => { const x = p[loai]; return x ? [x] : []; });
   return [...ds.filter((p) => !p.doc), ...ds.filter((p) => p.doc)];
 };
+const goTepLoai = (env: Env): Promise<void> => goTepXoaHanLoai(env.DB, { ho_so: (k) => goTepHoSoTheoKhoa(env, k) });
 /** `moNguoi` chỉ khung thử truyền (thử trạng thái mở); mã chạy thật luôn theo hằng số. */
 export const lapRapXoaHanLoai = (env: Env, request: Request, soDienThoai: string, moNguoi: boolean = XOA_HAN_NGUOI_CO_TAI_KHOAN): XoaHanLoaiCtx => ({
   phan: phanCuaLoai,
@@ -159,7 +160,7 @@ export const lapRapXoaHanLoai = (env: Env, request: Request, soDienThoai: string
     const kq = await verifyPinThrottled(request, env, soDienThoai, pin);
     return kq.ok ? null : kq.response.status === 401 ? error(401, "invalid_pin", CAU_XOA_HAN_LOAI.pin_sai) : kq.response;
   },
-  donTep: () => goTepXoaHanLoai(env),
+  donTep: () => goTepLoai(env),
 });
 
 /** ADR-0278 Đ2 mục 4, 6: lượt Cron hỏi kho vé cho một đơn đang chờ hạn — còn thiếu không, ngày đi sớm nhất trong các dịch vụ còn thiếu. Đọc lỗi ⇒ null (bỏ qua lượt này). */

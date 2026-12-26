@@ -26,6 +26,7 @@ export const PHU_TRACH = {
   "abg_photo.content_hash": "src/modules/anh-ban-giao/route.test.ts", // ADR-0232: tải, xem, ẩn, xoá Ảnh bàn giao
   "abg_purge_file.storage_key": "src/modules/billing/xoa-han-ghep.test.ts", // ADR-0288: xoá hẳn đơn có ảnh bàn giao, ảnh biên lai
   "bil_purge_file.storage_key": "src/modules/billing/xoa-han-ghep.test.ts",
+  "aud_purge_file.storage_key": "src/xoa-han-loai.test.ts", // ADR-0291
   "abg_photo.thumb_key": "src/modules/anh-ban-giao/route.test.ts",
   "abg_photo.view_key": "src/modules/anh-ban-giao/route.test.ts",
   "abg_photo.hidden_reason": "src/modules/anh-ban-giao/route.test.ts",

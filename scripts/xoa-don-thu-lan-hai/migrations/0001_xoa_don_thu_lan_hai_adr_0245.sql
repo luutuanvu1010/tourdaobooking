@@ -185,9 +185,11 @@ CREATE TRIGGER bil_attribution_no_delete BEFORE DELETE ON bil_attribution
 WHEN NOT EXISTS (SELECT 1 FROM v_ord_purge_ticket ve WHERE ve.order_id = OLD.order_id)
 BEGIN SELECT RAISE(ABORT, 'bil_append_only: bil_attribution chỉ thêm'); END;
 CREATE TRIGGER bil_credit_reminder_no_delete BEFORE DELETE ON bil_credit_reminder
-WHEN NOT EXISTS (SELECT 1 FROM v_ord_purge_ticket ve WHERE ve.order_id = OLD.order_id)
+WHEN NOT EXISTS (SELECT 1 FROM bil_credit_reminder WHERE rowid = OLD.rowid AND ((party_id IN (SELECT code FROM v_aud_purge_ticket WHERE kind = 'ho_so'))))
+  AND (NOT EXISTS (SELECT 1 FROM v_ord_purge_ticket ve WHERE ve.order_id = OLD.order_id))
 BEGIN SELECT RAISE(ABORT, 'bil_append_only: tin nhắc trả sau đã gửi không xoá'); END;
 CREATE TRIGGER bil_credit_tier_default_no_delete BEFORE DELETE ON bil_credit_tier_default
+WHEN NOT EXISTS (SELECT 1 FROM bil_credit_tier_default WHERE rowid = OLD.rowid AND ((tier_code IN (SELECT code FROM v_aud_purge_ticket WHERE kind = 'cap'))))
 BEGIN SELECT RAISE(ABORT, 'bil_append_only: không xoá số gợi ý theo cấp — sửa số'); END;
 CREATE TRIGGER bil_debt_line_no_delete BEFORE DELETE ON bil_debt_line
 WHEN NOT EXISTS (SELECT 1 FROM v_ord_purge_ticket ve WHERE ve.order_id = COALESCE(OLD.order_id, (SELECT p.order_id FROM bil_posting p WHERE p.id = OLD.posting_id)))
@@ -298,49 +300,65 @@ CREATE TRIGGER orders_no_delete BEFORE DELETE ON orders
 WHEN OLD.status <> 'draft'
 BEGIN SELECT RAISE(ABORT, 'order_frozen: đơn không còn ở trạng thái nháp — không xoá; huỷ đơn thì chuyển trạng thái Đã huỷ'); END;
 CREATE TRIGGER prc_commission_rule_no_delete BEFORE DELETE ON prc_commission_rule
+WHEN NOT EXISTS (SELECT 1 FROM prc_commission_rule WHERE rowid = OLD.rowid AND ((purged_at IS NULL AND catalog_code IN (SELECT code FROM v_aud_purge_ticket WHERE kind = 'dich_vu')) OR (purged_at IS NULL AND group_code IN (SELECT code FROM v_aud_purge_ticket WHERE kind = 'nhom_dich_vu')) OR (purged_at IS NULL AND target_tier_code IN (SELECT code FROM v_aud_purge_ticket WHERE kind = 'cap')) OR (purged_at IS NULL AND target_role_code IN (SELECT code FROM v_aud_purge_ticket WHERE kind = 'loai_doi_tac')) OR (purged_at IS NULL AND target_party_id IN (SELECT code FROM v_aud_purge_ticket WHERE kind = 'ho_so'))))
 BEGIN SELECT RAISE(ABORT, 'prc_append_only: không xoá dòng mức — đóng hiệu lực'); END;
 CREATE TRIGGER prc_commission_rule_pax_no_delete BEFORE DELETE ON prc_commission_rule_pax
+WHEN NOT EXISTS (SELECT 1 FROM prc_commission_rule_pax WHERE rowid = OLD.rowid AND ((rule_id IN (SELECT id FROM prc_commission_rule WHERE purged_at IS NULL AND catalog_code IN (SELECT code FROM v_aud_purge_ticket WHERE kind = 'dich_vu'))) OR (rule_id IN (SELECT id FROM prc_commission_rule WHERE purged_at IS NULL AND group_code IN (SELECT code FROM v_aud_purge_ticket WHERE kind = 'nhom_dich_vu'))) OR (rule_id IN (SELECT code FROM v_aud_purge_ticket WHERE kind = 'muc')) OR (rule_id IN (SELECT id FROM prc_commission_rule WHERE purged_at IS NULL AND target_tier_code IN (SELECT code FROM v_aud_purge_ticket WHERE kind = 'cap'))) OR (rule_id IN (SELECT id FROM prc_commission_rule WHERE purged_at IS NULL AND target_role_code IN (SELECT code FROM v_aud_purge_ticket WHERE kind = 'loai_doi_tac'))) OR (rule_id IN (SELECT id FROM prc_commission_rule WHERE purged_at IS NULL AND target_party_id IN (SELECT code FROM v_aud_purge_ticket WHERE kind = 'ho_so')))))
 BEGIN SELECT RAISE(ABORT, 'prc_append_only: số tiền theo loại không xoá được'); END;
 CREATE TRIGGER prc_party_tier_no_delete BEFORE DELETE ON prc_party_tier
+WHEN NOT EXISTS (SELECT 1 FROM prc_party_tier WHERE rowid = OLD.rowid AND ((tier_code IN (SELECT code FROM v_aud_purge_ticket WHERE kind = 'cap')) OR (party_id IN (SELECT code FROM v_aud_purge_ticket WHERE kind = 'ho_so'))))
 BEGIN SELECT RAISE(ABORT, 'prc_append_only: không xoá gắn mức riêng — đóng hiệu lực'); END;
 CREATE TRIGGER prc_rate_tier_no_delete BEFORE DELETE ON prc_rate_tier
 BEGIN SELECT RAISE(ABORT, 'prc_append_only: không xoá mức TA — tắt bằng active = 0'); END;
 CREATE TRIGGER prc_role_tier_no_delete BEFORE DELETE ON prc_role_tier
+WHEN NOT EXISTS (SELECT 1 FROM prc_role_tier WHERE rowid = OLD.rowid AND ((tier_code IN (SELECT code FROM v_aud_purge_ticket WHERE kind = 'cap')) OR (role_type_code IN (SELECT code FROM v_aud_purge_ticket WHERE kind = 'loai_doi_tac'))))
 BEGIN SELECT RAISE(ABORT, 'prc_append_only: không xoá gắn loại-mức — đóng hiệu lực'); END;
 CREATE TRIGGER prc_signup_tier_policy_no_delete BEFORE DELETE ON prc_signup_tier_policy
+WHEN NOT EXISTS (SELECT 1 FROM prc_signup_tier_policy WHERE rowid = OLD.rowid AND ((tier_code IN (SELECT code FROM v_aud_purge_ticket WHERE kind = 'cap')) OR (role_type_code IN (SELECT code FROM v_aud_purge_ticket WHERE kind = 'loai_doi_tac'))))
 BEGIN SELECT RAISE(ABORT, 'prc_append_only: chính sách cấp cho đối tác tự đăng ký không xoá'); END;
 CREATE TRIGGER prc_transfer_fee_tier_discount_no_delete BEFORE DELETE ON prc_transfer_fee_tier_discount
+WHEN NOT EXISTS (SELECT 1 FROM prc_transfer_fee_tier_discount WHERE rowid = OLD.rowid AND ((tier_code IN (SELECT code FROM v_aud_purge_ticket WHERE kind = 'cap'))))
 BEGIN SELECT RAISE(ABORT, 'prc_append_only: không xoá mức giảm phí đưa đón — đóng hiệu lực'); END;
 CREATE TRIGGER vc_leg_appt_ack_no_delete BEFORE DELETE ON vc_leg_appt_ack
 WHEN NOT EXISTS (SELECT 1 FROM v_ord_purge_leg ve WHERE ve.leg_id = OLD.leg_id)
 BEGIN SELECT RAISE(ABORT, 'gb_append_only: mốc giờ hẹn chỉ thêm — không xoá'); END;
 CREATE TRIGGER vc_refuse_deadline_no_delete BEFORE DELETE ON vc_refuse_deadline
+WHEN NOT EXISTS (SELECT 1 FROM vc_refuse_deadline WHERE rowid = OLD.rowid AND ((trip_id IN (SELECT code FROM v_aud_purge_ticket WHERE kind = 'chuyen_xe'))))
 BEGIN SELECT RAISE(ABORT, 'rd_no_delete: hạn từ chối không xoá'); END;
 CREATE TRIGGER vc_transfer_check_no_delete BEFORE DELETE ON vc_transfer_check
 BEGIN SELECT RAISE(ABORT, 'ck_append_only: dòng kiểm chuyển khách chỉ thêm'); END;
 CREATE TRIGGER vc_transfer_request_no_delete BEFORE DELETE ON vc_transfer_request
 BEGIN SELECT RAISE(ABORT, 'ck_append_only: đề nghị chuyển khách không xoá'); END;
 CREATE TRIGGER vc_trip_allocation_no_delete BEFORE DELETE ON vc_trip_allocation
-WHEN NOT EXISTS (SELECT 1 FROM v_ord_purge_leg ve WHERE ve.leg_id = OLD.leg_id)
+WHEN NOT EXISTS (SELECT 1 FROM vc_trip_allocation WHERE rowid = OLD.rowid AND ((trip_id IN (SELECT code FROM v_aud_purge_ticket WHERE kind = 'chuyen_xe'))))
+  AND (NOT EXISTS (SELECT 1 FROM v_ord_purge_leg ve WHERE ve.leg_id = OLD.leg_id))
 BEGIN SELECT RAISE(ABORT, 'lc04_no_delete: suất không xoá — đóng dòng'); END;
 CREATE TRIGGER vc_trip_cost_line_no_delete BEFORE DELETE ON vc_trip_cost_line
+WHEN NOT EXISTS (SELECT 1 FROM vc_trip_cost_line WHERE rowid = OLD.rowid AND ((trip_id IN (SELECT code FROM v_aud_purge_ticket WHERE kind = 'chuyen_xe'))))
 BEGIN SELECT RAISE(ABORT, 'vc_cost_append_only: dòng chi phí không xoá'); END;
 CREATE TRIGGER vc_trip_departure_check_item_no_delete BEFORE DELETE ON vc_trip_departure_check_item
+WHEN NOT EXISTS (SELECT 1 FROM vc_trip_departure_check_item WHERE rowid = OLD.rowid AND ((check_id IN (SELECT id FROM vc_trip_departure_check WHERE trip_id IN (SELECT code FROM v_aud_purge_ticket WHERE kind = 'chuyen_xe')))))
 BEGIN SELECT RAISE(ABORT, 'vc_trip_append_only: dòng con bản chụp không xoá'); END;
 CREATE TRIGGER vc_trip_departure_check_no_delete BEFORE DELETE ON vc_trip_departure_check
+WHEN NOT EXISTS (SELECT 1 FROM vc_trip_departure_check WHERE rowid = OLD.rowid AND ((trip_id IN (SELECT code FROM v_aud_purge_ticket WHERE kind = 'chuyen_xe'))))
 BEGIN SELECT RAISE(ABORT, 'vc_trip_append_only: bản chụp điều kiện xuất bến không xoá'); END;
 CREATE TRIGGER vc_trip_departure_waiver_no_delete BEFORE DELETE ON vc_trip_departure_waiver
+WHEN NOT EXISTS (SELECT 1 FROM vc_trip_departure_waiver WHERE rowid = OLD.rowid AND ((trip_id IN (SELECT code FROM v_aud_purge_ticket WHERE kind = 'chuyen_xe'))))
 BEGIN SELECT RAISE(ABORT, 'vc_trip_append_only: dòng cho phép chạy thiếu giấy tờ không xoá'); END;
 CREATE TRIGGER vc_trip_driver_no_delete BEFORE DELETE ON vc_trip_driver
+WHEN NOT EXISTS (SELECT 1 FROM vc_trip_driver WHERE rowid = OLD.rowid AND ((trip_id IN (SELECT code FROM v_aud_purge_ticket WHERE kind = 'chuyen_xe'))))
 BEGIN SELECT RAISE(ABORT, 'lc04_no_delete: dòng tài xế không xoá — đóng dòng'); END;
 CREATE TRIGGER vc_trip_event_no_delete BEFORE DELETE ON vc_trip_event
+WHEN NOT EXISTS (SELECT 1 FROM vc_trip_event WHERE rowid = OLD.rowid AND ((trip_id IN (SELECT code FROM v_aud_purge_ticket WHERE kind = 'chuyen_xe'))))
 BEGIN SELECT RAISE(ABORT, 'vc_trip_append_only: sự kiện chuyến không xoá'); END;
 CREATE TRIGGER vc_trip_manifest_no_delete BEFORE DELETE ON vc_trip_manifest
-WHEN NOT EXISTS (SELECT 1 FROM vc_trip_allocation s JOIN v_ord_purge_leg ve ON ve.leg_id = s.leg_id WHERE s.id = OLD.allocation_id)
+WHEN NOT EXISTS (SELECT 1 FROM vc_trip_manifest WHERE rowid = OLD.rowid AND ((trip_id IN (SELECT code FROM v_aud_purge_ticket WHERE kind = 'chuyen_xe'))))
+  AND (NOT EXISTS (SELECT 1 FROM vc_trip_allocation s JOIN v_ord_purge_leg ve ON ve.leg_id = s.leg_id WHERE s.id = OLD.allocation_id))
 BEGIN SELECT RAISE(ABORT, 'vc_trip_append_only: bản chốt danh sách không xoá'); END;
 CREATE TRIGGER vc_trip_no_delete BEFORE DELETE ON vc_trip
 BEGIN SELECT RAISE(ABORT, 'lc04_no_delete: chuyến không xoá — huỷ chuyến'); END;
 CREATE TRIGGER vc_trip_stop_no_delete BEFORE DELETE ON vc_trip_stop
+WHEN NOT EXISTS (SELECT 1 FROM vc_trip_stop WHERE rowid = OLD.rowid AND ((trip_id IN (SELECT code FROM v_aud_purge_ticket WHERE kind = 'chuyen_xe'))))
 BEGIN SELECT RAISE(ABORT, 'lc04_no_delete: điểm dừng không xoá — bỏ qua điểm'); END;
 CREATE TRIGGER vc_trip_trash_no_delete BEFORE DELETE ON vc_trip_trash
 BEGIN SELECT RAISE(ABORT, 'thung_rac: không xoá được dòng dấu đã xoá, lịch sử xoá và khôi phục được giữ mãi'); END;
@@ -367,4 +385,5 @@ BEGIN SELECT RAISE(ABORT, 'vdt_one_way: dấu mở ảnh chỉ ghi một lần, 
 CREATE TRIGGER xoa_cap_trash_no_delete BEFORE DELETE ON prc_rate_tier_trash
 BEGIN SELECT RAISE(ABORT, 'thung_rac: không xoá được dòng Thùng rác, lịch sử xoá và khôi phục được giữ mãi'); END;
 CREATE TRIGGER xoa_muc_trash_no_delete BEFORE DELETE ON prc_commission_rule_trash
+WHEN NOT EXISTS (SELECT 1 FROM prc_commission_rule_trash WHERE rowid = OLD.rowid AND ((rule_id IN (SELECT id FROM prc_commission_rule WHERE purged_at IS NULL AND catalog_code IN (SELECT code FROM v_aud_purge_ticket WHERE kind = 'dich_vu'))) OR (rule_id IN (SELECT id FROM prc_commission_rule WHERE purged_at IS NULL AND group_code IN (SELECT code FROM v_aud_purge_ticket WHERE kind = 'nhom_dich_vu'))) OR (rule_id IN (SELECT id FROM prc_commission_rule WHERE purged_at IS NULL AND target_tier_code IN (SELECT code FROM v_aud_purge_ticket WHERE kind = 'cap'))) OR (rule_id IN (SELECT id FROM prc_commission_rule WHERE purged_at IS NULL AND target_role_code IN (SELECT code FROM v_aud_purge_ticket WHERE kind = 'loai_doi_tac'))) OR (rule_id IN (SELECT id FROM prc_commission_rule WHERE purged_at IS NULL AND target_party_id IN (SELECT code FROM v_aud_purge_ticket WHERE kind = 'ho_so')))))
 BEGIN SELECT RAISE(ABORT, 'thung_rac: không xoá được dòng Thùng rác, lịch sử xoá và khôi phục được giữ mãi'); END;

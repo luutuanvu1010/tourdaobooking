@@ -40,7 +40,7 @@ export const CAU_CON_DUNG: Readonly<Record<string, (n: number) => string>> = {
   tai_khoan_chua_ngung: () => "tài khoản chưa ngưng hoặc chưa «Xoá»",
   tai_khoan_goc: () => "đây là tài khoản gốc của Nền tảng",
   toan_quyen_cuoi: () => "đây là Quản trị hệ thống cuối cùng",
-  phien_mo: () => "còn phiên đăng nhập đang mở",
+  phien_mo: () => "còn máy đang đăng nhập",
   chinh_minh: () => "đây là hồ sơ của chính bạn",
   cong_ty_chu: () => "đây là hồ sơ công ty chủ",
   ho_so_gop: (n) => `còn ${n} hồ sơ đã gộp vào`,

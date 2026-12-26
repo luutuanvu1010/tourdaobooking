@@ -5,6 +5,7 @@ import assert from "node:assert/strict";
 // tệp .mjs không có khai kiểu; typecheck không phủ *.test.ts
 import { KHAI } from "../scripts/xoa-han/khai.mjs";
 import { A, ACC, ADM, B, SUP, setup } from "../tests/audit/xac-nhan-khung.mjs";
+import { doNhatKyHang } from "../tests/audit/nhat-ky-hang.mjs";
 import { CHECKS, demViPham } from "../scripts/audit-checks.mjs";
 import { hashPin } from "./modules/staff/password.ts";
 import { LOAI_XOA_HAN, XOA_HAN_NGUOI_CO_TAI_KHOAN } from "./shared/xoa-han-loai.ts";
@@ -136,6 +137,7 @@ for (const loai of LOAI_XOA_HAN) {
     assert.deepEqual(w.q("SELECT * FROM audit_log ORDER BY rowid").slice(0, nk.length), nk);
     assert.equal(w.q("SELECT count(*) AS n FROM audit_log WHERE action = 'data_purged'")[0].n, 1);
     if (k.rieng.some((x: any[]) => x[3]?.tep)) assert.equal(w.q("SELECT count(*) AS n FROM aud_purge_file")[0].n, 1, "ảnh vào hàng chờ gỡ");
+    if (k.rieng.some((x: any[]) => x[3]?.tep)) assert.deepEqual(doNhatKyHang(w.sqlite, ["aud_purge_file.storage_key"]).lo, [], "khoá tệp không vào nhật ký");
     // Xoá hẳn lần hai, khôi phục, sửa: đều bị chặn.
     assert.match((await goi(w, loai, [a])).json.boQua[0].lyDo, /không còn trong dữ liệu đã xoá/);
     assert.throws(() => w.sqlite.exec(`UPDATE ${k.dau} SET restored_at = 'x', restored_by = 'x', restore_reason = 'x' WHERE ${k.cotDau} = '${a}'`), /xoa_han_khong_khoi_phuc|thung_rac/);
@@ -217,7 +219,7 @@ test("người có tài khoản, trạng thái MỞ: hồ sơ và tài khoản g
 const CHO_TK: [string, RegExp, (w: W) => void][] = [
   ["tài khoản còn hoạt động", /tài khoản chưa ngưng/, (w) => w.sqlite.exec(`DROP TRIGGER xoa_tk_khong_mo_lai; UPDATE staff SET active = 1 WHERE id = '${TK}'`)],
   ["tài khoản ngưng mà chưa «Xoá»", /tài khoản chưa ngưng/, (w) => w.sqlite.exec(`DROP TRIGGER IF EXISTS xoa_tk_trash_no_delete; DELETE FROM stf_staff_trash WHERE staff_id = '${TK}'`)],
-  ["còn phiên đăng nhập", /còn phiên đăng nhập/, (w) => chen(w, "aut_session", { staff_id: TK, method: "PIN", single: 0 })],
+  ["còn phiên đăng nhập", /còn máy đang đăng nhập/, (w) => chen(w, "aut_session", { staff_id: TK, method: "PIN", single: 0 })],
   ["tài khoản gốc", /tài khoản gốc/, (w) => chen(w, "stf_tai_khoan_goc", { staff_id: TK, valid_from_at: "2999-01-01T00:00:00.000Z" })],
   ["Quản trị hệ thống cuối cùng", /Quản trị hệ thống cuối cùng/, (w) => w.sqlite.exec("UPDATE stf_permission SET valid_to_at = valid_from_at WHERE permission_type_code = 'SUPER_ADMIN'")],
   ["hồ sơ công ty chủ", /công ty chủ/, (w) => chen(w, "pty_party_role", { party_id: MA.ho_so![0], role_type_code: "OWNER_COMPANY", valid_from_date: "2026-01-01" })],

@@ -55,7 +55,7 @@ export const KICH_BAN_DI = new Set(
     "data-dictionary-lib.mjs", "gen-data-dictionary.mjs",
     "chay-test.mjs", "sinh-so-do-trang.mjs", "tro-ly-cau-truc-lib.mjs", "in-phien-ban.mjs",
     "d1-tam.mjs", "staff-lib.mjs", "create-staff.mjs", "dev-iphone.mjs", "tai-khoan-thu.mjs",
-    "cot-tien.mjs", "source-mask-lib.mjs", "quet-gia-tri-cung.mjs",
+    "cot-tien.mjs", "xoa-han/khai.mjs", "source-mask-lib.mjs", "quet-gia-tri-cung.mjs",
     "cau-doc-doi-tac-thieu-vai-tro.mjs", // bài kiểm bất biến dữ liệu (được đi) nhập một câu SQL từ đây; phần ghi chú kể việc vận hành được che
     "kiem-phan.mjs", "thoi-gian-test.json",
     "giao-dien/do-khung-ci.mjs", "giao-dien/do-khung-goc.mjs", "giao-dien/cham-khung-goc.mjs", "giao-dien/dem-khung-goc.mjs",
@@ -258,7 +258,7 @@ export const DUONG_DAN_DA_RA = {
   "scripts/data-dictionary-lib.mjs": ["src/hang-du-lieu.test.ts"], // chữ trong đầu tệp do máy sinh
   "scripts/giao-dien/do-khung-goc.mjs": ["docs/evidence/2026-11-21-khung-goc-thi-cong/bang-man.json"], // giá trị mặc định của lệnh đo, lệnh này không đi
   "scripts/kiem-phan.mjs": ["src/claude-guard-thoi-gian.test.ts", "scripts/dem-bai.mjs", "scripts/release-lib.mjs"], // tên hằng của bảng chia phần
-  "tests/audit/nhat-ky-hang.mjs": ["src/giay-to-khong-lo-so.test.ts", "src/hai-lop-email-khong-lo.test.ts"], // bảng tra «cột nào do bài nào canh»
+  "tests/audit/nhat-ky-hang.mjs": ["src/giay-to-khong-lo-so.test.ts", "src/hai-lop-email-khong-lo.test.ts", "src/xoa-han-loai.test.ts"], // bảng tra «cột nào do bài nào canh»
 };
 
 /**

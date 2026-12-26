@@ -11,12 +11,12 @@ import { luoi, truong } from "./khung";
 
 export interface DonChonXoaHan { id: string; maDon: string; ten: string }
 
-/** Thanh chọn ở đầu khối «Đơn hàng»: dựng MỘT lần, `ve` gọi lại sau mỗi lần tải danh sách hay lọc. `dong()` trả các dòng đơn đang hiện. */
-export function thanhChonXoaHan(o: { ds: HTMLElement; sauKhiXoa: () => void }): { thanh: HTMLElement; oChon: (d: DonChonXoaHan) => HTMLElement; ve: () => void; xoaLuaChon: () => void } {
-  const chon = new Map<string, DonChonXoaHan>();
-  const cacO = new Map<string, { o: HTMLInputElement; d: DonChonXoaHan }>();
+/** Thanh chọn ở đầu một khối (đơn; mọi loại khác từ ADR-0291 — `danhTu`, `mo` khác nhau): dựng MỘT lần, `ve` gọi lại sau mỗi lần tải danh sách hay lọc. `dong()` trả các dòng đơn đang hiện. */
+export function thanhChonXoaHan<T extends DonChonXoaHan = DonChonXoaHan>(o: { danhTu: string; nhanNut: string; mo: (chon: T[], opener: HTMLElement) => void }): { thanh: HTMLElement; oChon: (d: T) => HTMLElement; ve: () => void; xoaLuaChon: () => void } {
+  const chon = new Map<string, T>();
+  const cacO = new Map<string, { o: HTMLInputElement; d: T }>();
   const tatCa = h("button", { type: "button", class: "nut", "data-cap": "phu", "data-action": "chon-tat-ca" }, "Chọn tất cả");
-  const xoa = h("button", { type: "button", class: "nut", "data-tong": "nguy-hiem", "data-action": "xoa-han-da-chon" }, "Xoá hẳn đơn đã chọn");
+  const xoa = h("button", { type: "button", class: "nut", "data-tong": "nguy-hiem", "data-action": "xoa-han-da-chon" }, o.nhanNut);
   const dem = h("span", { class: "muted", role: "status" });
   const thanh = h("div", { class: "thanh-loc", hidden: true }, tatCa, xoa, dem);
   /** Đơn đang hiện (ô tìm ẩn dòng nào thì dòng đó không được chọn hàng loạt). */
@@ -29,7 +29,7 @@ export function thanhChonXoaHan(o: { ds: HTMLElement; sauKhiXoa: () => void }): 
     tatCa.textContent = du ? "Bỏ chọn tất cả" : "Chọn tất cả";
     tatCa.disabled = hien.length === 0;
     xoa.disabled = chon.size === 0;
-    dem.textContent = chon.size === 0 ? "" : `Đã chọn ${chon.size} đơn`;
+    dem.textContent = chon.size === 0 ? "" : `Đã chọn ${chon.size} ${o.danhTu}`;
     for (const x of cacO.values()) { x.o.checked = chon.has(x.d.id); x.o.disabled = !x.o.checked && chon.size >= TOI_DA_CHON_XOA_HAN; }
   }
   tatCa.addEventListener("click", () => {
@@ -38,11 +38,11 @@ export function thanhChonXoaHan(o: { ds: HTMLElement; sauKhiXoa: () => void }): 
     if (!boHet) for (const x of dangHien().slice(0, TOI_DA_CHON_XOA_HAN)) chon.set(x.d.id, x.d);
     ve();
   });
-  xoa.addEventListener("click", () => void hopXoaHan([...chon.values()], xoa, o.sauKhiXoa));
+  xoa.addEventListener("click", () => o.mo([...chon.values()], xoa));
   return {
     thanh,
     oChon: (d) => {
-      const tich = h("input", { type: "checkbox", "aria-label": `Chọn đơn ${d.maDon}` });
+      const tich = h("input", { type: "checkbox", "aria-label": `Chọn ${o.danhTu} ${d.maDon}` });
       tich.addEventListener("change", () => { if (tich.checked) chon.set(d.id, d); else chon.delete(d.id); ve(); });
       cacO.set(d.id, { o: tich, d });
       return tich;

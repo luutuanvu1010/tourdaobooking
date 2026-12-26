@@ -434,7 +434,7 @@
       "name": "aud_purge_file",
       "module": "audit",
       "kind": "table",
-      "note": "Hàng chờ gỡ tệp của bản ghi đã xoá hẳn khỏi kho (ADR-0291 Đ5, HC 5.16; migration 0244): kho (HO_SO, ANH_DICH_VU) và khoá tệp, r2_deleted_at đóng dấu một lần sau khi gỡ."
+      "note": "Hàng chờ gỡ tệp của bản ghi đã xoá hẳn khỏi kho (ADR-0291 Đ5, HC 5.16; migration 0244): kho (ho_so: tệp hồ sơ, giấy tờ) và khoá tệp, r2_deleted_at đóng dấu một lần sau khi gỡ."
     },
     {
       "name": "ord_order_trash",

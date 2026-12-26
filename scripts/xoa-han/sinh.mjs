@@ -1,6 +1,6 @@
 // Dựng tệp SQL «Xoá hẳn» từng loại của mỗi module từ `khai.mjs` (ADR-0291).
 //   node scripts/xoa-han/sinh.mjs                       ghi lại src/modules/<m>/xoa-han-loai-repo.ts
-//   node scripts/xoa-han/sinh.mjs --migration <tệp>     dựng migration (CHỈ khi migration đó chưa áp lên bản chạy thật)
+//   node scripts/xoa-han/sinh.mjs --migration <số>      dựng hai migration liền số (CHỈ khi chúng chưa áp lên bản chạy thật); tách hai tệp vì D1 không nhận tệp quá khoảng 100 KB
 import { readFileSync, readdirSync, rmSync, existsSync, writeFileSync } from "node:fs";
 import { DatabaseSync } from "node:sqlite";
 import { fileURLToPath } from "node:url";
@@ -115,8 +115,10 @@ export function dbTruoc(tep) {
   for (const f of readdirSync(D).filter((f) => f.endsWith(".sql") && f < tep).sort()) db.exec(readFileSync(new URL(f, D), "utf8"));
   return db;
 }
-function dungMigration(tep) {
-  const db = dbTruoc(tep), trg = triggerNhuong(db), ra = [];
+function dungMigration(so) {
+  const tep = `${so}_xoa_han_moi_loai.sql`, db = dbTruoc(tep), trg = triggerNhuong(db), ra = [];
+  // Nửa sau (trigger của van-chuyen, dang-ky, orders, billing) sang tệp thứ hai. Giữa hai tệp không lệnh nào chạy được: mã cũ không biết vé, mã mới triển khai sau cả hai.
+  const sau = (t) => /^(vc|dk|ord|bil)_/.test(t.tbl_name);
   ra.push(`-- Migration ${tep.slice(0, 4)} — «Xoá hẳn» mọi loại trong «Dữ liệu đã xoá» (ADR-0291; Hiến pháp v6.0.0 N5 phần Ranh giới, Hiến chương v4.0.0 5.5 ở kho luật gốc). Nối tiếp 0243 (đơn).
 -- DỰNG BẰNG MÁY: scripts/xoa-han/sinh.mjs từ scripts/xoa-han/khai.mjs. Trước khi gộp: soát số migration với main; main đã đổi trigger nào ở phần (4) thì dựng lại.
 --
@@ -124,7 +126,7 @@ function dungMigration(tep) {
 --     Bảng đặt ở module nhật ký (audit) vì mọi module đều đã được phép đọc view của nó; điều kiện «đang ở dữ liệu đã xoá» vì vậy nằm ở trigger của từng bảng gốc (\`*_xoa_han_can_ve\`).
 -- (2) SỔ XOÁ \`aud_purge_log\`: chỉ thêm; loại, mã, ai, lúc nào, lý do, số dòng theo bảng. Không tên, không số tiền.
 -- (3) \`purged_at\` ở ${Object.keys(KHAI).length} bảng gốc: dòng ở lại chỉ còn mã và giá trị giữ chỗ; dấu «đã xoá» vẫn mở nên mọi đường đọc tiếp tục lọc. \`aud_purge_file\`: hàng chờ gỡ tệp khỏi kho.
--- (4) ${trg.length} trigger dựng lại NGUYÊN VĂN, chỉ thêm vế «trừ khi có vé» (bài src/migrations-xoa-han-moi-loai.test.ts). \`audit_log\` KHÔNG nhường.
+-- (4) ${trg.length} trigger dựng lại NGUYÊN VĂN, chỉ thêm vế «trừ khi có vé», một phần ở tệp số liền sau (bài src/migrations-xoa-han-moi-loai.test.ts). \`audit_log\` KHÔNG nhường.
 `);
   ra.push(`CREATE TABLE aud_purge_ticket (
   kind TEXT NOT NULL,
@@ -176,7 +178,8 @@ CREATE TRIGGER aud_purge_file_no_delete BEFORE DELETE ON aud_purge_file BEGIN SE
   ra.push("ALTER TABLE staff ADD COLUMN purged_at TEXT;");
   ra.push("");
   // Trigger cũ dựng lại TRƯỚC, ba cửa mới của bảng gốc SAU.
-  for (const t of trg) ra.push(`DROP TRIGGER ${t.name};\n${t.moi};`);
+  const dungLai = (ds) => ds.map((t) => `DROP TRIGGER ${t.name};\n${t.moi};`);
+  ra.push(...dungLai(trg.filter((t) => !sau(t))));
   ra.push("");
   for (const [loai, k] of Object.entries(KHAI)) {
     ra.push(`CREATE TRIGGER ${k.goc}_xoa_han_can_ve BEFORE UPDATE OF purged_at ON ${k.goc}
@@ -201,12 +204,13 @@ CREATE TRIGGER staff_xoa_han_dong_cung BEFORE UPDATE ON staff WHEN OLD.purged_at
 BEGIN SELECT RAISE(ABORT, 'da_xoa: Dữ liệu này đã bị xoá'); END;
 CREATE TRIGGER stf_staff_trash_xoa_han_khong_khoi_phuc BEFORE UPDATE OF restored_at ON stf_staff_trash WHEN EXISTS (SELECT 1 FROM staff g WHERE g.id = OLD.staff_id AND g.purged_at IS NOT NULL)
 BEGIN SELECT RAISE(ABORT, 'xoa_han_khong_khoi_phuc: tài khoản đã xoá hẳn, không khôi phục được'); END;`);
-  return ra.join("\n") + "\n";
+  const so2 = String(Number(so) + 1).padStart(4, "0");
+  return { [tep]: ra.join("\n") + "\n", [`${so2}_xoa_han_moi_loai_tiep.sql`]: `-- Migration ${so2} — phần tiếp của ${so} (ADR-0291): dựng lại ${trg.filter(sau).length} trigger của van-chuyen, dang-ky, orders, billing, NGUYÊN VĂN cộng vế «trừ khi có vé».\n-- Tách tệp vì D1 không nhận một tệp quá khoảng 100 KB. DỰNG BẰNG MÁY: scripts/xoa-han/sinh.mjs.\n\n${dungLai(trg.filter(sau)).join("\n")}\n` };
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const i = process.argv.indexOf("--migration");
-  if (i > 0) { const tep = process.argv[i + 1]; writeFileSync(new URL(`migrations/${tep}`, GOC), dungMigration(tep)); }
+  if (i > 0) for (const [tep, sql] of Object.entries(dungMigration(process.argv[i + 1]))) writeFileSync(new URL(`migrations/${tep}`, GOC), sql);
   for (const m of readdirSync(new URL("src/modules/", GOC))) {
     const s = tepModule(m), u = new URL(duongDan(m), GOC);
     if (s) writeFileSync(u, s); else if (existsSync(u)) rmSync(u);

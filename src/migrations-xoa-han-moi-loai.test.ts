@@ -10,9 +10,11 @@ import { dbTruoc, triggerNhuong } from "../scripts/xoa-han/sinh.mjs";
 
 const D = new URL("../migrations/", import.meta.url);
 const FILE = readdirSync(D).find((f) => f.endsWith("_xoa_han_moi_loai.sql"))!;
+const TIEP = readdirSync(D).find((f) => f.endsWith("_xoa_han_moi_loai_tiep.sql"))!; // tách vì D1 không nhận tệp quá khoảng 100 KB
+const ap = (db: DatabaseSync) => { for (const f of [FILE, TIEP]) db.exec(readFileSync(new URL(f, D), "utf8")); };
 const cu = dbTruoc(FILE);
 const moi = dbTruoc(FILE);
-moi.exec(readFileSync(new URL(FILE, D), "utf8"));
+ap(moi);
 const trig = (db: DatabaseSync) => new Map((db.prepare("SELECT name, tbl_name, sql FROM sqlite_master WHERE type = 'trigger'").all() as { name: string; tbl_name: string; sql: string }[]).map((t) => [t.name, t]));
 
 test("1. trigger đổi đúng bằng tập máy sinh, nguyên văn cộng vế vé; không mất trigger nào; nhật ký và sổ xoá không nhường", () => {
@@ -41,7 +43,7 @@ test("1. trigger đổi đúng bằng tập máy sinh, nguyên văn cộng vế 
 const AT = "2026-12-26T03:00:00.000Z";
 function mau(): DatabaseSync {
   const db = dbTruoc(FILE);
-  db.exec(readFileSync(new URL(FILE, D), "utf8"));
+  ap(db);
   for (const c of ["XH_A", "XH_B"]) {
     db.prepare("INSERT INTO ctl_attribute (code, name, sort_order, active, created_at, updated_at) VALUES (?, 'Tên', 1, 1, ?, ?)").run(c, AT, AT);
     db.prepare("INSERT INTO ctl_attribute_value (code, attribute_code, name, sort_order, active, created_at, updated_at) VALUES (?, ?, 'Giá trị', 1, 1, ?, ?)").run(`${c}_V`, c, AT, AT);

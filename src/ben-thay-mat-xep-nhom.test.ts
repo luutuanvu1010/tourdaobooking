@@ -18,6 +18,11 @@ type Muc = { doan: string; nhom: Nhom; so: number };
 
 const XEP: Record<string, Muc[]> = {
   // ADR-0232 Đ4: «tài xế đang lái chuyến chở lượt đón» là hồ sơ của CHÍNH tài xế đăng nhập (ô DRIVER assigned) — không thay mặt ai.
+  // ADR-0291: «Xoá hẳn» hồ sơ — so hồ sơ của chính người bấm để từ chối xoá mình.
+  "src/modules/audit/xoa-han-route.ts": [
+    { doan: "xetMuc(env.DB, xoaHanLoai, m.loai, ma, staff.partyId)", nhom: "CHINH_NGUOI", so: 1 }, { doan: "xetMuc(env.DB, xoaHanLoai, loai, m, staff.partyId)", nhom: "CHINH_NGUOI", so: 1 },
+    { doan: "cuaMinh: staff.partyId", nhom: "CHINH_NGUOI", so: 1 },
+  ],
   "src/shared/router.ts": [{ doan: "who && who.partyId && typeof opts.injected.taiXeLaiChang === \"function\" ? opts.injected.taiXeLaiChang(envH, who.partyId, legId)", nhom: "CHINH_NGUOI", so: 1 }],
   "src/index.ts": [
     { doan: "if (!holdsPartner(actor) || actor.partyId === null) return [];", nhom: "THAY_MAT", so: 1 }, // tuCachCuaToi — nguồn của benDangThayMat
@@ -253,7 +258,7 @@ test("Đ3.5 (Ruling R3): acting_party_id / actingPartyId chỉ ở hàm ghi nh�
   // Task 18 (1a): chang-hanh-khach-repo.ts — câu «Nháp chờ» (`member_drafts_of_org`) chỉ LỌC ứng viên theo tư cách của đơn (WHERE), không đưa vào nhật ký.
   // ADR-0238 Phần 2 Task 2: thung-rac-repo.ts — câu đếm «đơn gắn với hồ sơ» (`DEM_DON_GAN_HO_SO`) chỉ LỌC đơn có hồ sơ ở bên thay mặt (WHERE), không đưa vào nhật ký.
   assert.deepEqual([...hit.keys()].sort(), ["src/modules/audit/repository.ts", "src/modules/orders/chang-hanh-khach-repo.ts", "src/modules/orders/index.ts", "src/modules/orders/repository.ts", "src/modules/orders/thanh-vien-route.ts", "src/modules/orders/thung-rac-repo.ts", "src/modules/orders/xac-nhan-chung.ts", "src/modules/orders/xac-nhan-route.ts",
-    "src/modules/orders/xoa-han-repo.ts"]); // ADR-0288: câu ghi rỗng đơn xoá hẳn đưa cột về NULL
+    "src/modules/orders/xoa-han-loai-repo.ts", "src/modules/orders/xoa-han-repo.ts"]); // ADR-0288: câu ghi rỗng đơn xoá hẳn đưa cột về NULL
   for (const [tep, dong] of hit) {
     if (tep.startsWith("src/modules/audit/")) continue;
     for (const d of dong) assert.doesNotMatch(d, /audit/i, `${tep}: ${d}`);

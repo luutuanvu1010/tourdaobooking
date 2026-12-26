@@ -300,7 +300,7 @@ test("quét lược đồ: trigger khoá bản ghi gốc đúng bảng, đúng c
   }
   assert.deepEqual(loi, []);
   // Từ migration 0202 catalog_item có đúng hai trigger «tiền là số nguyên» (chỉ soi kiểu của bốn cột giá). Ý của bài giữ nguyên: không trigger nào của bảng này đọc Thùng rác hay báo `da_xoa`.
-  const cuaDanhMuc = [...trig.values()].filter((t) => t.tbl_name === "catalog_item");
+  const cuaDanhMuc = [...trig.values()].filter((t) => t.tbl_name === "catalog_item" && !t.name.startsWith("catalog_item_xoa_han_")); // trừ ba cửa «Xoá hẳn» (ADR-0291): chỉ xét cột purged_at
   assert.deepEqual(cuaDanhMuc.map((t) => t.name).sort(), ["catalog_item_money_integer_insert", "catalog_item_money_integer_update"], "catalog_item: ngoài hai trigger tiền nguyên của 0202 không được có trigger nào khác");
   assert.deepEqual(cuaDanhMuc.filter((t) => /trash|da_xoa/i.test(t.sql)).map((t) => t.name), [], "catalog_item: không trigger nào đọc Thùng rác — đồng bộ Sheet sửa dòng của dịch vụ đã xoá (P3-1)");
 });
@@ -368,7 +368,7 @@ test("khảo sát câu ghi cấu hình: đúng danh sách CAU_GHI_CAU_HINH — c
   assert.ok(bang.length >= 25, `chống bài rỗng: ${bang.length} bảng`);
   const re = new RegExp(`\\b(INSERT\\s+(?:OR\\s+\\w+\\s+)?INTO|UPDATE(?:\\s+OR\\s+\\w+)?|DELETE\\s+FROM)\\s+(${bang.join("|")})\\b`, "gi");
   const thay: Record<string, Record<string, number>> = {};
-  for (const f of maMayChu()) {
+  for (const f of maMayChu().filter((x) => !x.endsWith("/xoa-han-loai-repo.ts"))) { // ADR-0291: chính lệnh xoá hẳn, máy sinh, chỉ chạy khi có vé; bài riêng canh
     for (const m of boChuThichMa(readFileSync(f, "utf8")).matchAll(re)) {
       const k = f.slice(SRC.length);
       const loaiCau = m[1]!.toUpperCase().startsWith("INSERT") ? "INSERT" : m[1]!.toUpperCase().startsWith("UPDATE") ? "UPDATE" : "DELETE";

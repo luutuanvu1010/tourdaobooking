@@ -200,6 +200,7 @@ test("TC-3 parties/index.ts xuất đúng hai mươi hai hàm mới (sdtChinhCua
     "cauHoSoTaiKhoanVaoThungRac", "cauHoSoTaiKhoanRaThungRac",
     // ADR-0250 Đ2 (bản 3 Task 3): «bảo đảm là đối tác» trong lô lưu đơn — orders tra trùng theo số, đọc dữ kiện xét bên đặt, ghép câu mở loại «Khách lẻ» (không đọc bảng pty_*)
     "LOI_CONG_HO_SO_TRUNG_SO", "dacDiemBenDat", "ganLoaiMuaMoiStatement", "hoSoCaNhanTrungSo", "xetBenDat",
+    "xoaHanLoaiParties", "goTepHoSoTheoKhoa", // ADR-0291
     // ADR-0250 (bản 3 Task 6, phán quyết B3-R14): dòng «Khách lẻ» đóng hôm nay — gắn lại cùng ngày thì mở lại dòng đó (reopenAccountRoleStatement), không chèn dòng chồng lấn
     "loaiMuaMoiDongTuNgay",
     // ADR-0238 Phần 2 (Task 5 Bước 4): «hồ sơ đã xoá» theo tập — CHỈ gốc lắp ráp gọi, tiêm cho cổng ghi ctx.chanGhiHoSoDaXoa (module khác không đọc bảng Thùng rác của parties)

@@ -2952,3 +2952,8 @@ export const partiesModule: AppModule = {
 };
 // ADR-0291: phần của parties trong «Xoá hẳn» từng loại; gốc lắp ráp ghép (`lapRapXoaHanLoai`).
 export { xoaHanLoai as xoaHanLoaiParties } from "./xoa-han-loai-repo";
+/** ADR-0291: gỡ một tệp của bản ghi đã xoá hẳn khỏi kho; ném khi thiếu kho (tệp ở lại hàng chờ). */
+export async function goTepHoSoTheoKhoa(env: Env, khoa: string): Promise<void> {
+  if (!env.HO_SO) throw new Error("thieu_kho");
+  await env.HO_SO.delete(khoa);
+}

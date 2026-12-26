@@ -119,7 +119,8 @@ test("tiêu chí 1: chỉ Toàn quyền và Quản trị; Quản trị xem đư�
     assert.equal((await w.call("POST", "/api/orders/xoa-han/xem-truoc", { as, body: { ids: [x.id] } })).status, 403, as);
   }
   assert.equal((await ok(w.call("GET", "/api/orders/thung-rac", { as: ADM }), 200, "Quản trị xem khối đơn")).json.don.length, 1);
-  assert.equal((await w.call("GET", "/api/parties/thung-rac", { as: ADM })).status, 403);
+  assert.equal((await w.call("GET", "/api/parties/thung-rac", { as: ADM })).status, 200, "ADR-0291: Quản trị xem mọi khối");
+  assert.equal((await w.call("GET", "/api/staff/thung-rac", { as: ADM })).status, 403, "trừ khối tài khoản");
   assert.equal((await w.call("POST", `/api/orders/${x.id}/khoi-phuc`, { as: ADM, body: { lyDo: "Thử khôi phục" } })).status, 403);
   assert.equal((await ok(xoaHan(w, [x.id], ADM), 200, "Quản trị xoá hẳn")).json.daXoa.length, 1);
 });

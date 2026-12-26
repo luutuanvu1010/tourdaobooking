@@ -116,6 +116,7 @@ export const TEP_DIEU_KHIEN = [
   "scripts/audit-luot.mjs", // chia câu kiểm thành lượt gọi wrangler (audit-invariants.mjs nạp)
   "scripts/audit-thuong-mai.mjs",
   "scripts/cot-tien.mjs", // danh sách cột tiền: quyết định câu kiểm R-TIEN-1 soi những cột nào (audit-checks.mjs nạp)
+  "scripts/xoa-han/khai.mjs", // khai «Xoá hẳn» từng loại: câu kiểm R-XH-2 dựng từ đây (audit-checks.mjs nạp)
   "src/claude-guard-thoi-gian.test.ts",
   "scripts/release-lib.mjs",
 ];

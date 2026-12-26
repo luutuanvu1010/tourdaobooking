@@ -135,7 +135,8 @@ test("hồ sơ — tiêu chí 1, 5, 12: không mã → 403 khong_co_quyen_xoa; K
   const dong = tr.json.hoSo[0];
   assert.deepEqual({ ...dong, xoaLuc: typeof dong.xoaLuc }, { id: k, tenHienThi: "Khách Zq9 Xoá", loai: "PERSON", nguoiXoa: "Kế Toán Xoá", xoaLuc: "string", lyDo: null });
   assert.equal(tr.text.includes("0652"), false, "không số điện thoại");
-  for (const as of [QT, KT, ADM, A]) assert.equal((await w.call("GET", "/api/parties/thung-rac", { as })).status, 403, as);
+  for (const as of [KT, A]) assert.equal((await w.call("GET", "/api/parties/thung-rac", { as })).status, 403, as);
+  for (const as of [QT, ADM]) assert.equal((await w.call("GET", "/api/parties/thung-rac", { as })).status, 200, `${as}: Quản trị xem để «Xoá hẳn» (ADR-0291)`);
 
   // Khôi phục: bắt buộc lý do; được thì đóng dòng, nhật ký mang lý do; lần hai 409.
   for (const lyDo of [undefined, "", "ab", "Khách gọi 0905123456 nhờ"]) {
@@ -1044,7 +1045,7 @@ test("ruling 24 (bài ghim TEP_PHIEU_DANG_KY): chỉ câu duyệt registration_a
   }
   assert.ok(capNhat.length >= 8 && chen.length >= 1, `chống bài rỗng: ${capNhat.length} câu sửa, ${chen.length} câu chèn dk_registration`);
   assert.deepEqual(chen.filter((c) => /(?<![a-z_])(?:party_id|staff_id)(?![a-z_])/.test(c.cot)).map((c) => c.tep), [], "câu CHÈN phiếu không được mang sẵn tài khoản / hồ sơ sinh ra");
-  const gan = capNhat.filter((c) => GAN.test(c.set));
+  const gan = capNhat.filter((c) => GAN.test(c.set) && !c.tep.endsWith("xoa-han-loai-repo.ts")); // ADR-0291: ghi rỗng phiếu xoá hẳn đặt hai cột về NULL; mọi tệp của phiếu mất cùng lô
   assert.equal(gan.length, 1, `đúng MỘT câu gán staff_id / party_id của phiếu: ${gan.map((c) => `${c.tep}: SET ${c.set.slice(0, 80)}`).join(" | ")}`);
   assert.equal(gan[0]!.tep, "src/modules/dang-ky/repository.ts");
   assert.match(gan[0]!.set, /status\s*=\s*'DA_DUYET'/, "câu gán cũng đổi phiếu sang ĐÃ DUYỆT");

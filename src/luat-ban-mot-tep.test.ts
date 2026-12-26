@@ -24,7 +24,7 @@ test("(a) ADR-0146 Đ6: ngoài pricing/luat-ban-repo.ts, mã chạy của src/ v
   const sai: string[] = [];
   for (const p of [...tepTs(join(ROOT, "src")), ...tepTs(join(ROOT, "web"))]) {
     const rel = p.slice(ROOT.length);
-    if (rel === MIEN) continue;
+    if (rel === MIEN || ["src/modules/pricing/xoa-han-loai-repo.ts"].includes(rel)) continue; // + ADR-0291: tệp máy sinh, chỉ xoá theo bản ghi có vé «Xoá hẳn»
     for (const ten of quet(readFileSync(p, "utf8"))) sai.push(`${rel}: ${ten}`);
   }
   assert.deepEqual(sai, [], `nhắc thẳng bảng luật bán ngoài tệp luật bán: ${sai.join("; ")}`);

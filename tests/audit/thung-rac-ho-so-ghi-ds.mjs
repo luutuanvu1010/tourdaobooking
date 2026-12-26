@@ -475,6 +475,8 @@ export const KHONG_CHAM_HO_SO = {
   "POST /api/sessions/an-danh-cu": DON_KHO,
   "POST /api/auth/session-ended": CHI_DOC,
   "POST /api/ledger/balances": CHI_DOC,
+  "POST /api/xoa-han": "ADR-0291: xoá hẳn bản ghi đang ở Thùng rác — chỉ bớt dòng và ghi rỗng, không trỏ thêm hồ sơ nào; mã trong thân, bản ghi khác bị bỏ qua",
+  "POST /api/xoa-han/xem-truoc": CHI_DOC, // ADR-0291
   "POST /api/orders/xoa-han/xem-truoc": CHI_DOC, // ADR-0288: chỉ đọc
   "POST /api/orders/can-thu": CHI_DOC, // ADR-0284 Đ6: số cần thu theo mã đơn, không ghi dòng nào
   "POST /api/orders/tinh-thu-ho": CHI_DOC, // ADR-0284 Đ4: không ghi dòng nào; bên đặt trong thân chỉ để biết đơn theo luật sổ nào

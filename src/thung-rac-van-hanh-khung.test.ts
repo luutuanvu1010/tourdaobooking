@@ -143,7 +143,7 @@ test("giấy tờ của hồ sơ: luật cấp bậc — Quản trị có «Quy�
 test("Khôi phục và danh sách «Dữ liệu đã xoá»: chỉ ô data.restore — Quản trị (kể cả có «Quyền xoá»), Kế toán, Quản lý bán hàng ⇒ 403; Quản trị hệ thống: mã không có ⇒ 404", async () => {
   const { w } = setup();
   for (const ghe of [QT, ADM, KT, QL]) {
-    for (const d of DANH_SACH) assert.equal((await goi(w, ghe, "GET", d)).status, 403, `${ghe} GET ${d}`);
+    for (const d of DANH_SACH) assert.equal((await goi(w, ghe, "GET", d)).status, [KT, QL].includes(ghe) ? 403 : 200, `${ghe} GET ${d}`); // ADR-0291: Quản trị xem để «Xoá hẳn»
     for (const k of KHOI_PHUC) {
       const r = await goi(w, ghe, "POST", k.duong, { lyDo: "Xoá nhầm, lấy lại" });
       assert.equal(r.status, 403, `${ghe} khôi phục ${k.ten}`);

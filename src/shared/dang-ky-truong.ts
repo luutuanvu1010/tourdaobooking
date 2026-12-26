@@ -119,10 +119,10 @@ export const TRUONG_DANG_KY: readonly TruongDangKy[] = [
 export const COT_HE_THONG: Readonly<Record<string, readonly string[]>> = {
   dk_submission: ["id", "registration_id", "version", "phone_key", "number_key", "erased_at", "created_at", "created_by", "updated_at", "updated_by"],
   pty_person: ["party_id", "created_at", "created_by", "updated_at", "updated_by"],
-  pty_person_document: ["id", "party_id", "number_key", "previous_id", "voided_at", "erased_at", "created_at", "created_by", "updated_at", "updated_by"],
+  pty_person_document: ["id", "party_id", "number_key", "previous_id", "voided_at", "purged_at", "erased_at", "created_at", "created_by", "updated_at", "updated_by"],
   dk_submission_org: ["id", "registration_id", "version", "tax_key", "phone_key", "gpkd_key", "extra_key", "erased_at", "created_at", "created_by", "updated_at", "updated_by"],
   pty_organization: ["party_id", "created_at", "created_by", "updated_at", "updated_by"],
-  pty_organization_document: ["id", "party_id", "number_key", "previous_id", "voided_at", "created_at", "created_by", "updated_at", "updated_by"],
+  pty_organization_document: ["id", "party_id", "number_key", "previous_id", "voided_at", "purged_at", "created_at", "created_by", "updated_at", "updated_by"],
 };
 
 // ---- Dẫn xuất (thuần) ----

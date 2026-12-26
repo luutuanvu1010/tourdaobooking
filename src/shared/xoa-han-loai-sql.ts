@@ -25,6 +25,6 @@ export interface PhanMotLoai {
   tien?: string;
 }
 export type PhanLoaiXoaHan = Partial<Record<LoaiXoaHan, PhanMotLoai>>;
-export type KhoTepXoaHan = "HO_SO" | "ANH_DICH_VU";
+export type KhoTepXoaHan = "ho_so";
 export const DAU_CON_DUNG = "xoa_han_con_dung";
 export const DAU_CHUA_GHI_RONG = "xoa_han_chua_ghi_rong";

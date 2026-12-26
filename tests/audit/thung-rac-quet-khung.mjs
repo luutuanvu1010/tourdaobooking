@@ -277,6 +277,7 @@ export const TRANG_TOAN_QUYEN = {
  * có nhắc nguồn đơn mà thân không mang dữ liệu đơn). Khi không chắc thì GIEO cho route thấy đơn ở S1 rồi ghi PHAI_NHAY (CHUA_NHAY đã rỗng, có bài giữ rỗng — Task 5b), không ghi ở đây. Route có tên mà thấy đơn ở S1 ⇒ đỏ; route máy tự xếp được ⇒ đỏ «thừa».
  */
 export const KHONG_DOC_DON = {
+  "POST /api/xoa-han/xem-truoc": "ADR-0291: xem trước «Xoá hẳn» — chỉ mã người gọi vừa gửi lên, có tiền hay không, và câu nêu số chỗ còn dùng; không tên, không số liên lạc, không mã đơn",
   "GET /api/catalog/chinh-sach-gia": "ADR-0266: chính sách giá của MỘT nhóm — thiếu tham số ?nhom ⇒ 404 mọi ghế — chỉ đọc bảng giá của catalog, không đọc đơn",
   "GET /api/staff/quyen-xoa-theo-vai/xem-truoc": "xem trước công tắc «Quyền xoá» theo vai trò (ADR-0240 L3): đếm tài khoản và quyền, chỉ Toàn quyền, không ghi gì, không nhắc nguồn đơn",
   "GET /api/account/passkeys": "khoá Face ID của chính người gọi (khung thử tắt Face ID ⇒ 503)",
@@ -347,6 +348,7 @@ export const ROUTE_QUET = [...new Set(TAT_CA_ROUTE.filter((k) => k.startsWith("G
 /** Thân gửi lên của route POST được quét (mọi route không phải GET có đúng một dòng). */
 export const THAN_GUI = {
   "POST /api/ledger/balances": (f) => ({ orderIds: idsTra(f).split(",") }),
+  "POST /api/xoa-han/xem-truoc": () => ({ loai: "dich_vu", ma: ["ZB1"] }), // ADR-0291
   "POST /api/orders/xoa-han/xem-truoc": (f) => ({ ids: idsTra(f).split(",").slice(0, 5) }), // ADR-0288: trần TOI_DA_XOA_HAN
   "POST /api/orders/can-thu": (f) => ({ orderIds: idsTra(f).split(",") }),
   // ADR-0243 Đ1: tính thử hoa hồng — thân là đơn CHƯA lưu (dịch vụ ZB1 có từ trước S0), không nhận mã đơn; người quản lý tính thay tổ chức.
