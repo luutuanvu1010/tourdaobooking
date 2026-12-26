@@ -2,7 +2,16 @@
 
 Đặc tả: `docs/superpowers/specs/2026-09-20-n1-nen-danh-tinh-data-model.md` (đã duyệt 2026-09-20). ADR: `docs/adr/ADR-0001…0008`. Kế hoạch: `docs/superpowers/plans/2026-09-20-n1-a-nen-du-lieu.md` và `…-n1-b-chuyen-quyen.md`.
 
-## TRẠNG THÁI TRIỂN KHAI — Phiên bản 3.124 ĐÃ LÊN PRODUCTION (ADR-0291: «Xoá hẳn» 15 loại trong «Dữ liệu đã xoá»; hai migration 0244, 0245)
+## TRẠNG THÁI TRIỂN KHAI — Phiên bản 3.126 ĐÃ LÊN PRODUCTION; CÁCH GHI SỔ MỚI ĐÃ CÓ NGÀY BẮT ĐẦU 26/12/2026
+
+- **3.126** (mục «Công nợ với Tour Đảo» của đối tác; đơn «Hoàn thành» còn nợ được tính): 22:54 26/12/2026 giờ Việt Nam, commit `5f905aae4`, Worker `bb000994-92bf-41ca-88fb-d982bdc3a5c8`, không migration, GitHub run 51969193123 xanh. GET công khai: bản 3.126, bảo trì tắt, các trang 200, route mới trả 401 khi chưa đăng nhập. CHƯA xác nhận: `audit-invariants` sau bản này, các màn sau đăng nhập, iPhone thật.
+- **Ngày bắt đầu cách ghi sổ mới (ADR-0283): chủ báo đã đặt 26/12/2026** tối cùng ngày, và báo Kế toán đã đồng ý. AI không tự đọc được dòng này trên D1 thật. Đơn đối tác xác nhận từ lúc đặt là đơn dấu 1.
+- **KHÔNG lùi về bản trước 3.120 khi đã có đơn dấu 1** (runbook 3.120 mục E). Cần dừng thì bấm «Dừng cách ghi sổ mới».
+- Chủ chạy `bang-don-dang-mo-adr-0283.mjs --db remote --ngay 2026-12-26`: 0 nháp phải xem lại; còn 1 đơn đối tác theo cách cũ, TD-20261222-0003, sổ còn tiền khách phía đối tác. Các đơn mở khác chủ báo đã chủ động dọn.
+- **Còn theo dõi:** đơn đối tác đầu tiên theo cách mới (Phiếu, thẻ «Đối tác nợ», mục của đối tác phải cùng số), rồi chạy `audit-invariants --db remote`.
+- **Bản sau:** câu nhắc trên Phiếu cho người của tổ chức đối tác (có mã QR, không có nút báo đã chuyển); các «Câu còn mở» của ADR-0290; đơn «Hoàn thành» mà Tour Đảo nợ lại chưa có ở thẻ và mục; hai lỗ hạn mức ghi ở mục 3.119; đơn có phí đưa đón mà bên đặt thôi vai thì không sửa được tên, SĐT khách; R-PD-1 báo nhầm địa danh trùng nơi cấp giấy tờ.
+
+## TRẠNG THÁI TRIỂN KHAI (cũ) — Phiên bản 3.124 ĐÃ LÊN PRODUCTION (ADR-0291: «Xoá hẳn» 15 loại trong «Dữ liệu đã xoá»; hai migration 0244, 0245)
 
 Chủ tự chạy `day-len` rồi `npm run trien-khai` tối 26/12/2026. Kiểm bằng lệnh chỉ đọc sau khi phát hành.
 
@@ -49,7 +58,7 @@ Nền 3.127 trên bản chính. `npm run day-len -- nhap-kho-nhom-dot-2c`, chọ
 
 Nền 3.126 trên bản chính (chưa phát hành lúc soạn; bản chạy thật 3.125). `npm run day-len -- nhap-kho-nhom-dot-2b`, chọn `c`, rồi `npm run trien-khai`. Bấm thử: đặt một khoảng «Ngừng bán theo ngày», mở Tạo đơn, chọn ngày trong khoảng: dịch vụ vắng, tìm tên nó thì có câu nói lý do; gõ ngày hôm qua thì không lưu được; không chọn ngày thì lưu được. Lùi bản: lùi mã về 3.126, không đụng dữ liệu. Còn nợ (nhỏ): ô ngày sai chưa viền đỏ; thanh bước vẫn đánh dấu bước Khách đủ khi ngày sai; đổi ngày trúng khoảng thì thẻ đã chọn chưa có cảnh báo trước khi lưu.
 
-## RUNBOOK — Phiên bản 3.126, CHƯA PHÁT HÀNH (mục «Công nợ với Tour Đảo» ở trang Tôi của đối tác) — không migration
+## RUNBOOK — Phiên bản 3.126, ĐÃ PHÁT HÀNH 26/12/2026 (mục «Công nợ với Tour Đảo» ở trang Tôi của đối tác) — không migration
 
 Soạn 26/12/2026. Nền: 3.125 (nhập kho nhóm đợt 2a, ADR-0292) trên bản chính. Nhánh `claude/cong-no-voi-tour-dao`. Số và ngày trong nhật ký thay đổi là tạm: có bản khác phát hành trước thì chỉnh.
 
