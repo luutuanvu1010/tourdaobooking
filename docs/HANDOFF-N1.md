@@ -30,7 +30,34 @@ Chủ tự chạy `day-len` rồi `npm run trien-khai` chiều 25/12/2026. Các 
 - Lỗ còn mở, định vá ở bản sau: gỡ loại đối tác của hồ sơ còn nợ thì đơn về luật cũ (vé có thể mở sớm, sửa số khách có thể vượt hạn mức); Kế toán sửa tay hoa hồng của đơn trả sau có thể làm nợ vượt hạn mức.
 - Hoàn tác: phát hành lại 3.118 là về luật cũ, không có dữ liệu phải lùi.
 
-## RUNBOOK — Phiên bản 3.122, CHƯA PHÁT HÀNH (nhập đợt 1 các PR của kho nhóm Tdbooking; ADR-0289: trang đơn của Đối tác) — không migration
+## RUNBOOK — Phiên bản 3.123, CHƯA PHÁT HÀNH (ADR-0291: «Xoá hẳn» mọi loại; hai migration `0244_xoa_han_moi_loai`, `0245_xoa_han_moi_loai_tiep`)
+
+Soạn 26/12/2026, nền 3.122 trên bản chính. Nhánh `worktree-xoa-han-don-ghi-chep`.
+
+### A. Trước khi phát hành
+
+1. **Luật gốc `v5.0.0`** (Hiến chương 4.5, 5.5) chủ đã nhập và gắn tag. Chưa có thì không phát hành: bản này xoá hẳn được hồ sơ người từng thao tác.
+2. **Hỏi chủ hai điều chưa trả lời:** phát hành khi bản sao luật trong dự án còn v2.3.0; ảnh giấy tờ đã xoá hẳn không lấy lại được (kho tệp chưa sao lưu, HC-5.19). Chủ nhận thì ghi khoá `xay_tren_cho_phep_adr_0291` ở `docs/quyen-hoan.json`.
+3. Người kiểm độc lập «đạt».
+4. Sao lưu mới, ở thư mục của nhánh: `node scripts/sao-luu.mjs --dich ~/Documents/tourdao-sao-luu --khong-r2`, rồi `node scripts/thu-xoa-han-tren-ban-sao.mjs "<tệp vừa tạo>"`. Phải ra **ĐẠT**; xem `loaiKhac`: `oThungRac` khác `daXoaHan` là mục còn được dùng, đúng luật.
+
+### B. Phát hành
+
+Nền: 3.122 đang chạy (đọc `/api/auth/config` tối 26/12). `npm run day-len -- worktree-xoa-han-don-ghi-chep`, chờ GitHub kiểm xong (có migration, không nhập ngay), rồi `npm run trien-khai`: gõ «c» ở câu áp **HAI** migration (0244 rồi 0245), triển khai ngay sau đó. `day-len` sẽ hỏi lý do vì đổi `scripts/audit-checks.mjs`, `scripts/kiem-phan.mjs`: bản này thêm kiểm, không bớt kiểm nào.
+
+### C. Sau khi phát hành
+
+1. «Dữ liệu đã xoá»: xoá hẳn MỘT mục không quan trọng trước; Nhật ký có dòng «Xoá hẳn dữ liệu».
+2. `node scripts/audit-invariants.mjs --db remote` (chỉ đọc, chủ chạy): R-XH-1, R-XH-2 đạt; cảnh báo R-VH-XOA-8 (91) của 3.121 phải mất.
+3. Thứ tự dọn: đơn, rồi hồ sơ, rồi dịch vụ và cấu hình.
+
+### D. Lùi bản
+
+- **0244 đã áp mà 0245 hỏng:** không triển khai mã mới; mã cũ chạy bình thường (chỉ thêm bảng, cột, vế nhường khi có vé). Báo phiên thi công.
+- **Chưa xoá hẳn mục nào:** lùi mã được, để nguyên hai migration. CHƯA chạy thử mã cũ trên cơ sở dữ liệu có 0244, 0245.
+- **Đã xoá hẳn:** mã cũ hiện lại dòng rỗng tên «—» ở «Dữ liệu đã xoá», «Khôi phục» bị cơ sở dữ liệu từ chối. Mục đã xoá hẳn không lấy lại riêng được.
+
+## RUNBOOK — Phiên bản 3.122, ĐÃ PHÁT HÀNH 26/12/2026 (bản chạy thật trả 3.122; giờ và mã bản chưa ghi ở đây) (nhập đợt 1 các PR của kho nhóm Tdbooking; ADR-0289: trang đơn của Đối tác) — không migration
 
 Soạn 26/12/2026. Nền: 3.121 đang chạy (đọc `/api/auth/config` 26/12, bảo trì tắt). Nhánh `worktree-nhap-kho-nhom-dot-1`.
 

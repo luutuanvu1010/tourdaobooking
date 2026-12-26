@@ -165,6 +165,30 @@ for (const loai of LOAI_XOA_HAN) {
   }
 }
 
+test("có đơn vừa trỏ tới SAU lúc xét, TRƯỚC lúc ghi ⇒ câu gác trong lô làm cả lô lui; dòng thuộc riêng thêm vào lúc đó cũng vậy", async () => {
+  for (const chenVao of ["order_service", "ctl_sales_pause"]) {
+    const w = dung("dich_vu"), a = MA.dich_vu![0];
+    dungRieng(w, "dich_vu", a);
+    xong(w);
+    const goc = w.env.DB.batch.bind(w.env.DB);
+    let chua = true;
+    w.env.DB.batch = async (ds: any[]) => {
+      if (chua && ds.some((d) => /aud_purge_ticket/.test(d.sql))) {
+        chua = false;
+        w.sqlite.exec("PRAGMA foreign_keys = OFF; PRAGMA ignore_check_constraints = ON");
+        chen(w, chenVao, { catalog_code: a, ...(chenVao === "ctl_sales_pause" ? { scope: "SERVICE" } : {}) });
+        xong(w);
+      }
+      return goc(ds);
+    };
+    const r = await goi(w, "dich_vu", [a]);
+    assert.equal(chua, false, "chống bài rỗng: đã chen");
+    assert.deepEqual([r.json.daXoa, r.json.boQua.length], [[], 1], `${chenVao}: ${r.text}`);
+    assert.equal(w.q("SELECT purged_at FROM catalog_item WHERE code = ?", a)[0].purged_at, null);
+    assert.equal(w.q("SELECT count(*) AS n FROM aud_purge_ticket")[0].n, 0);
+  }
+});
+
 test("quyền, PIN, lý do: chỉ Quản trị hệ thống và Quản trị; sai PIN hay thiếu lý do thì không dòng nào mất", async () => {
   const w = dung("dac_diem"), a = MA.dac_diem![0];
   xong(w);

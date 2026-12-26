@@ -17,6 +17,17 @@ export interface ReleaseNote { readonly version: string; readonly date: string; 
 /** Mới nhất ở ĐẦU. */
 export const CHANGELOG: readonly ReleaseNote[] = [
   {
+    // ADR-0291 (chủ duyệt 26/12/2026): «Xoá hẳn» mọi loại trong «Dữ liệu đã xoá». CÓ hai migration (0244, 0245). Không phát hành trước khi luật gốc v5.0.0 có hiệu lực. Ngày TẠM.
+    version: "3.123",
+    date: "2026-12-26",
+    items: [
+      { kind: "moi", text: "«Dữ liệu đã xoá»: «Xoá hẳn» được mọi loại, như dịch vụ, hồ sơ, mức hoa hồng, xe, địa điểm, chuyến xe; chọn từng mục hoặc nhiều mục." },
+      { kind: "moi", text: "Mục còn được dùng thì chưa xoá hẳn được, máy nói rõ còn vướng gì, ví dụ «còn 1 đơn đang dùng»." },
+      { kind: "moi", text: "Xoá hẳn được người đã nghỉ, khi tài khoản đã «Xoá». Nhật ký cũ của họ sẽ hiện «Người dùng đã xoá»." },
+      { kind: "doi", text: "Quản trị xem được mọi khối của trang «Dữ liệu đã xoá», trừ «Tài khoản»." },
+    ],
+  },
+  {
     // Nhập đợt 1 các PR của kho nhóm Tdbooking (PR 4, 14, một phần 5, 10, 11) và ADR-0289 (chủ 26/12/2026): trang đơn của Đối tác. KHÔNG migration. Số và ngày TẠM: chỉnh lúc phát hành.
     version: "3.122",
     date: "2026-12-26",

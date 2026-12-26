@@ -36,3 +36,9 @@ Không phát hành khi chủ chưa xác nhận Đ4 A và hai điều kèm (ADR-0
 - **Lệch ruling 3:** lớp cơ sở dữ liệu của «còn dùng thì từ chối» là câu gác chạy trong chính lô (`gacChan`) và khoá ngoại, không phải trigger cấp vé: vé đặt ở module nhật ký, module này không được đọc bảng của module khác.
 - **Lệch ruling 6:** mục cùng loại trỏ lẫn nhau không đi chung lô; máy chủ xoá lần lượt và thử lại mục còn vướng cho tới khi không xoá thêm được.
 - **Ảnh dịch vụ ở lại kho:** ADR-0201 Đ3 mục 2 cấm catalog xoá đối tượng kho; dòng dữ liệu trỏ tới ảnh vẫn mất.
+- **Đủ hai bước cho cả 15 loại:** đã soát nút «Xoá» ở giao diện (`web/*.ts` gọi `…/xoa`): dịch vụ, nhóm, đặc điểm, mức hoa hồng, cấp, vai, hồ sơ, giấy tờ hồ sơ, phiếu đăng ký, xe, giấy tờ xe, địa điểm, khu vực, điểm đến, chuyến xe. Không loại nào thiếu. Bước hai: ô chọn và «Xoá hẳn» ở mọi khối.
+- **Phá thử 26/12:** bỏ vế vé của trigger, quên khai một cột, bỏ câu gác trong lô, bỏ hai giới hạn của hồ sơ người: đều đỏ, đã hoàn nguyên.
+- **Giới hạn (a) «mọi vai đã đóng»:** «Xoá» tài khoản không đóng dòng vai và quyền (để khôi phục được); lô xoá hẳn xoá sạch chúng. Tài khoản phải đã ngưng, đã «Xoá», không còn phiên.
+- **Chặn chặt hơn đơn:** người từng lập một đơn còn đó, từng thu tiền, từng phụ trách đơn thì chưa xoá hẳn được.
+- **Không xoá được cho tới khi gỡ chỗ vướng:** hồ sơ có hồ sơ khác đã gộp vào (hồ sơ đã gộp không có bước «Xoá» riêng); nhóm dịch vụ mà dịch vụ còn đó đang hoặc từng thuộc về.
+- **Bảng kê loại chưa có nút «Xoá»:** `docs/superpowers/specs/2026-12-26-bang-ke-du-lieu-chua-co-nut-xoa.md`.
