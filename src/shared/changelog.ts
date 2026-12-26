@@ -22,7 +22,7 @@ export const CHANGELOG: readonly ReleaseNote[] = [
     date: "2026-12-26",
     items: [
       { kind: "moi", text: "«Dữ liệu đã xoá»: «Xoá hẳn» được mọi loại, như dịch vụ, hồ sơ, mức hoa hồng, xe, địa điểm, chuyến xe; chọn từng mục hoặc nhiều mục." },
-      { kind: "moi", text: "Mục còn được dùng thì chưa xoá hẳn được, máy nói rõ còn vướng gì, ví dụ «còn 1 đơn đang dùng»." },
+      { kind: "moi", text: "Mục còn được dùng thì chưa xoá hẳn được, máy nói rõ còn vướng gì, ví dụ «còn 1 đơn đang dùng». Người có tài khoản đăng nhập chưa xoá hẳn được." },
       { kind: "doi", text: "Quản trị xem được mọi khối của trang «Dữ liệu đã xoá», trừ «Tài khoản»." },
     ],
   },
