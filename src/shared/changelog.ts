@@ -17,6 +17,18 @@ export interface ReleaseNote { readonly version: string; readonly date: string; 
 /** Mới nhất ở ĐẦU. */
 export const CHANGELOG: readonly ReleaseNote[] = [
   {
+    // Thẻ «Đối tác nợ» của Sổ công nợ — phần 1 của việc tách hai luồng tiền (đặc tả docs/superpowers/specs/2026-12-24-man-tong-no-doi-tac.md, chủ duyệt 24/12/2026). Chỉ thêm
+    // hiển thị: KHÔNG migration, không đổi ô quyền, không đổi công thức «Công nợ đại lý», không ghi dòng sổ nào. Số 3.121 và ngày là TẠM: chỉnh nếu bản khác phát hành trước.
+    version: "3.121",
+    date: "2026-12-26",
+    items: [
+      { kind: "moi", text: "Sổ công nợ có thêm thẻ «Đối tác nợ»: mỗi đối tác còn phải trả Tour Đảo bao nhiêu, cộng từ Phiếu công nợ của từng đơn, kể cả đối tác chưa có dòng nào trong sổ." },
+      { kind: "moi", text: "Thẻ «Đối tác nợ» tách bốn ô tổng (quá hạn, trả sau trong hạn, thanh toán ngay chưa trả, Tour Đảo cần trả lại), có ô tìm, nút lọc và nút «Mở Phiếu» ở từng đơn." },
+      { kind: "moi", text: "Khoản đối tác đã bấm «Đã chuyển tiền» mà Kế toán chưa xác nhận được ghi ngay trên hàng của đối tác, để không ai gọi đòi người đã chuyển." },
+      { kind: "doi", text: "Phiếu công nợ của đơn theo cách cũ: dòng «Tour Đảo nợ đại lý» nay ghi «Tour Đảo cần trả lại đối tác»." },
+    ],
+  },
+  {
     // ADR-0283, ADR-0284 (chủ duyệt 25/12/2026 «ok theo khuyến nghị»), ADR-0287 (chủ «duyệt quyết định 0287, gồm cả ba điểm trên»): sổ của đơn đối tác chỉ ghi đối tác với Tour Đảo. CÓ một migration (0242, số tạm).
     // Phát hành khi CHƯA đặt ngày bắt đầu: mọi đơn vẫn theo cách cũ. Số 3.120 TẠM: chỉnh số và ngày nếu bản khác nhập trước.
     version: "3.120",

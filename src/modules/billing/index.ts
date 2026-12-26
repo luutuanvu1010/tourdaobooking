@@ -4,7 +4,7 @@
 // Mỗi route hỏi `can()` với ô của MATRIX TRƯỚC khi đọc thân / ghi (cổng router chỉ lọc thô — ADR-0019). Bảng tin (ADR-0022, ADR-0025 đ8): route ghi dưới
 // /api/orders/* báo `baoThayDoi` ĐÚNG MỘT lần, chỉ ở nhánh thành công, sau khi lô ghi xong (hàng rào src/bang-tin-guard.test.ts phủ tệp này).
 import type {
-  BienLaiChayLaiResponse, BienLaiChoXoaResponse, DonNoTraSauDto, KenhThuDoiTacDto, CocDemResponse, CocDoiChieuResponse, CocListResponse, ConDuocDungTraSauResponse, DonNoTraSauResponse, GoiYTraSauResponse, HanMucTraSauListResponse, TraSauCuaToiResponse, TraSauHoSoResponse, KySoResponse, LedgerBalancesResponse, NhapKeToanResponse, OrderPaymentsResponse, ReceiptDto, SoCongNoBenResponse, SoCongNoResponse, SoCuaToiResponse,
+  BienLaiChayLaiResponse, BienLaiChoXoaResponse, DoiTacNoResponse, DonNoTraSauDto, KenhThuDoiTacDto, CocDemResponse, CocDoiChieuResponse, CocListResponse, ConDuocDungTraSauResponse, DonNoTraSauResponse, GoiYTraSauResponse, HanMucTraSauListResponse, TraSauCuaToiResponse, TraSauHoSoResponse, KySoResponse, LedgerBalancesResponse, NhapKeToanResponse, OrderPaymentsResponse, ReceiptDto, SoCongNoBenResponse, SoCongNoResponse, SoCuaToiResponse,
   TaoYeuCauDieuChinhResponse, TuGhiDemResponse, TuGhiListResponse, UnpaidSummaryResponse, YeuCauDieuChinhListResponse, KhoanNopChoResponse,
 } from "../../shared/contracts";
 import { UUID_RE, error, json, kemLocation, readJson, trangDon } from "../../shared/http";
@@ -30,6 +30,7 @@ import { chiNguoiLapGhiNhap, donDaGuiLen, ketQuaXemDon } from "../../shared/xem-
 import { accountingEnteredAmong, earliestLedgerMonth, orderOwners, orderStatuses, partyLabels, receiptsOfOrder, soDongNoCuaNguoiRow } from "./repository";
 import { daTraTheoThuCho, theoCongNoDaiLy } from "./rules";
 import { GIO_TOI_DA, kiemSoGio } from "../../shared/tra-sau";
+import { doiTacNo } from "./doi-tac-no";
 import { benCoLienQuanTraSau, cauTangPhienBan, dieuKienDichVuCuaBen, hanMucHieuLuc, hanMucMoiBen, homQua, noCacBenDat, noCuaBenDat, traSauCuaDon } from "./tra-sau";
 import { dichVuXetTuDanhMuc } from "../../shared/tra-sau-dich-vu";
 import { benChoHauKiem, dangGanToChuc, dongHanMucKhiHetVaiStatement, dongHanMucStatement, ghiGoiYStatement, goiYTheoCap, hanMucDangMo, mucToiDaQuanTri, themHanMucStatement, themMucToiDaStatement } from "./tra-sau-repo";
@@ -77,6 +78,8 @@ async function boDongDonDaXoa(db: D1Database, don: readonly DonNoTraSauDto[]): P
   return don.filter((d) => song.has(d.orderId));
 }
 const FORBIDDEN_VIEW = () => error(403, "forbidden", "Tài khoản này không được xem thông tin này.");
+/** Khuôn R-P18: tài khoản giữ quyền Đối tác (kể cả lai) không đọc sổ công nợ của các bên — dùng chung cho chi tiết một bên và thẻ «Đối tác nợ». */
+const DOI_TAC_KHONG_XEM_SO = () => error(403, "forbidden", "Tài khoản có quyền Đối tác không xem được sổ công nợ của các bên.");
 const DRAFT_NO_PAYMENT = () => error(409, "order_draft_no_payment", "Đơn chưa xác nhận, chưa ghi thu được.");
 const CANNOT_RECEIVE = () => error(403, "forbidden", "Tài khoản này không được ghi tiền cho đơn này.");
 const CANNOT_RECEIVE_CANCELLED = () => error(403, "forbidden", "Đơn đã huỷ — chỉ Kế toán hoặc Quản trị hệ thống ghi được khoản thu (khách chuyển khoản muộn).");
@@ -809,6 +812,14 @@ export const billingModule: AppModule = {
       if (!can(staff, "ledger.view")) return FORBIDDEN_VIEW();
       return json((await soCongNo(env.DB)) satisfies SoCongNoResponse);
     }),
+    // Thẻ «Đối tác nợ» của màn Sổ công nợ (đặc tả docs/superpowers/specs/2026-12-24-man-tong-no-doi-tac.md, chủ duyệt 24/12/2026): mỗi đối tác còn phải trả Tour Đảo bao nhiêu,
+    // theo Phiếu công nợ từng đơn (hàm «Công nợ đại lý»). CHỈ ĐỌC. CÙNG ô với danh sách — `ledger.view` không ngữ cảnh (Kế toán, Quản trị hệ thống); tài khoản giữ quyền Đối tác
+    // (kể cả lai Kế toán + Đối tác) không xem — thẻ có số nợ, hạn trả của MỌI đối tác (khuôn R-P18, như chi tiết một bên). Tiền tố tĩnh, không route `/api/ledger/:…` nào nuốt.
+    route("GET", "/api/ledger/doi-tac-no", "office", async ({ env, staff }) => {
+      if (!can(staff, "ledger.view")) return FORBIDDEN_VIEW();
+      if (holdsPartner(staff)) return DOI_TAC_KHONG_XEM_SO();
+      return json((await doiTacNo(env.DB)) satisfies DoiTacNoResponse);
+    }),
 
     // ---- TÁCH NHIỆM VỤ (ADR-0187 Đ3 mức (a)) — tiền tố tĩnh /api/ledger/tu-ghi, không nuốt route nào khác. Dòng tiền do chính người lập đơn ghi (dấu ở nhật ký, insertStatement
     // tự điền); Kế toán KHÁC hoặc Toàn quyền bấm «Đã soát». Xem: ô `ledger.view` (= any — Kế toán, Toàn quyền); soát: ô `ledger.write`; Đối tác (kể cả lai) không.
@@ -838,7 +849,7 @@ export const billingModule: AppModule = {
     route("GET", "/api/ledger/ben/:partyId", "office", async ({ env, params, staff }) => {
       if (!can(staff, "ledger.view")) return FORBIDDEN_VIEW();
       // Khuôn các route sổ khác (R-P18): tài khoản giữ quyền Đối tác (kể cả lai) không đọc sổ chi tiết của bên khác — chi tiết có hoa hồng / giá vốn từng đơn.
-      if (holdsPartner(staff)) return error(403, "forbidden", "Tài khoản có quyền Đối tác không xem được sổ công nợ của các bên.");
+      if (holdsPartner(staff)) return DOI_TAC_KHONG_XEM_SO();
       const partyId = params.partyId ?? "";
       if (!/^[A-Za-z0-9-]{1,80}$/.test(partyId)) return error(404, "not_found", "Không tìm thấy bên này trong sổ.");
       const r = await soCongNoBen(env.DB, partyId);

@@ -20,6 +20,8 @@ export const laTaiKhoanDoiTac = (who: Pick<PermissionHolder, "id" | "permissions
 export const CAU_PHIEU_CHUA_XAC_NHAN = "Phiếu công nợ có sau khi đơn được xác nhận.";
 /** Tên phiếu (Đ2 mục 2; khuyến nghị, chủ duyệt 12/11). */
 export const TEN_PHIEU_CONG_NO = "Phiếu công nợ với Tour Đảo";
+/** Ghi chú của dòng dịch vụ / đơn thiếu mức hoa hồng (Đ1 mục 3: dòng đó tính theo giá bán lẻ) — MỘT nguồn cho Phiếu công nợ (trang đơn) và thẻ «Đối tác nợ» của Sổ công nợ. */
+export const CHU_THIEU_MUC = "chưa có mức hoa hồng, tính theo giá bán lẻ";
 /** Tiền tố nội dung chuyển khoản trên QR của phiếu (khuyến nghị «DL», chủ duyệt 12/11) — để Kế toán nhìn sao kê biết tiền đại lý nộp. QR của khách giữ nguyên. */
 export const TIEN_TO_NOI_DUNG_DAI_LY = "DL";
 

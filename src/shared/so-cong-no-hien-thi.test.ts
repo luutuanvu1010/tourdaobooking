@@ -1,6 +1,8 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { cauSoDu, khopTen, nhanDonTrongSo, qua, xepBen, cauSoDuRong, khoanSoDuCuaBen } from "./so-cong-no-hien-thi.ts";
+import {
+  CAU_DAN_THE, CAU_KHONG_AI_NO, NHAN_LOC_NO, NUT_MO_PHIEU, O_TONG_NO, TEN_THE, cauChoXacNhan, cauHangNo, cauSoDu, conLaiCuaDonNo, khopTen, nhanDonTrongSo, qua, quaLocNo, xepBen, cauSoDuRong, khoanSoDuCuaBen,
+} from "./so-cong-no-hien-thi.ts";
 
 const vnd = (n: number) => `${n} ₫`;
 
@@ -72,4 +74,45 @@ test("số dư ròng của bên có đơn cách mới: nói rõ ai nợ ai; từ
   assert.equal(cauSoDuRong("Đại Lý Một", 0, false, v), "Bù trừ các số trên: không bên nào nợ bên nào. ✓ Khớp với sổ");
   assert.deepEqual(khoanSoDuCuaBen({ nopTruoc: 5, soMoi: { dangGiu: 0, congTyNo: 3, noTheoSo: 0 } }), [{ nhan: "Công ty nợ", so: 3 }, { nhan: "Nộp trước", so: 5 }]);
   assert.deepEqual(khoanSoDuCuaBen({ nopTruoc: 5 }), []);
+});
+
+// ---- Thẻ «Đối tác nợ» (đặc tả docs/superpowers/specs/2026-12-24-man-tong-no-doi-tac.md, chủ duyệt 24/12/2026 — chữ theo cột khuyến nghị của câu hỏi 2) ----
+const hangNo = (them: Partial<{ soDon: number; no: number; canTraLai: number; traSau: number; thanhToanNgay: number; quaHan: number; choXacNhan: number }> = {}) =>
+  ({ soDon: 1, no: 0, canTraLai: 0, traSau: 0, thanhToanNgay: 0, quaHan: 0, choXacNhan: 0, ...them });
+const vndVn = (n: number) => `${n.toLocaleString("vi-VN")} ₫`;
+
+test("thẻ «Đối tác nợ»: tên hai thẻ, hai câu dẫn, bốn tên ô tổng, bảy nút lọc đúng chữ chủ đã duyệt", () => {
+  assert.deepEqual(TEN_THE, { giu: "Tiền đang giữ", no: "Đối tác nợ" });
+  assert.deepEqual(CAU_DAN_THE, { giu: "Theo sổ: ai đang cầm tiền của Công ty.", no: "Theo Phiếu công nợ: đối tác còn phải trả Tour Đảo." });
+  assert.deepEqual(O_TONG_NO, { quaHan: "Quá hạn", traSauTrongHan: "Trả sau trong hạn", thanhToanNgay: "Thanh toán ngay chưa trả", canTraLai: "Tour Đảo cần trả lại đối tác" });
+  assert.deepEqual(Object.values(NHAN_LOC_NO), ["Tất cả", "Quá hạn", "Trả sau", "Thanh toán ngay", "Cần trả lại", "Có khoản chờ", "Khách lẻ"]);
+  assert.equal(CAU_KHONG_AI_NO, "Không đối tác nào đang nợ Tour Đảo.");
+  assert.equal(NUT_MO_PHIEU, "Mở Phiếu");
+});
+
+test("thẻ «Đối tác nợ»: câu của một hàng đúng ba ví dụ của đặc tả (ví dụ 1, 3, 4)", () => {
+  assert.equal(cauHangNo(hangNo({ soDon: 2, no: 1_447_500, traSau: 450_000, thanhToanNgay: 997_500 }), vndVn), "2 đơn · 1.447.500 ₫ · trong đó trả sau 450.000 ₫", "ví dụ 1");
+  assert.equal(cauHangNo(hangNo({ canTraLai: 50_000 }), vndVn), "Tour Đảo cần trả lại đối tác 50.000 ₫", "ví dụ 3");
+  assert.equal(cauHangNo(hangNo({ soDon: 2, no: 300_000, thanhToanNgay: 300_000, canTraLai: 50_000 }), vndVn), "Đối tác nợ Tour Đảo 300.000 ₫ · Tour Đảo cần trả lại đối tác 50.000 ₫", "ví dụ 4");
+  assert.equal(cauHangNo(hangNo({ soDon: 1, no: 997_500, thanhToanNgay: 997_500 }), vndVn), "1 đơn · 997.500 ₫", "không có đơn trả sau thì không có vế «trong đó trả sau»");
+  assert.equal(cauHangNo(hangNo({ soDon: 3, no: 300_000, traSau: 100_000, canTraLai: 50_000 }), vndVn), "Đối tác nợ Tour Đảo 300.000 ₫ · trong đó trả sau 100.000 ₫ · Tour Đảo cần trả lại đối tác 50.000 ₫");
+});
+
+test("thẻ «Đối tác nợ»: câu khoản chờ (ví dụ 6) và số còn lại của một đơn nói bằng lời khi Tour Đảo cần trả lại", () => {
+  assert.equal(cauChoXacNhan(vndVn(997_500)), "trong đó 997.500 ₫ chờ Kế toán xác nhận");
+  assert.deepEqual(conLaiCuaDonNo(997_500), { nhan: "Công nợ còn lại", soTien: 997_500 });
+  assert.deepEqual(conLaiCuaDonNo(-50_000), { nhan: "Tour Đảo cần trả lại đối tác", soTien: 50_000 });
+});
+
+test("thẻ «Đối tác nợ»: nút lọc chọn đúng hàng", () => {
+  const a = hangNo({ no: 1_447_500, traSau: 450_000, thanhToanNgay: 997_500, choXacNhan: 997_500 });
+  const b = hangNo({ no: 300_000, thanhToanNgay: 300_000, canTraLai: 50_000 });
+  const x = hangNo({ no: 300_000, traSau: 300_000, quaHan: 300_000 });
+  const ma = (loc: Parameters<typeof quaLocNo>[0]) => [a, b, x].map((h) => quaLocNo(loc, h));
+  assert.deepEqual(ma("tat_ca"), [true, true, true]);
+  assert.deepEqual(ma("qua_han"), [false, false, true]);
+  assert.deepEqual(ma("tra_sau"), [true, false, true]);
+  assert.deepEqual(ma("thanh_toan_ngay"), [true, true, false]);
+  assert.deepEqual(ma("can_tra_lai"), [false, true, false]);
+  assert.deepEqual(ma("co_khoan_cho"), [true, false, false]);
 });

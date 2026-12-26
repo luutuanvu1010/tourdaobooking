@@ -79,6 +79,14 @@ const CHO_TAT_CA = defineSql(
    FROM bil_agent_remittance a LEFT JOIN v_ord_order_label ol ON ol.id = a.order_id LEFT JOIN v_pty_party_label pl ON pl.id = a.agent_party_id
    WHERE ${dkNopCho("a")} ORDER BY a.created_at, a.rowid LIMIT 200`,
 );
+// Thẻ «Đối tác nợ» của Sổ công nợ: TỔNG khoản nộp chờ của từng đơn trong tập ?1 (mảng JSON mã đơn) — CÙNG định nghĩa `dkNopCho`, KHÔNG trần dòng. Không dùng lại danh sách
+// `remittances_pending` cho việc này: danh sách đó cắt ở 200 dòng để vẽ hàng chờ, dùng cho thẻ thì từ khoản chờ thứ 201 đơn mất dòng «chờ Kế toán xác nhận» mà không ai hay
+// (người kiểm độc lập bắt được 24/12/2026; bài `doi-tac-no-toc-do.test.ts`).
+const CHO_THEO_DON = defineSql(
+  "billing",
+  "remittances_pending_by_orders",
+  `SELECT a.order_id, SUM(a.amount) AS so_tien FROM bil_agent_remittance a WHERE ${dkNopCho("a")} AND a.order_id IN (SELECT value FROM json_each(?1)) GROUP BY a.order_id`,
+);
 
 // ---- Ảnh biên lai của khoản nộp (khuôn bien-lai-repo.ts) ----
 // Chèn MỘT dòng ảnh CÙNG lô, CHỈ khi khoản nộp ?2 vừa chèn có mặt và do chính người tải ?7 ghi — khoản nộp thua lính gác thì câu này không chèn gì (không 5xx).
@@ -184,6 +192,12 @@ export const xacNhanNopStatement = (db: D1Database, v: { id: string; postingId: 
 export const tuChoiNopStatement = (db: D1Database, v: { id: string; lyDo: string; at: string; by: string }): D1PreparedStatement => db.prepare(TU_CHOI).bind(v.id, v.lyDo, v.at, v.by);
 export async function nopChoTatCa(db: D1Database): Promise<NopChoRow[]> {
   return (await db.prepare(CHO_TAT_CA).all<NopChoRow>()).results;
+}
+/** Tổng khoản nộp đang CHỜ Kế toán xác nhận của từng đơn trong `orderIds` (đơn không có khoản chờ thì vắng trong Map). Rỗng ⇒ không truy vấn. */
+export async function nopChoTheoDon(db: D1Database, orderIds: readonly string[]): Promise<Map<string, number>> {
+  if (orderIds.length === 0) return new Map();
+  const rows = (await db.prepare(CHO_THEO_DON).bind(JSON.stringify(orderIds)).all<{ order_id: string; so_tien: number }>()).results;
+  return new Map(rows.map((r) => [r.order_id, r.so_tien]));
 }
 
 export const chenAnhNopStatement = (

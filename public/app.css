@@ -4653,6 +4653,10 @@ body[data-khung-goc] .ds-dong > button.dong[aria-current="true"] { background: v
 body[data-khung-goc] .dai-so dd, body[data-khung-goc] .huy-hieu { white-space: nowrap; }
 /* Dải số có ít ô mà nhãn dài (ba ô tổng của Sổ công nợ): ô rộng bằng cột «vừa» của thang thay cho cột «ngắn» (điện thoại hai ô một hàng). */
 body[data-khung-goc] .dai-so[data-o="dai"] { grid-template-columns: repeat(auto-fill, minmax(var(--kg-cot-vua), 1fr)); }
+/* Dải số chia đều (data-o="deu"): ít ô mà nhãn dài và các ô cùng cấp (bốn ô tổng của thẻ «Đối tác nợ», Sổ công nợ). Ô chia đều bề ngang khối thay vì dồn về trái, và
+   con số đứng ở đáy ô nên thẳng một hàng dù nhãn ô này một dòng, ô kia hai dòng (người đánh giá giao diện 24/12/2026: bốn số dồn trái, lệch hàng ở 1280). */
+body[data-khung-goc] .dai-so[data-o="deu"] { grid-template-columns: repeat(auto-fit, minmax(var(--kg-cot-vua), 1fr)); }
+body[data-khung-goc] .dai-so[data-o="deu"] > div { justify-content: flex-end; }
 body[data-khung-goc] .bang td[data-so] { white-space: nowrap; } /* tiền trong bảng viết đủ một dòng (không rớt «₫») */
 body[data-khung-goc] .khoi[data-kieu="bang"] > .thanh-loc { padding: 0 var(--kg-dem) var(--s3); }
 body[data-khung-goc] .cap > :last-child .nut { white-space: normal; text-align: left; } /* nút mở bảng đứng làm giá trị (ô «Cấp độ đại lý»): chữ dài xuống dòng trong nút, không thò ra khối */
@@ -4681,6 +4685,9 @@ body[data-khung-goc] .dai-so > div { display: flex; flex-direction: column; gap:
 body[data-khung-goc] .dai-so dt { font-size: var(--fs-label); line-height: var(--lh-20); color: var(--c-text-muted); }
 body[data-khung-goc] .dai-so dd { margin: 0; font-size: var(--fs-step-10); line-height: var(--lh-28); font-variant-numeric: tabular-nums; color: var(--c-text); }
 body[data-khung-goc] .dai-so dd > .o-phu { display: inline; margin-left: var(--s2); }
+/* Ô được nhấn của dải số (data-nhan-manh): con số mang màu cảnh báo, chữ vẫn thường (ADR-0234 nguyên tắc 1 — nhấn bằng màu, không bằng độ đậm). Mỗi dải tối đa MỘT ô
+   («Quá hạn» của thẻ «Đối tác nợ», Sổ công nợ — đặc tả 2026-12-24-man-tong-no-doi-tac mục 2); trang chỉ gắn khi con số khác 0. */
+body[data-khung-goc] .dai-so > [data-nhan-manh] dd { color: var(--c-danger-text); }
 /* Nút chính của trang ở đầu trang: vùng nội dung hẹp hơn 560 thì kín bề ngang, hàng riêng dưới đoạn dẫn; từ 560 thì đứng mép phải. */
 body[data-khung-goc="tong-quan"] .dau-trang > .nut { flex: 1 1 100%; }
 @container trang (min-width: 560px) { body[data-khung-goc="tong-quan"] .dau-trang > .nut { flex: 0 0 auto; } }

@@ -3254,6 +3254,37 @@ export interface SoCongNoBenResponse {
 export interface MocSoLuongADto { ngay: string | null; tuLuc: string | null }
 
 /**
+ * Một đơn của thẻ «Đối tác nợ» (màn Sổ công nợ — đặc tả docs/superpowers/specs/2026-12-24-man-tong-no-doi-tac.md). Ba số `tong`, `daThu`, `conLai` là ĐÚNG ba số của Phiếu
+ * công nợ (hàm «Công nợ đại lý» của billing — không cách tính thứ hai); `conLai` giữ dấu: âm = Tour Đảo cần trả lại đối tác. Đơn đang ở Thùng rác KHÔNG có trong thẻ (số tính
+ * từ đơn đi theo đơn — ADR-0165 Đ2, ADR-0238 Đ4). `hanTra` (ISO UTC) chỉ đơn Trả sau đã có hạn; `quaHan` = đã HẾT ÂN HẠN còn nợ (cùng hàm `quaHan` của màn Hạn mức trả sau —
+ * đơn Thanh toán ngay không bao giờ «quá hạn»). `choXacNhan` = phần «Công nợ còn lại» đang có khoản nộp chờ Kế toán xác nhận (không vượt số còn lại).
+ * `thieuMuc`: có dòng dịch vụ chưa có mức hoa hồng, dòng đó tính theo giá bán lẻ.
+ */
+export interface DoiTacNoDonDto {
+  orderId: string; maDon: string; ngayDi: string | null;
+  tong: number; daThu: number; conLai: number;
+  traSau: boolean; hanTra: string | null; quaHan: boolean; choXacNhan: number; thieuMuc: boolean;
+}
+/**
+ * Một bên đặt của thẻ «Đối tác nợ»: `no` = cộng «Công nợ còn lại» các đơn DƯƠNG; `canTraLai` = cộng phần các đơn ÂM, đứng riêng — không tự trừ giữa các đơn (đặc tả ví dụ 4).
+ * `traSau` + `thanhToanNgay` = `no`; `quaHan` nằm trong `traSau`. `ngayDiGanNhat` = ngày đi sớm nhất trong các đơn còn nợ chưa đi của hàng (mọi đơn còn nợ đều đã đi: ngày đi muộn nhất; không có: null). Mọi số do máy chủ cộng; trang chỉ định dạng, lọc, đếm.
+ */
+export interface DoiTacNoHangDto {
+  partyId: string; ten: string; soDon: number;
+  no: number; canTraLai: number; traSau: number; thanhToanNgay: number; quaHan: number; choXacNhan: number;
+  ngayDiGanNhat: string | null; don: DoiTacNoDonDto[];
+}
+/**
+ * GET /api/ledger/doi-tac-no — ô `ledger.view` không ngữ cảnh (Kế toán, Quản trị hệ thống); tài khoản giữ quyền Đối tác (kể cả lai) 403. `doiTac` đã xếp theo thứ tự mặc định
+ * (có đơn quá hạn trước, rồi ngày đi gần nhất, rồi số nợ lớn). Bốn ô `tong` CHỈ cộng `doiTac`; bên đặt chỉ mang loại «Khách lẻ» nằm riêng ở `khachLe` với tổng riêng.
+ */
+export interface DoiTacNoResponse {
+  tong: { quaHan: number; traSauTrongHan: number; thanhToanNgay: number; canTraLai: number };
+  doiTac: DoiTacNoHangDto[];
+  khachLe: { no: number; canTraLai: number; hang: DoiTacNoHangDto[] };
+}
+
+/**
  * Điều chỉnh công nợ CẦN NGƯỜI THỨ HAI DUYỆT (ADR-0115 đợt 1; migration 0094). `POST /api/ledger/adjustments` lệnh `dieu_chinh` không đổi số dư ngay: trả 201
  * `TaoYeuCauDieuChinhResponse` (yêu cầu CHỜ DUYỆT). Trạng thái tính LÚC ĐỌC: `het_han` = quá 7 ngày kể từ lúc tạo mà chưa có quyết định (không bao giờ tự duyệt).
  * `huong` = hướng đánh giá lúc tạo (tăng nợ tính vào trần cộng dồn; giảm nợ không đổi dấu). Không SĐT / email / MST; tên hai bên là tên hồ sơ.
