@@ -8,15 +8,16 @@ import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { chayWrangler, dbChiDoc, napCongNo } from "./bang-don-doi-so-adr-0280.mjs";
 
-/** Đơn cách cũ (dấu luật sổ khác 1) có ít nhất một dòng «Công ty trả» ghi trực tiếp cho bên đặt, kể cả lần trả về sau bị huỷ. Tên chỉ lấy khi bên đặt là TỔ CHỨC. */
+/** Đơn có ít nhất một dòng «Công ty trả» ghi trực tiếp cho bên đặt, kể cả lần trả về sau bị huỷ. Tên chỉ lấy khi bên đặt là TỔ CHỨC.
+ * Đơn theo cách ghi sổ mới cũng ra ở câu này; `tinhBang` bỏ chúng theo câu trả lời của máy chủ (`congTyTra` chỉ có ở đơn cách cũ), không tự hỏi cột dấu. */
 export const CAU_DON_CO_TRA = `SELECT o.id, o.order_code AS ma, o.booker_party_id AS ben, o.status, (o.completed_at IS NOT NULL) AS xong,
   (SELECT p.display_name FROM pty_party p WHERE p.id = o.booker_party_id AND p.party_kind = 'ORGANIZATION') AS to_chuc
-  FROM orders o WHERE o.agent_ledger_basis IS NOT 1 AND EXISTS (SELECT 1 FROM bil_debt_line l JOIN bil_posting g ON g.id = l.posting_id
+  FROM orders o WHERE EXISTS (SELECT 1 FROM bil_debt_line l JOIN bil_posting g ON g.id = l.posting_id
     WHERE l.order_id = o.id AND l.kind_code = 'SETTLEMENT' AND g.kind_code = 'SETTLEMENT' AND l.reverses_line_id IS NULL AND l.debtor_party_id = o.booker_party_id
       AND l.creditor_party_id IN (SELECT party_id FROM v_pty_owner_company)) ORDER BY o.order_code`;
 
 const LO = 100;
-/** `coPhieu` false: đơn đã huỷ hoặc không phải đơn đại lý — không có Phiếu nên không có số nào đổi. */
+/** `coPhieu` false: đơn đã huỷ — không có Phiếu nên không có số nào đổi. */
 export async function tinhBang(db, congNoNhieuDon) {
   const don = (await db.prepare(CAU_DON_CO_TRA).all()).results;
   const dong = [];
@@ -25,8 +26,9 @@ export async function tinhBang(db, congNoNhieuDon) {
     const kq = await congNoNhieuDon(db, lo.map((d) => ({ id: d.id, booker_party_id: d.ben ?? null, status: d.status })), { kemCongTyTra: true });
     for (const d of lo) {
       const x = kq.get(d.id);
-      const co = d.status === "confirmed" && x?.phieu && x.congTyTra;
-      dong.push({ ma: d.ma, toChuc: d.to_chuc ?? null, xong: Number(d.xong) === 1, coPhieu: !!co, daTraLai: co ? x.congTyTra.daTraLai : null, truoc: co ? x.congTyTra.conLaiTruoc : null, sau: co ? x.phieu.conLai : null });
+      if (!x?.congTyTra) continue; // đơn theo cách ghi sổ mới, hoặc không phải đơn đại lý: ADR-0290 không đụng
+      const co = d.status === "confirmed";
+      dong.push({ ma: d.ma, toChuc: d.to_chuc ?? null, xong: Number(d.xong) === 1, coPhieu: co, daTraLai: co ? x.congTyTra.daTraLai : null, truoc: co ? x.congTyTra.conLaiTruoc : null, sau: co ? x.phieu.conLai : null });
     }
   }
   return { dong, doiSo: dong.filter((d) => d.truoc !== d.sau) };
@@ -36,7 +38,7 @@ const tien = (n) => `${n < 0 ? "−" : ""}${String(Math.abs(Math.trunc(n))).repl
 export function inBang(b) {
   const out = [`ĐƠN CÁCH CŨ ĐÃ CÓ KHOẢN «CÔNG TY TRẢ» CHO ĐỐI TÁC: ${b.dong.length} đơn — trong đó ${b.doiSo.length} đơn đổi Công nợ còn lại khi phát hành bản 3.121`];
   if (b.dong.length > 0) out.push("  mã đơn | đối tác | đã Hoàn thành | Tour Đảo đã trả lại | còn lại TRƯỚC | còn lại SAU");
-  for (const d of b.dong) out.push(`  ${d.ma} | ${d.toChuc ?? "(cá nhân)"} | ${d.xong ? "rồi" : "chưa"} | ${d.coPhieu ? `${tien(d.daTraLai)} | ${tien(d.truoc)} | ${tien(d.sau)}${d.truoc !== d.sau ? "  ← đổi" : ""}` : "đơn huỷ hoặc không có Phiếu, không đổi gì"}`);
+  for (const d of b.dong) out.push(`  ${d.ma} | ${d.toChuc ?? "(cá nhân)"} | ${d.xong ? "rồi" : "chưa"} | ${d.coPhieu ? `${tien(d.daTraLai)} | ${tien(d.truoc)} | ${tien(d.sau)}${d.truoc !== d.sau ? "  ← đổi" : ""}` : "đơn đã huỷ, không có Phiếu, không đổi gì"}`);
   out.push("", "Số âm = Tour Đảo cần trả lại đối tác. Lệnh này chỉ đọc, không ghi gì.");
   return out.join("\n");
 }

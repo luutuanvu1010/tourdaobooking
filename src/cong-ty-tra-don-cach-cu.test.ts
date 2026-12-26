@@ -164,6 +164,12 @@ test("lệnh chỉ đọc bang-don-cong-ty-tra: liệt kê đúng đơn cách c�
   ok(await chot(w, nopRoi));
   ok(await tra(w, nopRoi, 100_000));
   await donB(w, {}, [dvHomNay()]); // không có lần trả nào: không vào bảng
+  await datMocSo(w); // đơn theo cách ghi sổ mới có «Công ty trả»: cũng không vào bảng
+  const moi = await donB(w, {}, [dvHomNay()]);
+  ok(await nop(w, moi, 997_500));
+  ok(await suaSoKhach(w, moi, dichVuDau(w, moi), { adult: 1 }));
+  ok(await chot(w, moi));
+  ok(await tra(w, moi, 98_750));
   const S = await import(new URL("../scripts/bang-don-cong-ty-tra.mjs", import.meta.url).href);
   const cau: string[] = [];
   const db = { prepare: (sql: string) => { cau.push(sql); return w.env.DB.prepare(sql); } };
