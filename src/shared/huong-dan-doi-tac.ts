@@ -50,7 +50,7 @@ Muốn đăng nhập nhanh bằng Face ID: vào [[Tôi]], phần **Đăng nhập
     {
       tieuDe: "Lập đơn cho khách",
       noiDung: `1. Bấm [[Tạo đơn]].
-2. Đầu trang: chọn **Ngày khởi hành** (dùng cho mọi dịch vụ trong đơn); dịch vụ ngừng bán ngày đó không hiện.
+2. Đầu trang: chọn **Ngày khởi hành** (dùng cho mọi dịch vụ trong đơn).
    - Không thấy khối **Khách hàng** hay **Hành khách** là Công ty đã tắt khối đó: bạn bỏ qua.
    - Khi công tắc tắt, ở phần **Khách hàng** gõ **Tên khách đi tour**, **Số điện thoại**. Muốn ghi Email hoặc **Ghi chú / yêu cầu đặc biệt** thì bấm [[Email, ghi chú]].
    - Khách liên hệ qua bạn: bấm [[Điền thông tin của tôi]] để tự điền tên và số của bạn.
