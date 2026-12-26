@@ -503,7 +503,7 @@ test("ADR-0280 tiêu chí 9: ô tổng «Còn thiếu tiền» — đơn ở ti�
   assert.equal((await congTyThu(w, b, 1_800_000)).status, 201);
   for (const as of [ACC, ADM, SUP]) assert.deepEqual(await oTong(w, as), { count: 1, total: 700_000 }, `đơn nợ âm không góp, người xem ${as}`);
   // (3) đơn chưa thu đồng nào: góp đúng giá đại lý 1.700.000 (không phải giá bán lẻ 2.000.000).
-  await donDaiLy(w);
+  const c = await donDaiLy(w);
   for (const as of [ACC, ADM, SUP]) assert.deepEqual(await oTong(w, as), { count: 2, total: 2_400_000 }, `người xem ${as}`);
   // (4) đơn không phải đơn đại lý còn thiếu 2.000.000 bán lẻ: mọi người trong nhóm cộng số bán lẻ như bản 3.115.
   await w.donKhachLeCu({ as: A, keToan: ACC, body: { customerName: "Khách Thử", customerPhone: "0912345678", services: [svc("ZA1", inDays(3), [], BON_KHACH)] } });
@@ -513,4 +513,9 @@ test("ADR-0280 tiêu chí 9: ô tổng «Còn thiếu tiền» — đơn ở ti�
   assert.equal((await w.call("GET", "/api/ledger/unpaid-summary", { as: A })).json.cuaToi, true);
   assert.equal((await w.call("GET", "/api/ledger/unpaid-summary", { as: ADM })).json.cuaToi, undefined);
   for (const as of [H, INTERN, PARTNER]) assert.equal(await oTong(w, as), 403, `${as} không có ô này`);
+  // Lượt sửa sau kiểm độc lập 27/12/2026: «của tôi» = đơn mình LẬP hoặc ĐANG PHỤ TRÁCH. Quản trị đặt Bán hàng A phụ trách đơn (3) của đối tác ⇒ A cộng thêm đúng đơn đó (1.700.000), không thêm đơn nào khác.
+  const gan = await w.call("PUT", `/api/orders/${c}/ban-hang`, { as: ADM, body: { staffId: A } });
+  assert.equal(gan.status, 200, gan.text);
+  assert.deepEqual(await oTong(w, A), { count: 2, total: 3_700_000 }, "Bán hàng thường: đơn mình lập và đơn đang phụ trách");
+  for (const as of [ACC, ADM, SUP]) assert.deepEqual(await oTong(w, as), { count: 3, total: 4_400_000 }, `vai rộng không đổi, người xem ${as}`);
 });

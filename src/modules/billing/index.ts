@@ -249,7 +249,7 @@ const chiCanThuCuaDon = async (db: D1Database, staff: PermissionHolder, status: 
   seesOnlyAssignedOrders(staff) && chiThaySoCanThu({ soLuongA: (await luatMoiCuaDon(db, id)) !== null, status }, true);
 
 /**
- * ADR-0295 C5 (chủ dự án 26/12/2026): số «Còn thiếu tiền» ở Trang chủ của Bán hàng thường chỉ tính đơn CHÍNH HỌ lập. Quản lý bán hàng, Kế toán, Quản trị, Quản trị hệ thống giữ số toàn công ty; tài
+ * ADR-0295 C5 (chủ dự án 26/12/2026): số «Còn thiếu tiền» ở Trang chủ của Bán hàng thường chỉ tính đơn CHÍNH HỌ lập hoặc đang phụ trách. Quản lý bán hàng, Kế toán, Quản trị, Quản trị hệ thống giữ số toàn công ty; tài
  * khoản kiêm vai theo vai rộng hơn. Tài khoản lai Bán hàng + Đối tác (dữ liệu cũ) giữ số gộp như trước: lọc về đơn mình lập sẽ tách riêng số nợ của một đại lý khác ra khỏi tổng
  * (bài `so-la-thuong-mai-toan-nen-tang.test.ts` bắt được). Chủ nêu phạm vi bằng tên vai nên hỏi mã quyền. Chỉ máy chủ hỏi; màn đọc cờ `cuaToi`, không tự suy.
  */
@@ -789,13 +789,18 @@ export const billingModule: AppModule = {
 
     // Ô "Còn thiếu tiền" của Trang chủ (rời getDashboard của orders — ADR-0026 đ9): số đơn đã xác nhận chưa Đã giao còn phải thu + tổng. Khuôn quyền của Trang
     // chủ: ba ô KHÔNG ngữ cảnh (xem được mọi đơn, mọi tiền).
-    route("GET", "/api/ledger/unpaid-summary", "orders", async ({ env, staff }) => {
+    route("GET", "/api/ledger/unpaid-summary", "orders", async ({ env, staff, myHandledOrderIds, banHang }) => {
       if (!can(staff, "order.view") || !can(staff, "money.view")) return FORBIDDEN_VIEW();
       const tatCa = await donDangThuTien(env.DB);
       // ADR-0165 Đ2 (Task 5): «Còn thiếu tiền» tính từ đơn ⇒ không còn tính đơn đã xoá (sổ vẫn đòi — hệ quả có chủ ý).
-      const cuaToi = thieuTienChiCuaToi(staff); // ADR-0295 C5: Bán hàng thường chỉ thấy tiền còn thiếu của đơn mình lập
-      const [song, nguoiLap] = await Promise.all([locDonConSong(env.DB, [...tatCa.keys()]), cuaToi ? orderOwners(env.DB, [...tatCa.keys()]) : null]);
-      const don = new Map([...tatCa].filter(([id]) => song.has(id) && (nguoiLap === null || nguoiLap.get(id) === staff.id)));
+      // ADR-0295 C5: Bán hàng thường chỉ thấy tiền còn thiếu của đơn mình LẬP hoặc ĐANG PHỤ TRÁCH (Bán hàng phụ trách — ADR-0142, hoặc người phụ trách — ADR-0030); không lộ số của đơn người khác.
+      const cuaToi = thieuTienChiCuaToi(staff);
+      const ma = [...tatCa.keys()];
+      const [song, nguoiLap, dangGiu, banHangPhuTrach] = await Promise.all([
+        locDonConSong(env.DB, ma), cuaToi ? orderOwners(env.DB, ma) : null, cuaToi ? myHandledOrderIds().then((d) => new Set(d)) : null, cuaToi ? banHang.banHangCuaDon(ma) : null,
+      ]);
+      const laCuaToi = (id: string): boolean => nguoiLap === null || nguoiLap.get(id) === staff.id || dangGiu!.has(id) || banHangPhuTrach!.get(id)?.staffId === staff.id;
+      const don = new Map([...tatCa].filter(([id]) => song.has(id) && laCuaToi(id)));
       const ids = [...don.keys()];
       // ADR-0280 Đ1 mục 7 (chủ duyệt 22/12/2026): đơn đi luật công nợ góp vào tổng theo SỐ NỢ của đối tác với Tour Đảo (số âm tính 0), cho CẢ nhóm có ô này, cùng một cách — Kế toán
       // thuần không còn bị bỏ các đơn đó. Số nợ từ CÙNG hàm «Công nợ đại lý»; đơn nào đi luật công nợ do cùng vị từ với bước chốt (`luatCongNo` của `congNoNhieuDon`).

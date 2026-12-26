@@ -98,11 +98,12 @@ test("C4: «Trả sau của tôi» cạnh mục «Công nợ với Tour Đảo»
   assert.match(doc("web/tra-sau-cua-toi.ts"), /coMucCongNo\(staff\) \? cauTraSauTrongTong\(dong\.dong2, r\.dangNo \+ r\.dangNoDichVu\) : dong\.dong2/, "người không có mục công nợ giữ câu cũ");
 });
 
-test("C5: «Còn thiếu tiền» chỉ tính đơn mình lập với Bán hàng thường; vai rộng hơn và tài khoản lai Đối tác giữ số gộp", () => {
-  // Hành vi của route (Bán hàng thường chỉ đơn mình lập, kèm cờ; Kế toán, Quản trị giữ số gộp): src/don-dai-ly-theo-no-route.test.ts «tiêu chí 9». Tài khoản lai Đối tác: so-la-thuong-mai-toan-nen-tang.test.ts.
+test("C5: «Còn thiếu tiền» chỉ tính đơn mình lập hoặc đang phụ trách với Bán hàng thường; vai rộng hơn và tài khoản lai Đối tác giữ số gộp", () => {
+  // Hành vi của route (Bán hàng thường chỉ đơn mình lập hoặc đang phụ trách, kèm cờ; Kế toán, Quản trị giữ số gộp): src/don-dai-ly-theo-no-route.test.ts «tiêu chí 9». Tài khoản lai Đối tác: so-la-thuong-mai-toan-nen-tang.test.ts.
   const may = doc("src/modules/billing/index.ts");
   assert.match(may, /who\.permissions\.includes\("SALES"\) && !\(\["SALES_MANAGER", "ACCOUNTING", "ADMIN", "SUPER_ADMIN", "PARTNER"\] as const\)\.some\(\(p\) => who\.permissions\.includes\(p\)\);/);
-  assert.match(may, /song\.has\(id\) && \(nguoiLap === null \|\| nguoiLap\.get\(id\) === staff\.id\)/);
+  assert.match(may, /const laCuaToi = \(id: string\): boolean => nguoiLap === null \|\| nguoiLap\.get\(id\) === staff\.id \|\| dangGiu!\.has\(id\) \|\| banHangPhuTrach!\.get\(id\)\?\.staffId === staff\.id;/);
+  assert.match(may, /song\.has\(id\) && laCuaToi\(id\)/);
   assert.match(doc("web/home.ts"), /const pv: PhamVi = t\.cuaToi \? "CUA_TOI" : PHAM_VI_O_TRANG_CHU\[KHOA_PHAM_VI\[t\.khoa\]\];/, "nhãn phạm vi đọc cờ máy chủ, không tự suy");
   assert.match(doc("web/home.ts"), /unpaid\.cuaToi \? "CUA_TOI" : PHAM_VI_O_TRANG_CHU\.conThieu/);
 });
