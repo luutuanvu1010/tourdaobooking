@@ -2,6 +2,8 @@
 
 > Theo `docs/superpowers/specs/MAU-BAO-CAO-KET-QUA.md`. Đặc tả: `docs/superpowers/specs/2026-12-24-man-tong-no-doi-tac.md` (chủ duyệt 24/12/2026). Kế hoạch: `docs/superpowers/plans/2026-12-24-man-tong-no-doi-tac-ke-hoach.md`. Sổ điều phối (ruling, con số đo, phát hiện của người kiểm, nguyên văn lời chủ): `docs/superpowers/plans/2026-12-24-man-tong-no-doi-tac-thi-cong-nhat-ky.md`. Người thi công viết báo cáo này và không tự nghiệm thu: chữ «đạt» ở mục 3 lấy từ bài kiểm, kịch bản trình duyệt và người kiểm độc lập. **Bản 3, ngày 25/12/2026** (bản 1: 24/12; bản 2: sáng 25/12, khi nhánh còn làm thử «tính đơn đã xoá»; bản 3: sau khi chủ quyết «Không tính»). Nhánh `the-doi-tac-no`, gốc `9418fd4d`.
 
+> **26/12/2026:** báo cáo này tả nhánh cũ trên nền trước 3.118. Bản phát hành là **3.121**, đã đưa lên nền 3.120 và chỉnh cho cách ghi sổ mới; phần đổi, bằng chứng và câu còn chờ chủ: mục «Đưa lên nền 3.120» của sổ điều phối.
+
 ## 1. Kết quả
 
 Màn Sổ công nợ nay có hai thẻ. Thẻ «Tiền đang giữ» là màn cũ, mở trước, không đổi số nào. Thẻ mới «Đối tác nợ» cho Kế toán thấy mỗi đối tác còn phải trả Tour Đảo bao nhiêu, cộng từ Phiếu công nợ của từng đơn, kể cả đối tác chưa có dòng nào trong sổ; có bốn ô tổng, ô tìm, nút lọc, và ghi rõ khoản đối tác đã chuyển đang chờ Kế toán xác nhận. Chỉ thêm hiển thị: không đổi luật tiền, không ghi gì vào sổ, không đổi ai được xem gì, không migration.

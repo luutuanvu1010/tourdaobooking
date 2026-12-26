@@ -195,6 +195,10 @@ Phiên trên máy của chủ, nhánh `claude/the-doi-tac-no-3121` từ `8bd61fb
 
 **Kịch bản Chrome của thẻ:** thêm năm bước cho cách ghi sổ mới, 25/25 ở khổ 390 và 1280. Xem ảnh thấy ở 1280 mã đơn và ngày đi bị bẻ giữa chừng vì dòng «đã trả lại» chiếm chỗ; đã sửa bằng biến thể bảng `data-chu-phu="xuong"` (`public/app.css`), chạy lại đạt.
 
+**Kết quả kiểm (26/12/2026, máy của chủ):** `npm run typecheck` 0 lỗi; `npm test` 13.207 bài, 13.203 đạt, 0 đỏ, 4 bài «để sau» có sẵn, kèm bài đo giờ hook 1/1; e2e 11 bộ xanh (so-luong-a-vi-du nay so thẻ với Phiếu, cong-no-dai-ly, khoan-nop, khoan-nop-thay, so-tien, tra-sau, thung-rac, tien-khach-tren-don, tach-nhiem-vu, khoa-thang, pwa); kịch bản Chrome: thẻ 25/25, `so-cong-no-so-moi-smoke` 12/12, `so-cong-no-nop-truoc-smoke` 8/8 (lượt đầu đứt kết nối với máy chủ thử lúc dựng dữ liệu, chạy lại đạt). Chưa chạy: đủ bộ e2e, iPhone thật, dữ liệu thật.
+
+**Sự cố trong phiên:** lệnh gộp đầu tiên chạy nhầm ở worktree `so-luong-a` (đứng sai thư mục), để lại một lần gộp dở, chưa lưu. Móc chặn lệnh huỷ gộp nên người thi công không tự hoàn tác, đã báo phiên điều phối ngay lúc đó; cuối phiên worktree đó đã sạch trở lại (người khác hoàn tác).
+
 **Chờ chủ, thêm:**
 7. Đơn đã «Hoàn thành» mà có điều chỉnh làm đối tác nợ thêm: để như đặc tả (chỉ thấy ở «Đối tác nợ theo sổ»; khuyến nghị cho bản này), hay cho vào thẻ «Đối tác nợ».
 

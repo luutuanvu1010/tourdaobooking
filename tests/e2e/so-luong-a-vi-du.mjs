@@ -75,8 +75,8 @@ let soLanSoThe = 0;
 const soThe = async (x, p) => {
   const the = phai(await call(KT, "GET", "/api/ledger/doi-tac-no"), 200, "thẻ «Đối tác nợ»").body;
   const d = [...the.doiTac, ...the.khachLe.hang].flatMap((h) => h.don.map((y) => ({ ...y, ben: h.partyId }))).find((y) => y.orderId === x.id);
-  const [o] = await sqlRows(`SELECT completed_at FROM orders WHERE id = '${x.id}'`);
-  if (!p || p.conLai === 0 || o.completed_at) return assert.equal(d, undefined, "đơn không còn nợ không có trong thẻ");
+  const daXong = async () => !!phai(await call(KT, "GET", `/api/orders/${x.id}`), 200, "đơn").body.order.completedAt; // qua API, nhanh hơn đọc D1 bằng lệnh wrangler
+  if (!p || p.conLai === 0 || (await daXong())) return assert.equal(d, undefined, "đơn không còn nợ không có trong thẻ");
   assert.deepEqual([d?.ben, d?.tong, d?.daThu, d?.daTraLai ?? 0, d?.conLai], [x.ben, p.tong, p.daThu, p.daTraLai ?? 0, p.conLai], "thẻ «Đối tác nợ» = Phiếu công nợ");
   soLanSoThe++;
 };
@@ -174,4 +174,5 @@ try {
 }
 for (const d of cho) console.log(`· chờ ghép: ${d}`);
 assert.ok(soBuoc >= 40, `chống bài rỗng: ${soBuoc} bước`);
-console.log(`E2E SO LUONG A VI DU OK (${soBuoc} bước, ${cho.length} chuỗi chờ ghép)`);
+assert.ok(soLanSoThe >= 10, `chống bài rỗng: thẻ «Đối tác nợ» mới so ${soLanSoThe} lần`);
+console.log(`E2E SO LUONG A VI DU OK (${soBuoc} bước, ${cho.length} chuỗi chờ ghép; thẻ «Đối tác nợ» khớp Phiếu ${soLanSoThe} lần)`);
