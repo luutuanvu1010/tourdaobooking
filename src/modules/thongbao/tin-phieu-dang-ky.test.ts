@@ -87,16 +87,7 @@ test("màn hình khoá (gõ cửa qua gốc lắp ráp, fetch giả): đúng hai
   assert.deepEqual(goi.map((u) => u.split("/").pop()).sort(), [...NHAN].sort());
 });
 
-test("ADR-0292 Đ3: vai trò đã vào Thùng rác thì tin không nêu tên vai, kể cả phiếu đã quyết", async () => {
-  const w = setup();
-  await guiPhieu(w);
-  w.sqlite.prepare("UPDATE dk_registration SET status = 'DA_DUYET' WHERE id = ?").run(PHIEU);
-  assert.match((await tinCua(w, "QLBH"))[0].cau, /Hướng dẫn viên độc lập/);
-  const at = new Date().toISOString();
-  w.sqlite.prepare("INSERT INTO pty_role_type_trash (id, role_type_code, deleted_at, deleted_by, reason, created_at, created_by, updated_at, updated_by) VALUES ('tr-1', 'GUIDE_FREELANCE', ?, ?, NULL, ?, ?, ?, ?)").run(at, ID.TOAN_QUYEN, at, ID.TOAN_QUYEN, at, ID.TOAN_QUYEN);
-  assert.equal((await tinCua(w, "QLBH"))[0].cau, `Có phiếu đăng ký đối tác mới: ${PHIEU}`);
-});
-
+// ADR-0292 Đ3, vế «vai trò đã vào Thùng rác thì tin không nêu tên vai»: canh bằng bài quét thung-rac-quet-cau-hinh-* (gieo phiếu đã quyết mang vai đã xoá; hai route thông báo không có ngoại lệ).
 test("ADR-0292 Đ3: đọc phiếu lỗi thì hộp thông báo vẫn mở được, chỉ thiếu tin phiếu", async () => {
   const w = setup();
   await guiPhieu(w);
