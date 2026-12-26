@@ -72,6 +72,10 @@ for (const [ten, dungCa] of Object.entries(CA)) {
       soi(`GET ${duong}`, r.text);
     }
     assert.ok(ok >= 8, `có route trả 200 thật cho hướng dẫn viên (${ok})`);
+    // Chủ dự án 27/12/2026: hướng dẫn viên không mở «Biên lai khách lẻ» (trên đó có giá bán) — route biên nhận từ chối bằng câu đang có, ở cả ba ca.
+    const bn = await w.call("GET", `/api/orders/${id}/receipt`, { as: HDV });
+    assert.deepEqual([bn.status, bn.json.error.code], [403, "forbidden"], bn.text);
+    assert.equal((await w.call("GET", `/api/orders/${id}/receipt`, { as: SALES })).status, 200, "văn phòng vẫn mở được");
     for (const body of [{ orderIds: [id] }, { orderIds: [id], banLe: true }]) {
       const r = await w.call("POST", "/api/ledger/balances", { as: HDV, body });
       assert.equal(r.status, 200, r.text);

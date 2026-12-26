@@ -2061,7 +2061,7 @@ function render(order: Order, history: AuditEntry[], canModify: boolean, handler
   };
   // Đ11: đơn cần xác nhận (đang chờ, hoặc thuộc diện phải gửi) chỉ có ảnh XÁC NHẬN ĐƠN DỊCH VỤ sau khi đã xác nhận; người xét duyệt không mở được biên nhận của đơn chờ (máy chủ trả 404).
   // Task 17: người quản lý thay nháp thành viên không có biên nhận (route biên nhận chưa mở ngoại lệ nháp — máy chủ trả 404); biên nhận có sau khi đơn được xác nhận.
-  const coAnh = anhXacNhanLuc() && !tv?.quanLyThay && !daXoaDon && !chiCanThuCua(order); // ADR-0295 C2: ảnh in giá bán ⇒ hướng dẫn viên không có ở đơn theo cách ghi sổ mới (máy chủ trả 403) // ADR-0238: biên nhận của đơn ở Thùng rác đã hết hiệu lực với khách
+  const coAnh = anhXacNhanLuc() && !tv?.quanLyThay && !daXoaDon && !seesOnlyAssignedOrders(staff!); // ADR-0295 Đ-F3 (chủ 27/12/2026): ảnh in giá bán ⇒ người chỉ xem đơn được giao không có nút ở MỌI đơn (đơn cách mới máy chủ trả 403; đơn cách cũ chỉ ẩn nút) // ADR-0238: biên nhận của đơn ở Thùng rác đã hết hiệu lực với khách
   // CT-2 (kế hoạch 2026-12-05 lô 2, bản vẽ chủ duyệt): việc ít dùng vào «⋯» ở cuối thanh việc — «Sửa số khách dịch vụ», «Huỷ đơn», «Xoá». Mỗi nút giữ đúng điều kiện
   // ẩn / hiện cũ, chỉ đổi chỗ; vẫn dựng bằng h("button") ở tệp này để máy quét bảng tham chiếu đọc được chữ nút. Không còn việc nào thì không có «⋯».
   // «Biên lai khách lẻ» (tên cũ «Biên lai khách lẻ» / «Tạo biên nhận cho khách») là MỘT nút: giữ là nút chính, không vào «⋯».

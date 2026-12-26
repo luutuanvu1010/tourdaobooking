@@ -199,3 +199,9 @@ test("F1: hộp mở ra mang cùng tên với nút — «Biên lai khách lẻ»
   assert.match(doc("web/confirmation-dialog.ts"), /class: "sheet-title" \}, "Biên lai khách lẻ"\)/);
   for (const t of ["src/shared/huong-dan-ke-toan.ts", "src/shared/huong-dan-ban-hang.ts", "src/shared/huong-dan-doi-tac.ts", "web/confirmation-dialog.ts"]) assert.doesNotMatch(doc(t), /Hộp (\*\*|\[\[)Ảnh gửi khách|"Ảnh gửi khách"/, t);
 });
+
+test("F1 (chủ 27/12/2026: «Hướng dẫn viên không mở «Biên lai khách lẻ», vì trên đó có giá bán»): người chỉ xem đơn được giao không có nút ở MỌI đơn, kể cả đơn cách cũ", () => {
+  assert.match(don, /const coAnh = anhXacNhanLuc\(\) && !tv\?\.quanLyThay && !daXoaDon && !seesOnlyAssignedOrders\(staff!\);/);
+  assert.equal(doc("web/order.ts").match(/"data-action": "send-confirmation"/g)?.length, 1, "trang đơn chỉ có một chỗ dựng nút");
+  for (const t of ["web/viec-cua-toi.ts", "web/orders.ts", "web/order-card.ts"]) assert.doesNotMatch(doc(t), /send-confirmation|Biên lai khách lẻ/, t);
+});

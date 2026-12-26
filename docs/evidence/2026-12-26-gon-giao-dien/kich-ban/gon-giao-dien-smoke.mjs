@@ -154,7 +154,7 @@ try {
       const k = await p.ev(`document.querySelector('[data-khoi="khach-hang"]').innerText`);
       khong(k, "Tên\n", "Số điện thoại", "—"); co(k, "Nguyễn Cộng Tác");
     }],
-    ["HDV", "no", `/order?id=${don.no}`, async (t) => { co(t, "Hướng dẫn viên không sửa hoặc huỷ đơn ở đây", "Lê Bán Hàng"); khong(t, "Phần đối tác", "Đối tác nợ Tour Đảo", "Tổng giá đại lý"); }], // C1
+    ["HDV", "no", `/order?id=${don.no}`, async (t, p) => { co(t, "Hướng dẫn viên không sửa hoặc huỷ đơn ở đây", "Lê Bán Hàng"); khong(t, "Phần đối tác", "Đối tác nợ Tour Đảo", "Tổng giá đại lý"); khong(await p.ev(TOAN_MAN), "Biên lai khách lẻ"); }], // C1; F3 (chủ 27/12): không nút biên lai ở mọi đơn
     ["HDV", "moi", `/order?id=${don.moi}`, async (t, p) => { co(t, "Đối tác không nhờ thu hộ ở đơn này"); khong(t, "Không cần thu thêm của khách", "Phần đối tác", "Đối tác nợ Tour Đảo", "Tổng giá đại lý", "Tổng cộng"); khong(await p.ev(TOAN_MAN), "Biên lai khách lẻ"); }], // C1, C2
     // Lượt sửa 27/12 (Đ-C1): danh sách của hướng dẫn viên không có số đối tác nợ ở thẻ, cột «Còn thu», kể cả phần xổ xuống của đơn cách cũ.
     ["HDV", "ds-don", "/orders", async (t, p) => { await sleep(1500); khong(await p.ev(TOAN_MAN), "Đối tác nợ Tour Đảo"); khong(await p.ev(`[...document.querySelectorAll('.order-card-details')].map((x) => x.textContent).join(' | ')`), "Đối tác nợ", "thu hộ tiền mặt"); }],
