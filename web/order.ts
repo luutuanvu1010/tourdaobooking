@@ -1810,10 +1810,10 @@ function render(order: Order, history: AuditEntry[], canModify: boolean, handler
   // thanh việc (có «⋯» ở cuối), hai cột (tệp kiểu đưa cột phụ lên trước khi vùng nội dung hẹp), nút chính dính đáy. Vùng nội dung từ 560: thanh việc lên đầu
   // trang, ngay dưới dòng đầu trang (CT-4, luật `order` ở khối Chi tiết đơn của public/app.css); từ 800: hai cột 7/5, từ 1040: 8/4. Cột chính mở đầu bằng «Dịch vụ»,
   // «Lịch sử» nằm cuối; hai khối «ai lo đơn này» ở cột phụ ngay dưới «Thanh toán» (CT-5, CT-6).
-  // Nhập PR 5 của kho nhóm (chủ dự án bên kho nhóm 17/12/2026): vai bên ngoài (Đối tác, Cộng tác viên, Hướng dẫn viên độc lập, Tài xế đối tác…) không thấy khối «Người phụ trách» và không có dòng tên
-  // dịch vụ nhắc lại ở đầu thẻ «Dịch vụ». Chỉ ẩn ở giao diện; máy chủ không đổi.
+  // Nhập PR 5 của kho nhóm (chủ dự án bên kho nhóm 17/12/2026): vai bên ngoài (Đối tác, Cộng tác viên, Hướng dẫn viên độc lập, Tài xế đối tác…) không có dòng tên dịch vụ nhắc lại ở đầu thẻ
+  // «Dịch vụ». Chỉ ẩn ở giao diện; máy chủ không đổi. Khối «Người phụ trách» GIỮ cho Đối tác: ADR-0142 (e) «Đối tác mở đơn của mình ⇒ thấy tên Bán hàng phụ trách» — PR 5 gốc ẩn khối này, không nhập.
   const laBenNgoai = laTaiKhoanBenNgoai(staff!);
-  const phuTrach = [laBenNgoai ? null : banHangCard(order), handlerCard(order, handler)].filter((x): x is HTMLElement => x !== null);
+  const phuTrach = [banHangCard(order), handlerCard(order, handler)].filter((x): x is HTMLElement => x !== null);
   replaceChildren(
     root,
     // Mã đơn nằm ở thanh trên (khung gốc); h1 ở đây chỉ còn phục vụ trình đọc màn hình (axe page-has-heading-one), ẩn khỏi mắt (CSS `.detail-head h1`).

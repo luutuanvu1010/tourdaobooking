@@ -1,6 +1,6 @@
 // Bài của đợt chỉnh màn «Chi tiết đơn» nhập từ kho nhóm Tdbooking (PR 4 và phần ẩn theo vai của PR 5; chủ dự án bên kho nhóm 17/12/2026): ẩn theo vai bên ngoài
-// (Đối tác, Cộng tác viên, Hướng dẫn viên độc lập, Tài xế đối tác…) tên dịch vụ nhắc lại ở đầu thẻ «Dịch vụ» và khối «Người phụ trách»; bỏ dòng «Người hưởng: …» ở «Phần đối tác» của văn phòng.
-// KHÔNG gồm việc đổi tên nút «Thanh toán đơn này cho công ty Tour Đảo» của PR 5: tên đó chủ dự án đã chốt (ADR-0271), chờ lời quyết riêng.
+// (Đối tác, Cộng tác viên, Hướng dẫn viên độc lập, Tài xế đối tác…) tên dịch vụ nhắc lại ở đầu thẻ «Dịch vụ»; bỏ dòng «Người hưởng: …» ở «Phần đối tác» của văn phòng.
+// KHÔNG gồm việc ẩn khối «Người phụ trách» với Đối tác (PR 5 gốc có; trái ADR-0142 mục e, chờ chủ dự án quyết), và KHÔNG gồm việc đổi tên nút «Thanh toán đơn này cho công ty Tour Đảo» của PR 5: tên đó chủ dự án đã chốt (ADR-0271), chờ lời quyết riêng.
 // Phần luật thuần (ai là «bên ngoài») kiểm bằng hàm thật; phần dựng giao diện khớp mẫu chữ trong mã như các bài nối dây khác.
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
@@ -35,9 +35,9 @@ test("thẻ «Dịch vụ»: vai bên ngoài không có dòng tên + nhãn đơn
   assert.match(don, /renderServices\(order, a\.locked, \(sid\) => \{[\s\S]*?\}, chiCanThuCua\(order\), laBenNgoai\)/);
 });
 
-test("khối «Người phụ trách» (banHangCard) ẩn với vai bên ngoài; khối «Hướng dẫn viên» giữ nguyên", () => {
+test("khối «Người phụ trách» (banHangCard) KHÔNG ẩn theo vai bên ngoài: Đối tác thấy tên Bán hàng phụ trách trên đơn của mình (ADR-0142 mục e)", () => {
   assert.match(don, /const laBenNgoai = laTaiKhoanBenNgoai\(staff!\);/);
-  assert.match(don, /const phuTrach = \[laBenNgoai \? null : banHangCard\(order\), handlerCard\(order, handler\)\]/);
+  assert.match(don, /const phuTrach = \[banHangCard\(order\), handlerCard\(order, handler\)\]/);
 });
 
 test("«Phần đối tác» của văn phòng: không còn dòng «Người hưởng: …», vẫn báo khi đơn không có người hưởng", () => {

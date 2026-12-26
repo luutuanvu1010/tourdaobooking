@@ -13,9 +13,10 @@ test("trang đơn: tham số `moi=1` chỉ bị bỏ khỏi địa chỉ, không
   assert.match(trangDon, /searchParams\.delete\("moi"\)/);
 });
 
-test("trang đơn: `openConfirmation` chỉ được gọi từ nút bấm, không gọi thẳng trong lúc tải đơn", () => {
-  const goiThang = trangDon.split("\n").filter((dong) => /(^|[^\w.])openConfirmation\(\)/.test(dong) && !/function openConfirmation/.test(dong) && !/addEventListener|=>\s*(void\s+)?openConfirmation\(\)/.test(dong));
-  assert.deepEqual(goiThang, []);
+test("trang đơn: `openConfirmation` chỉ được NỐI vào nút bấm (truyền tên hàm), không có lời gọi `openConfirmation()` nào — kể cả bọc trong hàm mũi tên hay hẹn giờ", () => {
+  const goi = trangDon.split("\n").filter((dong) => /(^|[^\w.])openConfirmation\(\)/.test(dong) && !/^function openConfirmation\(\)/.test(dong));
+  assert.deepEqual(goi, []);
+  assert.match(trangDon, /send\.addEventListener\("click", openConfirmation\)/);
 });
 
 test("bước xác nhận: «Gửi đơn» xong không mở hộp ảnh; bối cảnh không còn hàm `moAnhXacNhan`", () => {
