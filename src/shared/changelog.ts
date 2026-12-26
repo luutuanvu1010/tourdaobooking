@@ -22,7 +22,7 @@ export const CHANGELOG: readonly ReleaseNote[] = [
     date: "2026-12-26",
     items: [
       { kind: "doi", text: "Lập đơn: chọn ngày khởi hành rồi thì dịch vụ đang ngừng bán đúng ngày đó không hiện trong ô chọn." },
-      { kind: "doi", text: "Lập đơn mới: không chọn được ngày khởi hành đã qua. Chưa chọn ngày thì vẫn lưu đơn chưa xác nhận được như trước." },
+      { kind: "doi", text: "Lập đơn mới: ngày khởi hành đã qua thì không lưu được. Chưa chọn ngày thì vẫn lưu đơn chưa xác nhận được như trước." },
     ],
   },
   {

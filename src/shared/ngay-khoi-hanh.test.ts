@@ -18,6 +18,9 @@ test("ngày quá khứ ⇒ báo lỗi; hôm nay và tương lai ⇒ hợp lệ",
 test("form: chỉ xét đơn mới (đơn cũ có ngày đã qua vẫn sửa được), tính lại hôm nay lúc bấm lưu", () => {
   const form = readFileSync(new URL("../../web/order-form.ts", import.meta.url), "utf8");
   assert.match(form, /const loiNgay = editId \? null : loiNgayKhoiHanhDonMoi\(orderDate, vnToday\(new Date\(\)\)\);/);
+  assert.match(form, /if \(loiNgay\) \{\n\s*lines\.push\(loiNgay\);\n\s*focusables\.push\(orderDateEl\);\n\s*\}/, "có lỗi thì chặn lưu và đưa tới ô ngày");
+  assert.match(form, /some\(\(c\) => c\.giaTheoNgay \|\| c\.ngungBanNgay\)\) veLaiOChon\(\);/, "đổi ngày thì vẽ lại ô chọn");
+  assert.equal((form.match(/\n\s*veLaiOChon\(\);/g) ?? []).length, 2, "vẽ lại sau khi nạp thẻ (nháp tạm, sửa đơn) và sau khi tải danh mục");
   assert.match(form, /if \(!editId\) orderDateEl\.min = vnToday\(new Date\(\)\);/);
   assert.match(form, /picker\.setItems\(locDichVuConBan\(danhMucGoc, orderDate \|\| null\)/, "ô chọn lọc theo ngày đi");
 });

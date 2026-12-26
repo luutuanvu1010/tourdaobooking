@@ -70,3 +70,16 @@ test("giả định 4: khoảng nằm hẳn trong quá khứ không còn đượ
   const r2 = await w.call("GET", "/api/catalog/for-order", { as: SALES });
   assert.deepEqual(r2.json.items.find((i: any) => i.code === "PHAO").ngungBanNgay, [{ tu: "2020-01-01", den: hn }]);
 });
+
+test("ngừng bán theo NHÓM: mọi dịch vụ đang thuộc nhóm mang khoảng; dịch vụ ngoài nhóm thì không", async () => {
+  const w = setup();
+  const ADM = "22222222-2222-4222-8222-222222222222";
+  seedStaff(w.sqlite, { id: ADM, phone: "0900000002", name: "Bình", perms: ["ADMIN"] });
+  const gan = await w.call("PUT", "/api/catalog/group-assignments", { as: ADM, body: { codes: ["T3D"], groupCode: "TTB" } });
+  assert.equal(gan.status, 200, gan.text);
+  const dat = await w.call("POST", "/api/catalog/ngung-ban-ngay", { as: ADM, body: { phamVi: "GROUP", ma: "TTB", tuNgay: "2099-01-02", denNgay: "2099-01-05" } });
+  assert.equal(dat.status, 201, dat.text);
+  const m = new Map<string, any>((await w.call("GET", "/api/catalog/for-order", { as: SALES })).json.items.map((i: any) => [i.code, i]));
+  assert.deepEqual(m.get("T3D").ngungBanNgay, [{ tu: "2099-01-02", den: "2099-01-05" }]);
+  assert.equal("ngungBanNgay" in m.get("PHAO"), false);
+});

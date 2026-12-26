@@ -31,7 +31,7 @@ Thanh tab dưới đáy: [[Trang chủ]], [[Đơn hàng]], [[Tạo đơn]], [[Da
     {
       tieuDe: "Lập đơn mới",
       noiDung: `1. Bấm [[Tạo đơn]]. Trang chia bốn bước; chạm tên bước trên thanh đầu trang để nhảy tới.
-2. Chọn [[Ngày khởi hành]]; ngày này áp cho **mọi dịch vụ** trong đơn.
+2. Chọn [[Ngày khởi hành]]; ngày này áp cho **mọi dịch vụ** trong đơn. Dịch vụ ngừng bán ngày đó không hiện để chọn.
 3. Khối [[Khách hàng]]: mọi đơn cần một đối tác. Ở ô [[Đối tác *]] gõ tên hoặc số rồi chạm đúng người; người mua lần đầu thì chạm [[＋ Thêm đối tác mới]], điền tên và số (số nước ngoài gõ +mã nước).
    - Tên và số khách tự điền theo đối tác; ô đã sửa tay thì giữ, bấm [[Điền lại theo đối tác]] để điền lại.
    - Ghi [[Email]] hoặc [[Ghi chú / yêu cầu đặc biệt]] thì bấm [[Email, ghi chú]]. [[Điền thông tin của tôi]] điền tên và số của bạn.

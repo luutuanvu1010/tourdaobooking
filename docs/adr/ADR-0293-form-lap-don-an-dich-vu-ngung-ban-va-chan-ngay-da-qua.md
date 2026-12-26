@@ -7,9 +7,9 @@
 
 ## Quyết định
 
-**Đ1 — Ẩn khỏi ô chọn dịch vụ** khi ngày khởi hành đã chọn nằm trong khoảng «Ngừng bán theo ngày» của dịch vụ hoặc của nhóm. Chưa chọn ngày thì hiện hết. (người soạn) Dịch vụ đã có trong đơn không bị gỡ khi đổi ngày; lúc lưu máy chủ báo lỗi như trước. Cổng thật vẫn ở máy chủ, mọi cửa ghi đơn. `GET /api/catalog/for-order` kèm khoảng ngày; danh mục chung không kèm.
+**Đ1 — Ẩn khỏi ô chọn dịch vụ** khi ngày khởi hành đã chọn nằm trong khoảng «Ngừng bán theo ngày» của dịch vụ hoặc của nhóm. (người soạn) Chưa chọn ngày thì hiện hết. Người lập đơn, kể cả Đối tác, nhờ vậy nhận trước khoảng ngày ngừng bán (chỉ ngày, không ghi chú, không người đặt). Dịch vụ đã có trong đơn không bị gỡ khi đổi ngày; lúc lưu máy chủ báo lỗi như trước. Cổng thật vẫn ở máy chủ, mọi cửa ghi đơn. `GET /api/catalog/for-order` kèm khoảng ngày; danh mục chung không kèm.
 
-**Đ2 — Đơn mới không nhận ngày khởi hành đã qua ở form**, cho mọi vai. Chưa chọn ngày thì vẫn lưu đơn chưa xác nhận được. Sửa đơn có sẵn không bị chặn. (người soạn) Chỉ là chặn sớm ở form: bước xác nhận vốn đã từ chối ngày đã qua ở máy chủ và cơ sở dữ liệu.
+**Đ2 — Đơn mới không nhận ngày khởi hành đã qua ở form**, (người soạn) cho mọi vai. Chưa chọn ngày thì vẫn lưu đơn chưa xác nhận được. Sửa đơn có sẵn không bị chặn. (người soạn) Chỉ là chặn sớm ở form: bước xác nhận vốn đã từ chối ngày đã qua ở máy chủ và cơ sở dữ liệu.
 
 **Đ3 — Không nhập PR 9:** người lập đơn không tự thành người phụ trách.
 
