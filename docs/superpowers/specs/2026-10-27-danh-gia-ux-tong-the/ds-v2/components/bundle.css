@@ -622,6 +622,7 @@ body[data-khung-goc] .khoi { container: khoi / inline-size; display: grid; grid-
 body[data-khung-goc] .khoi > * { grid-column: 1 / -1; min-width: 0; margin: 0; }
 body[data-khung-goc] .khoi > .khoi-dau { grid-column: 1; align-self: center; display: flex; flex-wrap: wrap; align-items: center; gap: var(--s1) var(--s2); }
 body[data-khung-goc] .khoi-dau > :is(h2, h3) { margin: 0; font-size: var(--fs-h2); line-height: var(--lh-24); }
+body[data-khung-goc] .khoi-dau > h2[data-ten-doi-tac] { min-width: 0; overflow-wrap: break-word; } /* tên đối tác dài không dấu cách. KHÔNG áp cho mọi tiêu đề khối: cạnh nút dài thì tiêu đề bị ép còn một cột chữ (màn Hoa hồng ở 600, bước đo khung 26/12/2026) */
 /* Nút của khối: khối rộng từ 560 thì đứng ở đầu khối bên phải; khối hẹp hơn thì xuống cuối khối, bên trái. data-cho="dau": luôn ở đầu khối (nút «thêm»). */
 body[data-khung-goc] .khoi > .khoi-viec { display: flex; flex-wrap: wrap; gap: var(--s2); order: 8; justify-self: start; }
 @container khoi (min-width: 560px) { body[data-khung-goc] .khoi > .khoi-viec { grid-column: 2; grid-row: 1; order: 0; align-self: center; justify-self: end; margin-block: calc((var(--lh-24) - var(--kg-cao-nut)) / 2); } }
@@ -703,6 +704,12 @@ body[data-khung-goc] .ds-dong > .dong:first-child { padding-top: 0; border-top: 
 body[data-khung-goc] .ds-dong > .dong:last-child { padding-bottom: 0; }
 body[data-khung-goc] .dong-chu { flex: 1 1 var(--kg-cot-dai); min-width: 0; display: grid; gap: var(--s1); }
 body[data-khung-goc] .dong-chu > strong { font-weight: var(--fw-bold); }
+/* Dòng có một CON SỐ chính (data-hang-so): tên bên trái, số thành cột thẳng mép phải ở mọi khổ, phần chữ còn lại (.dong-chu) xuống hàng dưới, kín bề ngang. */
+body[data-khung-goc] .ds-dong > .dong[data-hang-so] { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: start; gap: var(--s1) var(--s3); }
+body[data-khung-goc] .dong[data-hang-so] > strong { font-weight: var(--fw-bold); overflow-wrap: anywhere; }
+body[data-khung-goc] .dong[data-hang-so] > [data-so] { display: flex; flex-direction: column-reverse; text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; } /* nhãn của số nằm dưới con số */
+body[data-khung-goc] .dong[data-hang-so] > .dong-chu { grid-column: 1 / -1; }
+@container khoi (min-width: 560px) { body[data-khung-goc] .dong[data-hang-so] > .dong-chu { grid-column: 1; } body[data-khung-goc] .dong[data-hang-so] > [data-so] { grid-row: 1 / span 2; grid-column: 2; } } /* khối rộng: chữ phụ nằm ngay dưới tên, cạnh cột số */
 body[data-khung-goc] .khoi[data-kieu="bang"] > .ds-dong { padding: 0 var(--kg-dem) var(--kg-dem); }
 body[data-khung-goc] :is(.dong, tr)[data-ngung] { color: var(--c-text-muted); } /* dòng đã ngừng: chữ phụ, không làm mờ cả dòng (opacity làm huy hiệu, chữ phụ, nút dưới ngưỡng tương phản — axe, đợt D3 26/11/2026) */
 
@@ -860,9 +867,14 @@ body[data-khung-goc] .ds-dong > button.dong { width: 100%; font: inherit; text-a
 body[data-khung-goc] .ds-dong > button.dong[aria-current="true"] { background: var(--c-primary-soft); }
 @media (hover: hover) { body[data-khung-goc] .ds-dong > button.dong:not([aria-current="true"]):hover { background: var(--c-soft-hover); } }
 body[data-khung-goc] .dai-so dd, body[data-khung-goc] .huy-hieu { white-space: nowrap; }
-/* Dải số có ít ô mà nhãn dài (ba ô tổng của Sổ công nợ): ô rộng bằng cột «vừa» của thang thay cho cột «ngắn» (điện thoại hai ô một hàng). */
-body[data-khung-goc] .dai-so[data-o="dai"] { grid-template-columns: repeat(auto-fill, minmax(var(--kg-cot-vua), 1fr)); }
+/* Dải số TIỀN (data-o="dai", "deu": hai thẻ của Sổ công nợ): ô rộng ít nhất bằng cột «vừa», chia đều hàng, và KHÔNG BAO GIỜ hẹp hơn con số của nó — số lớn thì ô nở ra, hàng hết
+   chỗ thì ô xuống hàng dưới (người đánh giá giao diện 26/12/2026: ở 390 số từ 125 triệu đè lên ô bên cạnh). Nhãn và chữ phụ vẫn xuống dòng trong ô. */
+body[data-khung-goc] .dai-so:is([data-o="dai"], [data-o="deu"]) { display: flex; flex-wrap: wrap; }
+body[data-khung-goc] .dai-so:is([data-o="dai"], [data-o="deu"]) > div { flex: 1 1 var(--kg-cot-vua); min-width: min-content; }
 body[data-khung-goc] .bang td[data-so] { white-space: nowrap; } /* tiền trong bảng viết đủ một dòng (không rớt «₫») */
+/* Bảng có dòng chữ phụ dài trong ô số (data-chu-phu="xuong", thẻ «Đối tác nợ»): chữ phụ được xuống dòng, còn mã đơn và ngày ở ô đầu thì không bị bẻ giữa chừng. */
+body[data-khung-goc] .bang[data-chu-phu="xuong"] td[data-so] > .o-phu { white-space: normal; overflow-wrap: normal; }
+body[data-khung-goc] .bang[data-chu-phu="xuong"] td:first-child > :is(a, [data-thay-cot]) { white-space: nowrap; }
 body[data-khung-goc] .khoi[data-kieu="bang"] > .thanh-loc { padding: 0 var(--kg-dem) var(--s3); }
 body[data-khung-goc] .cap > :last-child .nut { white-space: normal; text-align: left; } /* nút mở bảng đứng làm giá trị (ô «Cấp độ đại lý»): chữ dài xuống dòng trong nút, không thò ra khối */
 body[data-khung-goc] .khoi-mo-ta + .muc-con { padding-top: var(--s2); }
@@ -889,7 +901,11 @@ body[data-khung-goc] .dai-so { display: grid; grid-template-columns: repeat(auto
 body[data-khung-goc] .dai-so > div { display: flex; flex-direction: column; gap: var(--s1); min-width: 0; }
 body[data-khung-goc] .dai-so dt { font-size: var(--fs-label); line-height: var(--lh-20); color: var(--c-text-muted); }
 body[data-khung-goc] .dai-so dd { margin: 0; font-size: var(--fs-step-10); line-height: var(--lh-28); font-variant-numeric: tabular-nums; color: var(--c-text); }
-body[data-khung-goc] .dai-so dd > .o-phu { display: inline; margin-left: var(--s2); }
+body[data-khung-goc] .dai-so dd > .o-phu { display: inline; margin-left: var(--s2); white-space: normal; } /* chỉ con số không ngắt; chữ phụ dài (dải số Điều phối) xuống dòng trong ô, không đè ô bên cạnh */
+body[data-khung-goc] .dai-so dd.o-phu { font-size: var(--fs-label); line-height: var(--lh-20); color: var(--c-text-muted); white-space: normal; } /* dòng phụ dưới con số: «trong đó … chờ …» */
+/* Ô được nhấn của dải số (data-nhan-manh): con số mang màu cảnh báo, chữ vẫn thường (ADR-0234 nguyên tắc 1 — nhấn bằng màu, không bằng độ đậm). Mỗi dải tối đa MỘT ô
+   («Quá hạn» của thẻ «Đối tác nợ», Sổ công nợ — đặc tả 2026-12-24-man-tong-no-doi-tac mục 2); trang chỉ gắn khi con số khác 0. */
+body[data-khung-goc] .dai-so > [data-nhan-manh] dd:not(.o-phu) { color: var(--c-danger-text); }
 /* Nút chính của trang ở đầu trang: vùng nội dung hẹp hơn 560 thì kín bề ngang, hàng riêng dưới đoạn dẫn; từ 560 thì đứng mép phải. */
 body[data-khung-goc="tong-quan"] .dau-trang > .nut { flex: 1 1 100%; }
 @container trang (min-width: 560px) { body[data-khung-goc="tong-quan"] .dau-trang > .nut { flex: 0 0 auto; } }

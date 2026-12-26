@@ -306,15 +306,15 @@ CREATE TRIGGER prc_commission_rule_pax_no_delete BEFORE DELETE ON prc_commission
 WHEN NOT EXISTS (SELECT 1 FROM prc_commission_rule_pax WHERE rowid = OLD.rowid AND ((rule_id IN (SELECT id FROM prc_commission_rule WHERE purged_at IS NULL AND catalog_code IN (SELECT code FROM v_aud_purge_ticket WHERE kind = 'dich_vu'))) OR (rule_id IN (SELECT id FROM prc_commission_rule WHERE purged_at IS NULL AND group_code IN (SELECT code FROM v_aud_purge_ticket WHERE kind = 'nhom_dich_vu'))) OR (rule_id IN (SELECT code FROM v_aud_purge_ticket WHERE kind = 'muc')) OR (rule_id IN (SELECT id FROM prc_commission_rule WHERE purged_at IS NULL AND target_tier_code IN (SELECT code FROM v_aud_purge_ticket WHERE kind = 'cap'))) OR (rule_id IN (SELECT id FROM prc_commission_rule WHERE purged_at IS NULL AND target_role_code IN (SELECT code FROM v_aud_purge_ticket WHERE kind = 'loai_doi_tac'))) OR (rule_id IN (SELECT id FROM prc_commission_rule WHERE purged_at IS NULL AND target_party_id IN (SELECT code FROM v_aud_purge_ticket WHERE kind = 'ho_so')))))
 BEGIN SELECT RAISE(ABORT, 'prc_append_only: số tiền theo loại không xoá được'); END;
 CREATE TRIGGER prc_party_tier_no_delete BEFORE DELETE ON prc_party_tier
-WHEN NOT EXISTS (SELECT 1 FROM prc_party_tier WHERE rowid = OLD.rowid AND ((tier_code IN (SELECT code FROM v_aud_purge_ticket WHERE kind = 'cap')) OR (party_id IN (SELECT code FROM v_aud_purge_ticket WHERE kind = 'ho_so'))))
+WHEN NOT EXISTS (SELECT 1 FROM prc_party_tier WHERE rowid = OLD.rowid AND ((party_id IN (SELECT code FROM v_aud_purge_ticket WHERE kind = 'ho_so'))))
 BEGIN SELECT RAISE(ABORT, 'prc_append_only: không xoá gắn mức riêng — đóng hiệu lực'); END;
 CREATE TRIGGER prc_rate_tier_no_delete BEFORE DELETE ON prc_rate_tier
 BEGIN SELECT RAISE(ABORT, 'prc_append_only: không xoá mức TA — tắt bằng active = 0'); END;
 CREATE TRIGGER prc_role_tier_no_delete BEFORE DELETE ON prc_role_tier
-WHEN NOT EXISTS (SELECT 1 FROM prc_role_tier WHERE rowid = OLD.rowid AND ((tier_code IN (SELECT code FROM v_aud_purge_ticket WHERE kind = 'cap')) OR (role_type_code IN (SELECT code FROM v_aud_purge_ticket WHERE kind = 'loai_doi_tac'))))
+WHEN NOT EXISTS (SELECT 1 FROM prc_role_tier WHERE rowid = OLD.rowid AND ((role_type_code IN (SELECT code FROM v_aud_purge_ticket WHERE kind = 'loai_doi_tac'))))
 BEGIN SELECT RAISE(ABORT, 'prc_append_only: không xoá gắn loại-mức — đóng hiệu lực'); END;
 CREATE TRIGGER prc_signup_tier_policy_no_delete BEFORE DELETE ON prc_signup_tier_policy
-WHEN NOT EXISTS (SELECT 1 FROM prc_signup_tier_policy WHERE rowid = OLD.rowid AND ((tier_code IN (SELECT code FROM v_aud_purge_ticket WHERE kind = 'cap')) OR (role_type_code IN (SELECT code FROM v_aud_purge_ticket WHERE kind = 'loai_doi_tac'))))
+WHEN NOT EXISTS (SELECT 1 FROM prc_signup_tier_policy WHERE rowid = OLD.rowid AND ((role_type_code IN (SELECT code FROM v_aud_purge_ticket WHERE kind = 'loai_doi_tac'))))
 BEGIN SELECT RAISE(ABORT, 'prc_append_only: chính sách cấp cho đối tác tự đăng ký không xoá'); END;
 CREATE TRIGGER prc_transfer_fee_tier_discount_no_delete BEFORE DELETE ON prc_transfer_fee_tier_discount
 WHEN NOT EXISTS (SELECT 1 FROM prc_transfer_fee_tier_discount WHERE rowid = OLD.rowid AND ((tier_code IN (SELECT code FROM v_aud_purge_ticket WHERE kind = 'cap'))))

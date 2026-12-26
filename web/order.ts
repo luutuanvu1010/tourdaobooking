@@ -53,7 +53,8 @@ import { CHU_MIEN_PHI, TEN_PHI_DUA_DON, dongPhiTrenDon } from "../src/shared/phi
 import { nhanCamKet } from "../src/shared/cam-ket-xe";
 import { can, holdsPartner, seesOnlyAssignedOrders } from "../src/shared/permissions";
 import { anTienNhapNguoiKhac } from "../src/shared/tu-cach-hien-thi";
-import { CAU_NHAC_NOP_TIEN, CAU_PHIEU_CHUA_XAC_NHAN, NHAN_DA_TRA_LAI, TEN_PHIEU_CONG_NO, cauMayGhiKhachDaTra, dongDaThu, laTaiKhoanDoiTac, soCanChuyen, soVuotCongNo } from "../src/shared/cong-no-dai-ly";
+import { CAU_NHAC_NOP_TIEN, CAU_PHIEU_CHUA_XAC_NHAN, CHU_THIEU_MUC, NHAN_DA_TRA_LAI, TEN_PHIEU_CONG_NO, cauMayGhiKhachDaTra, dongDaThu, laTaiKhoanDoiTac, soCanChuyen, soVuotCongNo } from "../src/shared/cong-no-dai-ly";
+import { nhanNoDoiTac } from "../src/shared/nhan-no-doi-tac";
 import { khoiKhoanNop } from "./khoan-nop-ui";
 import { GHI_CHU_HUY_TOI_DA, NHOM_HUY_NHAN, luaChonLyDo, nhanNhomHuy } from "../src/shared/ly-do-huy";
 import { nhanTienDaTra as nhanTienLuat } from "../src/shared/nhan-tien";
@@ -1682,11 +1683,12 @@ async function moPhieuCongNo(order: Order, opener: HTMLElement, soSan?: number):
     const dongQr = h("div", { class: "qr-dong", hidden: true });
     replaceChildren(
       than,
-      h("ul", { class: "pay-list" }, ...p.dong.map((d) => h("li", null, `${d.ten} — ${d.mienPhi ? CHU_MIEN_PHI : vnd(d.giaDaiLy)}${d.thieuMuc ? " (chưa có mức hoa hồng, tính theo giá bán lẻ)" : ""}`))),
+      h("ul", { class: "pay-list" }, ...p.dong.map((d) => h("li", null, `${d.ten} — ${d.mienPhi ? CHU_MIEN_PHI : vnd(d.giaDaiLy)}${d.thieuMuc ? ` (${CHU_THIEU_MUC})` : ""}`))),
       dong("Tổng công nợ", vnd(p.tong), "tong"),
       ...(luatSoMoi(order) ? dongDaThu(p.daThu).map((d) => dong(d.nhan, vnd(d.so), d.khoa)) : [dong("Đã thu", vnd(p.daThu), "da-thu")]),
-      p.daTraLai ? dong(NHAN_DA_TRA_LAI, vnd(p.daTraLai), "da-tra-lai") : null, // ADR-0283 Đ7
-      p.conLai < 0 ? dong(luatSoMoi(order) ? NHAN_NO_LAI_DOI_TAC : "Tour Đảo nợ đại lý", vnd(-p.conLai), "con-lai") : dong("Công nợ còn lại", vnd(p.conLai), "con-lai"),
+      p.daTraLai ? dong(NHAN_DA_TRA_LAI, vnd(p.daTraLai), "da-tra-lai") : null, // ADR-0283 Đ7; đơn cách cũ: ADR-0290
+      // Chiều ngược của đơn cũ gọi cùng tên với trang đơn, cột «Còn thu» và thẻ «Đối tác nợ» (đặc tả 2026-12-24-man-tong-no-doi-tac câu 2); đơn theo cách ghi sổ mới giữ tên của ADR-0283 Đ6.
+      p.conLai < 0 ? dong(luatSoMoi(order) ? NHAN_NO_LAI_DOI_TAC : nhanNoDoiTac(p.conLai).nhan, vnd(-p.conLai), "con-lai") : dong("Công nợ còn lại", vnd(p.conLai), "con-lai"),
       // ADR-0287 mục 2, 4: nợ chưa giảm mà số cần chuyển đã nhỏ hơn ⇒ số cần chuyển là dòng nhấn mạnh DUY NHẤT, đứng ngay trên mã QR cùng câu nói nó khác «Công nợ còn lại».
       p.hanTra ? dong("Hạn trả", dateTime(p.hanTra)) : null,
       p.ghiChuQr ? h("p", { class: "muted" }, p.ghiChuQr) : null,

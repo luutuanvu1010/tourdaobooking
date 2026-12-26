@@ -30,9 +30,9 @@ Chủ tự chạy `day-len` rồi `npm run trien-khai` chiều 25/12/2026. Các 
 - Lỗ còn mở, định vá ở bản sau: gỡ loại đối tác của hồ sơ còn nợ thì đơn về luật cũ (vé có thể mở sớm, sửa số khách có thể vượt hạn mức); Kế toán sửa tay hoa hồng của đơn trả sau có thể làm nợ vượt hạn mức.
 - Hoàn tác: phát hành lại 3.118 là về luật cũ, không có dữ liệu phải lùi.
 
-## RUNBOOK — Phiên bản 3.123, CHƯA PHÁT HÀNH (ADR-0291: «Xoá hẳn» mọi loại; hai migration `0244_xoa_han_moi_loai`, `0245_xoa_han_moi_loai_tiep`)
+## RUNBOOK — Phiên bản 3.124, CHƯA PHÁT HÀNH (ADR-0291: «Xoá hẳn» mọi loại; hai migration `0244_xoa_han_moi_loai`, `0245_xoa_han_moi_loai_tiep`)
 
-Soạn 26/12/2026, nền 3.122 trên bản chính. Nhánh `worktree-xoa-han-don-ghi-chep`.
+Soạn 26/12/2026, nền 3.123 trên bản chính. Nhánh `worktree-xoa-han-don-ghi-chep`.
 
 ### A. Trước khi phát hành
 
@@ -43,7 +43,7 @@ Soạn 26/12/2026, nền 3.122 trên bản chính. Nhánh `worktree-xoa-han-don-
 
 ### B. Phát hành
 
-Nền: 3.122 đang chạy (đọc `/api/auth/config` tối 26/12). `npm run day-len -- worktree-xoa-han-don-ghi-chep`, chờ GitHub kiểm xong (có migration, không nhập ngay), rồi `npm run trien-khai`: gõ «c» ở câu áp **HAI** migration (0244 rồi 0245), triển khai ngay sau đó. `day-len` sẽ hỏi lý do vì đổi `scripts/audit-checks.mjs`, `scripts/kiem-phan.mjs`: bản này thêm kiểm, không bớt kiểm nào.
+Nền: 3.123 đang chạy (đọc `/api/auth/config` tối 26/12). `npm run day-len -- worktree-xoa-han-don-ghi-chep`, chờ GitHub kiểm xong (có migration, không nhập ngay), rồi `npm run trien-khai`: gõ «c» ở câu áp **HAI** migration (0244 rồi 0245), triển khai ngay sau đó. `day-len` sẽ hỏi lý do vì đổi `scripts/audit-checks.mjs`, `scripts/kiem-phan.mjs`: bản này thêm kiểm, không bớt kiểm nào.
 
 ### C. Sau khi phát hành
 
@@ -58,6 +58,42 @@ Nền: 3.122 đang chạy (đọc `/api/auth/config` tối 26/12). `npm run day-
 - **Đã xoá hẳn:** mã cũ hiện lại dòng rỗng tên «—» ở «Dữ liệu đã xoá», «Khôi phục» bị cơ sở dữ liệu từ chối. Mục đã xoá hẳn không lấy lại riêng được.
 
 ## RUNBOOK — Phiên bản 3.122, ĐÃ PHÁT HÀNH 26/12/2026 (bản chạy thật trả 3.122; giờ và mã bản chưa ghi ở đây) (nhập đợt 1 các PR của kho nhóm Tdbooking; ADR-0289: trang đơn của Đối tác) — không migration
+
+## RUNBOOK — Phiên bản 3.123, CHƯA PHÁT HÀNH (thẻ «Đối tác nợ» của Sổ công nợ; ADR-0290: Phiếu đơn cách cũ trừ tiền Tour Đảo đã trả lại) — không migration
+
+Soạn 26/12/2026. Nền: 3.122 đang chạy (đọc `/api/auth/config` 26/12, bảo trì tắt). Nhánh `claude/the-doi-tac-no-3122` (tên nhánh đặt khi số 3.122 chưa ai dùng). Số và ngày trong nhật ký thay đổi là tạm: có bản khác phát hành trước thì chỉnh.
+
+### A. Trước khi phát hành (chủ chạy, chỉ đọc bản chạy thật)
+
+Đứng ở thư mục của nhánh: `cd /Users/tuanvu/Documents/projects/tourdaobooking/.claude/worktrees/the-doi-tac-no-3122`.
+
+1. `node scripts/bang-don-cong-ty-tra.mjs --db remote`: liệt kê đơn cách cũ mà Tour Đảo đã trả lại đối tác, số trên Phiếu trước, sau và số theo sổ. Đơn không có trong bảng thì Phiếu không đổi số nào.
+2. Có dòng nào ghi «PHIẾU SAU KHÁC SỔ» thì DỪNG, gửi lại cho phiên thi công. «0 đơn» là bình thường: chưa đơn nào bị đổi số.
+
+### B. Phát hành
+
+`npm run day-len -- claude/the-doi-tac-no-3122`, chờ GitHub kiểm xong, rồi `npm run trien-khai`. Không có câu hỏi áp migration; nếu lệnh hỏi áp migration thì DỪNG.
+
+### C. Bấm thử sau khi phát hành
+
+1. Kế toán mở «Sổ công nợ»: thẻ «Tiền đang giữ» mở trước, số như hôm trước. Bấm thẻ «Đối tác nợ»: chọn một đối tác, bấm «Mở Phiếu» ở một đơn, «Công nợ còn lại» trên Phiếu bằng số ở thẻ.
+2. Lọc «Cần trả lại»: số in đậm là số Tour Đảo cần trả, có chữ «Cần trả lại» ngay dưới.
+3. Nếu bảng ở mục A có đơn: mở Phiếu của một đơn trong bảng, có dòng «Tour Đảo đã trả lại đối tác», số còn lại đúng cột «còn lại SAU».
+4. Tài khoản Bán hàng hoặc Đối tác không mở được Sổ công nợ. Tài khoản Đối tác mở một đơn đã hết nợ: nút tên «Xem phiếu công nợ».
+5. Chủ chạy `node scripts/audit-invariants.mjs --db remote` (chỉ đọc).
+
+### D. Lùi bản
+
+Lùi về mã 3.122 bất cứ lúc nào, không đụng dữ liệu: bản này không ghi dòng nào mới, không migration. Lùi rồi thì thẻ «Đối tác nợ» biến mất và Phiếu của các đơn trong bảng ở mục A lại hiện số cũ (sai); Sổ công nợ vẫn đúng.
+
+### E. Còn mở
+
+- Đơn cách cũ chưa có lần trả lại nào mà có điều chỉnh «Tiền chưa nộp về công ty», «Hoàn khách», «Giảm giá do bên đặt chịu» sau bước «Đối tác đã trả đủ»: Phiếu vẫn khác sổ như bản đang chạy (câu còn mở của ADR-0290).
+- Đối tác kiêm nhà cung cấp: còn ca hiếm Phiếu khác sổ (ADR-0290, «Câu còn mở»); trước khi thu hay trả tiền nhóm này, Kế toán đối chiếu Sổ công nợ.
+- Đơn đã «Hoàn thành» mà điều chỉnh làm đối tác nợ thêm: chỉ thấy ở thẻ «Tiền đang giữ».
+- Bài Hướng dẫn Kế toán chưa có mục về hai thẻ (chủ chọn «Để làm sau»).
+
+## RUNBOOK — Phiên bản 3.122, CHƯA PHÁT HÀNH (nhập đợt 1 các PR của kho nhóm Tdbooking; ADR-0289: trang đơn của Đối tác) — không migration
 
 Soạn 26/12/2026. Nền: 3.121 đang chạy (đọc `/api/auth/config` 26/12, bảo trì tắt). Nhánh `worktree-nhap-kho-nhom-dot-1`.
 

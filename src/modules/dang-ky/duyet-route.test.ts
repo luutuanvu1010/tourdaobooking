@@ -263,8 +263,15 @@ test("(2) Duyệt hồ sơ mới: một lô sinh đúng 1 hồ sơ, vai, 1 tài 
   assert.equal(String(bk.document_number).startsWith("XOA"), true);
   assert.equal(w.q("SELECT contact_email FROM dk_identity WHERE registration_id = ?", id)[0].contact_email, EMAIL);
   // không lộ dữ liệu cá nhân vào nhật ký / lịch sử
+  // Soát trên chuỗi đã bỏ mã UUID: mã ngẫu nhiên có lúc chứa đúng «0912» (đỏ oan 26/12/2026).
+  const loRa = (chu: string) => [DT_KHOA, "0912", EMAIL, KHOA_SO, "1990-05-06", "Đường Thử"].filter((x) => boUuid(chu).includes(x));
   const chu = JSON.stringify([...w.q("SELECT detail FROM audit_log"), ...w.q("SELECT * FROM dk_event")]);
-  for (const lo of [DT_KHOA, "0912", EMAIL, KHOA_SO, "1990-05-06", "Đường Thử"]) assert.equal(chu.includes(lo), false, `lộ ${lo}`);
+  assert.deepEqual(loRa(chu), [], "nhật ký, lịch sử không mang dữ liệu cá nhân");
+  // Phép soát vẫn bắt lộ thật: chèn số điện thoại cạnh một mã có «0912» thì chỉ số điện thoại bị bắt.
+  const maCo0912 = "ab091234-0912-4912-8912-0912abcd0912";
+  assert.deepEqual(loRa(`${chu} ${maCo0912}`), []);
+  assert.deepEqual(loRa(`${chu} ${maCo0912} gọi 0912000111`), ["0912"]);
+  assert.deepEqual(loRa(`${chu} ${DT_KHOA} ${EMAIL} ${KHOA_SO} 1990-05-06 Đường Thử`).length >= 5, true);
   // bấm lại ⇒ 409, không sinh thêm
   const lai = await duyet(w, HR, id);
   assert.equal(lai.status, 409, lai.text);
@@ -608,7 +615,7 @@ test("(17) Màn duyệt của Nhân sự: họ tên, số điện thoại, loạ
   const sau = await xemDuyet(w, HR, id);
   assert.equal(sau.status, 200);
   assert.equal(sau.json.daXuLy, true);
-  for (const lo of ["Phạm", "Thử Nghiệm", "0912"]) assert.equal(sau.text.includes(lo), false, `lộ ${lo}`);
+  for (const lo of ["Phạm", "Thử Nghiệm", "0912"]) assert.equal(boUuid(sau.text).includes(lo), false, `lộ ${lo}`);
 });
 
 test("(18) Người giới thiệu: lô duyệt ghi quan hệ «Người giới thiệu của» (người giới thiệu → hồ sơ mới); hồ sơ người giới thiệu ngưng giữa chừng ⇒ 409", async () => {
