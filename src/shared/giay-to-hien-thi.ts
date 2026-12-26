@@ -53,6 +53,9 @@ export function tenGiayTo(d: { typeName: string; className: string | null }): st
   return d.className ? `${d.typeName} ${d.className.replace(/^Hạng\b/, "hạng")}` : d.typeName;
 }
 
+/** Tên giấy tờ máy chủ ghép sẵn «<loại> hạng <tên hạng>», mà tên hạng trong danh mục đã có chữ «Hạng» ⇒ «hạng Hạng D1»: bỏ chữ lặp lúc hiện. */
+export const boLapHang = (ten: string): string => ten.replace(/hạng Hạng /, "hạng ");
+
 const xepTen = new Intl.Collator("vi");
 /** Thứ tự giấy tờ (quyết định thiết kế 3): đã hết hạn → sắp hết → còn hạn → không hạn (= theo số ngày còn lại, không hạn cuối); cùng số ngày thì theo tên. */
 export function xepTheoHan<T extends { daysLeft: number | null; typeName: string }>(docs: readonly T[]): T[] {

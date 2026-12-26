@@ -3,7 +3,7 @@
 // Ẩn/hiện hỏi bảng quyền (can — web/CLAUDE.md). Chỉ dựng DOM bằng h(), không chuỗi HTML. Không ảnh (ruling R1). Sau mỗi lệnh ghi: location.replace (web/CLAUDE.md "Bẫy đã cắn thật").
 import { ApiError, api, type Api } from "./api";
 import { can } from "../src/shared/permissions";
-import { ngayVN } from "../src/shared/giay-to-hien-thi";
+import { boLapHang, ngayVN } from "../src/shared/giay-to-hien-thi";
 import { nhanLoaiPhieu, nhanTrangThaiPhieu } from "../src/shared/tu-khai-hien-thi";
 import { CAU_CAN_CU_GIU_LAI, LY_DO_TU_CHOI_XOA, PHAN_GIU_LAI, nhanTrangThaiPhieuXoa } from "../src/shared/xoa-an-danh-hien-thi";
 import { vnDateTimeText, vnToday } from "../src/shared/vn-date";
@@ -22,7 +22,8 @@ const DA_XOA = "Đã xoá theo yêu cầu";
 const tai = (co: string) => location.replace(`/account?hoso=${co}#ho-so-cua-toi`);
 const cauLoi = (e: unknown) => (e instanceof ApiError ? e.message : "Không kết nối được. Kiểm tra mạng rồi thử lại.");
 
-export async function initHoSoCuaToi(staff: Staff, khung: HTMLElement, baoLoi: (m: string | null) => void): Promise<void> {
+/** `giayToRieng`: trang đã có mục «Giấy tờ của tôi» với đúng các giấy tờ này ⇒ hồ sơ không kể lại lần nữa (tài xế — chủ dự án 26/12/2026). Mục đó không dựng được thì hồ sơ vẫn kể. */
+export async function initHoSoCuaToi(staff: Staff, khung: HTMLElement, baoLoi: (m: string | null) => void, giayToRieng: Promise<boolean>): Promise<void> {
   if (!staff.partyId || !can(staff, "party.self.view", { ownerId: staff.id })) return;
   let d: Du;
   try {
@@ -31,12 +32,13 @@ export async function initHoSoCuaToi(staff: Staff, khung: HTMLElement, baoLoi: (
     baoLoi(cauLoi(e));
     return;
   }
+  const boGiayTo = await giayToRieng;
   const co = new URLSearchParams(location.search).get("hoso") ?? "";
   replaceChildren(
     khung,
     h("header", { class: "khoi-dau" }, h("h2", { id: "hs-heading" }, "Hồ sơ của tôi")),
     Object.hasOwn(THONG_BAO, co) ? h("div", { class: "alert ok", role: "status" }, THONG_BAO[co]!) : null,
-    ...khoiHoSo(d),
+    ...khoiHoSo(d, boGiayTo),
     ...khoiChinhSach(d, baoLoi),
     ...khoiXoa(d, staff, baoLoi),
     d.coTheGui ? formKhai(d, baoLoi) : d.lyDoKhongGui ? h("p", { class: "muted" }, d.lyDoKhongGui) : null,
@@ -49,7 +51,7 @@ export async function initHoSoCuaToi(staff: Staff, khung: HTMLElement, baoLoi: (
 function dong(nhan: string, giaTri: string | HTMLElement): HTMLElement {
   return h("div", { class: "hs-dong" }, h("span", { class: "muted" }, nhan), h("span", null, giaTri));
 }
-function khoiHoSo(d: Du): (HTMLElement | null)[] {
+function khoiHoSo(d: Du, boGiayTo: boolean): (HTMLElement | null)[] {
   const s = d.hoSo;
   if (!s) return [];
   const caNhan = s.loai === "PERSON";
@@ -71,7 +73,7 @@ function khoiHoSo(d: Du): (HTMLElement | null)[] {
     caNhan ? dong("Địa chỉ", s.diaChi.join("; ") || "Chưa có") : null,
     dong("Điện thoại", s.dienThoai.join(", ") || "Chưa có"),
     dong("Email", s.email.join(", ") || "Chưa có"),
-    caNhan ? dong("Giấy tờ", s.giayTo.map((g) => `${g.loai}${g.soChe ? ` ${g.soChe}` : ""}${g.hetHan ? ` (hết hạn ${ngayVN(g.hetHan)})` : ""}`).join("; ") || "Chưa có") : null,
+    caNhan && !boGiayTo ? dong("Giấy tờ", s.giayTo.map((g) => `${boLapHang(g.loai)}${g.soChe ? ` ${g.soChe}` : ""}${g.hetHan ? ` (hết hạn ${ngayVN(g.hetHan)})` : ""}`).join("; ") || "Chưa có") : null,
     h("p", { class: "muted" }, "Thông tin bạn gửi chỉ được dùng sau khi người khác xác minh. Trong lúc chờ, hồ sơ vẫn giữ thông tin cũ."),
   ];
 }
@@ -160,7 +162,7 @@ function khoiPhieu(d: Du, baoLoi: (m: string | null) => void): HTMLElement[] {
   return [
     h("h3", null, "Phiếu đã gửi"),
     ...d.phieu.map((p) => {
-      const noiDung = p.daXoa ? DA_XOA : p.loai === "NGAY_SINH" ? ngayVN(p.ngaySinh) : p.loai === "DIA_CHI" ? (p.diaChi ?? "") : p.giayTo ? `${p.giayTo.loai}${p.giayTo.soChe ? ` ${p.giayTo.soChe}` : ""}` : "";
+      const noiDung = p.daXoa ? DA_XOA : p.loai === "NGAY_SINH" ? ngayVN(p.ngaySinh) : p.loai === "DIA_CHI" ? (p.diaChi ?? "") : p.giayTo ? `${boLapHang(p.giayTo.loai)}${p.giayTo.soChe ? ` ${p.giayTo.soChe}` : ""}` : "";
       const dongP = h("div", { class: "hs-phieu" },
         h("strong", null, nhanLoaiPhieu(p.loai)), h("span", null, noiDung), h("span", { class: "muted" }, nhanTrangThaiPhieu(p.trangThai)),
         h("span", { class: "muted" }, `Gửi lúc ${vnDateTimeText(p.guiLuc)}`));

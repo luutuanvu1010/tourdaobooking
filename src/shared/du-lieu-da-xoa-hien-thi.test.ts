@@ -159,3 +159,13 @@ test("ADR-0247: câu hậu quả của hộp «Khôi phục» xe, giấy tờ xe
   }
   for (const c of [HAU_QUA_KHOI_PHUC_XE, HAU_QUA_KHOI_PHUC_GIAY_TO_XE, HAU_QUA_KHOI_PHUC_GIAY_TO_HO_SO, HAU_QUA_KHOI_PHUC_DIA_DIEM]) assert.doesNotMatch(c, /Thùng rác|[A-Z]{2,}_[A-Z]/, c);
 });
+
+// Chủ dự án 26/12/2026: «Tất cả» chỉ hiện loại có dữ liệu, các loại trống gộp một câu.
+test("loaiTrongDaXoa / cauLoaiTrong: chỉ loại đã tải xong và rỗng; đang tải hay lỗi thì không tính là trống", async () => {
+  const { cauLoaiTrong, loaiTrongDaXoa } = await import("./du-lieu-da-xoa-hien-thi.ts");
+  assert.deepEqual(loaiTrongDaXoa({ don: 2, ho_so: 0, xe: null, cap: 0 }, ["don", "ho_so", "xe", "cap", "muc"]), ["ho_so", "cap"]);
+  assert.deepEqual(loaiTrongDaXoa({ tai_khoan: 0, ho_so: 0 }, ["ho_so"]), ["ho_so"], "loại người xem không được thấy thì không kể");
+  assert.equal(cauLoaiTrong(["ho_so", "cap"], 5), "Chưa có gì đã xoá ở: Hồ sơ, Cấp độ đại lý.");
+  assert.equal(cauLoaiTrong([], 5), "");
+  assert.equal(cauLoaiTrong(["ho_so"], 1), "Chưa có dữ liệu nào đã xoá.");
+});

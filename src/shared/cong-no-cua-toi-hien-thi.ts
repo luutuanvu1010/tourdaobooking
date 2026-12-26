@@ -55,3 +55,11 @@ export function dongDon(d: CongNoCuaToiDonDto, homNay: string, tien: (n: number)
     ],
   };
 }
+
+/**
+ * Khối «Công nợ của tổ chức» khi tổ chức chưa được Trả sau. Số máy chủ gửi cho khối này CHỈ gồm đơn Trả sau; đơn «Thanh toán ngay» còn nợ không có trong đó, nên câu không bao giờ được nói
+ * «không còn nợ» — chỉ đường tới mục có tổng thật (chủ dự án 26/12/2026: câu cũ báo sai khi tổ chức còn nợ đơn thanh toán ngay).
+ */
+export const CAU_TO_CHUC_CHUA_TRA_SAU = `Tổ chức chưa được Trả sau. Tiền còn phải trả Tour Đảo: xem mục «${TEN_MUC_CONG_NO}» ở trang Tôi.`;
+/** Cùng lý do: danh sách rỗng ở khối này chỉ nói về đơn Trả sau. */
+export const CAU_TO_CHUC_HET_DON_TRA_SAU = "Không có đơn Trả sau nào còn nợ.";

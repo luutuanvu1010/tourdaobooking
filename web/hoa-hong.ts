@@ -166,7 +166,8 @@ export async function nhayToiDong(k: Api.ThuTraResponse["ketQua"]): Promise<void
   nhinDong(el);
 }
 function veTraNhanhVaDai(d: DuLieuHoaHong): void {
-  veDai(daiEl, d);
+  // Dải «còn thiếu mức» là việc của người cài mức: người chỉ xem (Bán hàng, Quản lý bán hàng) không làm gì được với nó nên không thấy (chủ dự án 26/12/2026). «Kiểm tra hoa hồng» vẫn nói đủ.
+  if (can(staff, "partner.commission.write")) veDai(daiEl, d);
   veTraNhanh(traNhanhEl, d, (k) => void nhayToiDong(k));
 }
 /** Mở hộp «Thêm mức» cho một đối tác (thanh dính đáy ở điện thoại; khổ rộng: nút ở đầu khối của thẻ đang chọn, web/hoa-hong-cap.ts và -doi-tac.ts). */

@@ -39,7 +39,7 @@ test("nút phiếu công nợ của Đối tác: tên «Quét QR thanh toán», 
   assert.match(don, /const btn = laTaiKhoanDoiTac\(staff!\)\n\s*\? hetNo\n\s*\? h\("button", \{ type: "button", class: "nut", "data-cap": "phu", "data-action": "cong-no-dai-ly" \}, "Xem phiếu công nợ"\)\n\s*: h\("button", \{ type: "button", class: "nut", "data-cap": "phu", "data-action": "cong-no-dai-ly" \}, "Quét QR thanh toán"\)\n\s*: h\("button", \{ type: "button", class: "nut", "data-cap": "phu", "data-action": "cong-no-dai-ly" \}, "Phiếu công nợ"\);/);
   // «hết nợ» lấy từ số máy chủ gửi; chưa đọc được số ⇒ không coi là hết nợ
   assert.match(don, /const cn = nutCongNo\(order, t\?\.noDoiTac != null && t\.noDoiTac\.no <= 0\);/);
-  assert.match(doc("web/orders.ts"), /if \(no !== undefined && no <= 0\) r\.el\.querySelector\("\.don-phieu"\)\?\.replaceChildren\("Xem phiếu công nợ"\);/);
+  assert.match(doc("web/orders.ts"), /if \(n && n\.no <= 0\) phieu\?\.replaceChildren\("Xem phiếu công nợ"\);/);
   // hai nhánh dựng dòng công nợ (đơn theo cách ghi sổ mới và đơn luật công nợ cũ) đều ghi lại vị trí ngay sau dòng
   assert.equal((don.match(/"data-khoi": "no-doi-tac" \} \}\)\);\n\s*sauNoDoiTac = rows\.length;/g) ?? []).length, 2);
   // chèn «Nhập khoản thu» phía trên thì vị trí dời theo

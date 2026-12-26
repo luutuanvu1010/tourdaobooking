@@ -34,6 +34,15 @@ export function nutLocDaXoa(dem: Partial<Record<LoaiDaXoa, number | null>>): { k
   ];
 }
 
+/**
+ * Các loại đã tải xong mà không có gì: ở «Tất cả» không dựng khối, không nút lọc, chỉ kể tên trong MỘT câu (chủ dự án 26/12/2026: chỉ hiện loại có dữ liệu). Khối chưa tải xong (thiếu) hay
+ * tải lỗi (null) không tính là trống — vẫn hiện để thấy khung chờ, câu lỗi và «Thử lại». Chọn đích danh một loại (`?loai=`) thì khối đó luôn hiện.
+ */
+export const loaiTrongDaXoa = (dem: Partial<Record<LoaiDaXoa, number | null>>, thay: readonly LoaiDaXoa[]): LoaiDaXoa[] => thay.filter((l) => dem[l] === 0);
+/** Câu gộp các loại trống; rỗng = không có loại nào trống. */
+export const cauLoaiTrong = (trong: readonly LoaiDaXoa[], tongLoai: number): string =>
+  trong.length === 0 ? "" : trong.length === tongLoai ? "Chưa có dữ liệu nào đã xoá." : `Chưa có gì đã xoá ở: ${trong.map((l) => NHAN_LOAI_DA_XOA[l]).join(", ")}.`;
+
 /** Khối của loại `loai` hiện khi lọc «Tất cả» hoặc đúng loại đó. */
 export const hienKhoiDaXoa = (loc: LocDaXoa, loai: LoaiDaXoa): boolean => loc === "tat-ca" || loc === loai;
 

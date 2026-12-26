@@ -93,8 +93,9 @@ if (toi.vanChuyen) {
 // ---- Giấy tờ của tôi (ADR-0040 D2 — mọi nhân viên nội bộ, R5; bản vẽ 05): số CHE, chỉ xem, giấy gần hết hạn nhất đầu (máy chủ xếp). Tài khoản mang quyền Đối
 // tác (kể cả lai — R18) không có mục: không gọi route. Chỉ dựng khối khi có giấy tờ, hoặc với tài xế (để họ biết phải báo văn phòng) — nhân viên chưa có giấy
 // tờ nào thấy trang Tôi như trước.
-async function initGiayToCuaToi(): Promise<void> {
-  if (!coMucGiayToCuaToi(staff)) return;
+/** Trả true khi mục đã dựng (hồ sơ bên dưới thôi kể lại giấy tờ của tài xế). */
+async function initGiayToCuaToi(): Promise<boolean> {
+  if (!coMucGiayToCuaToi(staff)) return false;
   let docs: Api.PersonDocumentDto[];
   let moc: number;
   try {
@@ -102,9 +103,9 @@ async function initGiayToCuaToi(): Promise<void> {
     docs = r.documents;
     moc = r.warnDays;
   } catch {
-    return; // lỗi mạng: không có khối (không ảnh hưởng phần còn lại của trang)
+    return false; // lỗi mạng: không có khối (không ảnh hưởng phần còn lại của trang)
   }
-  if (docs.length === 0 && !coPhanTaiXe(staff)) return; // tài xế công ty HOẶC tài xế đối tác (ADR-0048) thấy khối kể cả khi chưa có giấy
+  if (docs.length === 0 && !coPhanTaiXe(staff)) return false; // tài xế công ty HOẶC tài xế đối tác (ADR-0048) thấy khối kể cả khi chưa có giấy
   const dong = (d: Api.PersonDocumentDto): HTMLElement =>
     h(
       "div",
@@ -124,10 +125,11 @@ async function initGiayToCuaToi(): Promise<void> {
       h("div", { class: "vc-note" }, "Thông tin sai hoặc đã có giấy mới? Báo văn phòng để cập nhật."),
     ),
   );
+  return true;
 }
-void initGiayToCuaToi();
+const coMucGiayTo = initGiayToCuaToi();
 // Hồ sơ của tôi (ADR-0124, lát H-3): mọi tài khoản có hồ sơ + ô party.self.view (kể cả Đối tác) — khối tự ẩn khi không đủ điều kiện.
-void initHoSoCuaToi(staff, byId("ho-so-cua-toi"), (m) => showError(errorEl, m));
+void initHoSoCuaToi(staff, byId("ho-so-cua-toi"), (m) => showError(errorEl, m), coMucGiayTo.then((co) => co && coPhanTaiXe(staff)));
 void initCongNoCuaToi(staff, byId("cong-no-cua-toi"));
 void initTraSauCuaToi(staff, byId("tra-sau-cua-toi"));
 void initToChucCuaToi(staff, byId("to-chuc-cua-toi"));

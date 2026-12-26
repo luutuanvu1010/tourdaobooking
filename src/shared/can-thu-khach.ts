@@ -70,7 +70,7 @@ export function cauSauHoanKhach(i: { no: number; hoan: number; cho: number; daCh
 
 export interface DongCanThu { loai: TrangThaiCanThu | "da_xac_nhan" | "khong_thu_them"; chu: string }
 /**
- * Dòng tiền của hướng dẫn viên ở «Việc của tôi», danh sách Đơn hàng và trang đơn. Dòng đầu là việc phải làm (số cần thu) hoặc kết quả; hết phải thu thì nói rõ không thu thêm. Kèm số đã báo thu
+ * Dòng tiền của hướng dẫn viên ở «Việc của tôi», danh sách Đơn hàng và trang đơn. Dòng đầu là việc phải làm (số cần thu) hoặc kết quả; hết phải thu thì nói rõ không thu thêm (đơn không nhờ thu hộ: câu «không nhờ thu hộ» là đủ). Kèm số đã báo thu
  * và số đã được xác nhận (ADR-0287 ví dụ 3; điều phối chốt 25/12/2026).
  */
 export function dongCanThu(c: CanThuKhachDto, vnd: (n: number) => string): DongCanThu[] {
@@ -82,7 +82,7 @@ export function dongCanThu(c: CanThuKhachDto, vnd: (n: number) => string): DongC
     case "can_thu": return [{ loai: "can_thu", chu: `${NHAN_CAN_THU_KHACH}: ${vnd(c.canThu)} tiền mặt` }, ...cho, ...daThu];
     case "cho_xac_nhan": return [...cho, ...daThu, thoi];
     case "da_thu_du": return [{ loai: "da_thu_du", chu: `Đã thu hộ đủ ${vnd(c.daThuHo ?? 0)}` }, ...daThu, thoi];
-    case "khong_nho": return [{ loai: "khong_nho", chu: CAU_KHONG_NHO_THU_HO }, ...daThu, thoi];
+    case "khong_nho": return [{ loai: "khong_nho", chu: CAU_KHONG_NHO_THU_HO }, ...daThu]; // câu này (ADR-0284 Đ6 mục 2) đã nói không phải thu; thêm «Không cần thu thêm» là hai câu một ý (chủ dự án 26/12/2026)
     case "khong_can_thu": return [{ loai: "khong_can_thu", chu: CHU_SO_MOI.khongCanThuNua }, ...daThu];
   }
 }

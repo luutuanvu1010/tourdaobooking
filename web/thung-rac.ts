@@ -24,7 +24,7 @@ import { ApiError, api, type Api } from "./api";
 import {
   HAU_QUA_KHOI_PHUC_CAP, HAU_QUA_KHOI_PHUC_DIA_DIEM, HAU_QUA_KHOI_PHUC_DICH_VU, HAU_QUA_KHOI_PHUC_GIAY_TO_HO_SO, HAU_QUA_KHOI_PHUC_GIAY_TO_XE, HAU_QUA_KHOI_PHUC_HO_SO, HAU_QUA_KHOI_PHUC_LOAI,
   HAU_QUA_KHOI_PHUC_CHUYEN_XE, HAU_QUA_KHOI_PHUC_DAC_DIEM, HAU_QUA_KHOI_PHUC_DIEM_DEN, HAU_QUA_KHOI_PHUC_KHU_VUC, HAU_QUA_KHOI_PHUC_NHOM,
-  HAU_QUA_KHOI_PHUC_MUC, HAU_QUA_KHOI_PHUC_PHIEU, HAU_QUA_KHOI_PHUC_PHIEU_CO_TAI_KHOAN, HAU_QUA_KHOI_PHUC_XE, LOAI_DA_XOA, chuLyDoDaXoa, hienKhoiDaXoa, locDaXoaHopLe, nhanKieuHoSo, nutLocDaXoa, type LoaiDaXoa, type LocDaXoa,
+  HAU_QUA_KHOI_PHUC_MUC, HAU_QUA_KHOI_PHUC_PHIEU, HAU_QUA_KHOI_PHUC_PHIEU_CO_TAI_KHOAN, HAU_QUA_KHOI_PHUC_XE, LOAI_DA_XOA, cauLoaiTrong, chuLyDoDaXoa, hienKhoiDaXoa, loaiTrongDaXoa, locDaXoaHopLe, nhanKieuHoSo, nutLocDaXoa, type LoaiDaXoa, type LocDaXoa,
 } from "../src/shared/du-lieu-da-xoa-hien-thi";
 import { nhanTrangThaiPhieu } from "../src/shared/dang-ky-hien-thi";
 import { NHAN_TRANG_THAI_CHUYEN, type TrangThaiChuyen } from "../src/shared/dieu-phoi-kieu";
@@ -66,6 +66,7 @@ const khoi: Readonly<Record<LoaiDaXoa, { goc: HTMLElement; ds: HTMLElement; tt: 
 const locEl = byId("tr-loc");
 const timEl = byId<HTMLInputElement>("tr-tim");
 const timTrongEl = byId("tr-tim-trong");
+const trongEl = byId("tr-loai-trong");
 const lienKetQuyenXoa = byId("lien-ket-quyen-xoa");
 
 const staff = await initShell();
@@ -128,8 +129,10 @@ let loc: LocDaXoa = locDaXoaHopLe(new URLSearchParams(location.search).get("loai
 
 /** Vẽ hàng nút lọc từ `dem` / `loc` và ẩn / hiện ba khối. Bấm nút vẽ lại cả hàng: giữ tiêu điểm bàn phím ở đúng nút đó (khuôn lọc vai trò của Quản lý tài khoản). */
 function veLoc(): void {
+  const trong = loaiTrongDaXoa(dem, loaiThay);
+  const an = (l: LoaiDaXoa): boolean => loc === "tat-ca" && trong.includes(l);
   const coTieuDiem = locEl.contains(document.activeElement);
-  const nut = nutLocDaXoa(dem).filter((n) => n.khoa === "tat-ca" || loaiThay.includes(n.khoa)).map((n) => {
+  const nut = nutLocDaXoa(dem).filter((n) => n.khoa === "tat-ca" || n.khoa === loc || (loaiThay.includes(n.khoa) && !trong.includes(n.khoa))).map((n) => {
     const b = h("button", { type: "button", class: "vien", "aria-pressed": n.khoa === loc ? "true" : "false", "data-loc": n.khoa }, n.nhan);
     b.addEventListener("click", () => {
       loc = n.khoa;
@@ -149,11 +152,13 @@ function veLoc(): void {
   let conHien = 0;
   for (const l of loaiThay) {
     const khop = locDong(khoi[l].ds, ":scope > .dong", tim);
-    const hienLoai = hienKhoiDaXoa(loc, l);
+    const hienLoai = hienKhoiDaXoa(loc, l) && !an(l);
     khoi[l].goc.hidden = !hienLoai || (tim.trim() !== "" && khop === 0);
     if (hienLoai) conHien += khop;
   }
   timTrongEl.hidden = tim.trim() === "" || conHien > 0;
+  trongEl.textContent = cauLoaiTrong(trong, loaiThay.length);
+  trongEl.hidden = loc !== "tat-ca" || tim.trim() !== "" || trong.length === 0;
   // Khối rỗng vẽ GỌN (một dòng) khi trang còn khối khác có dữ liệu; cả trang rỗng thì giữ khuôn rỗng đầy đủ.
   chonDon.ve(); // đơn vừa bị ô tìm ẩn đi thì «Chọn tất cả» không chọn
   for (const t of thanhChon.values()) t.ve();

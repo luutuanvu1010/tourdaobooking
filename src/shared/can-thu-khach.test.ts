@@ -80,7 +80,7 @@ test("trạng thái của hướng dẫn viên theo bảng ADR-0287: cần thu, 
 });
 
 test("không nhờ thu hộ; khách đã trả đủ mà chưa thu hộ đồng nào thì KHÔNG nói «đã thu hộ đủ», cũng không lộ X", () => {
-  assert.deepEqual(chu(canThuKhach({ phanConLai: 550_000, x: 0, m: 0, mCho: 0 })), [CAU_KHONG_NHO_THU_HO, THOI]);
+  assert.deepEqual(chu(canThuKhach({ phanConLai: 550_000, x: 0, m: 0, mCho: 0 })), [CAU_KHONG_NHO_THU_HO], "một câu: «không nhờ thu hộ» đã là không phải thu (chủ dự án 26/12/2026, trước đó kèm «Không cần thu thêm của khách.»)");
   assert.equal(CAU_KHONG_NHO_THU_HO, "Đối tác không nhờ thu hộ ở đơn này");
   const c = canThuKhach({ phanConLai: 0, x: 550_000, m: 0, mCho: 0 });
   assert.deepEqual(c, { trangThai: "khong_can_thu", canThu: 0, choXacNhan: 0, daXacNhan: 0, daThuHo: null });
