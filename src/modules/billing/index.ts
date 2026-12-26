@@ -55,8 +55,7 @@ import { anhChoXoa, anhCuaKhoan, quyetXoaAnhStatement } from "./bien-lai-repo";
 import { BANG_NOP, xoaBienLaiKhoiKho } from "./kho-bien-lai";
 import { doiTacTuGhiDuoc, ghiKhoanNop, tuChoiKhoanNop, xacNhanKhoanNop, type DonNop } from "./khoan-nop";
 import { anhCuaKhoanNop, anhNopChoXoa, benDatCuaDon, benDatNhieuDon, nopChoTatCa, quyetXoaAnhNopStatement } from "./khoan-nop-repo";
-import { coPhieuNopTien, laTaiKhoanDoiTac, lamThayBenDat, xemDuocPhieuCongNo } from "../../shared/cong-no-dai-ly";
-import { apCongTacAnKhach } from "../../shared/an-thong-tin-khach";
+import { coMucCongNo, coPhieuNopTien, laTaiKhoanDoiTac, lamThayBenDat, xemDuocPhieuCongNo } from "../../shared/cong-no-dai-ly";
 import { laBenDatCuaDon } from "../../shared/ben-dat-cua-toi";
 import { NHAN_THU_HO_TIEN_MAT, duongSoDonDaiLy, keToanThuan, nhanNoDoiTac, nhanNoTrangDon } from "../../shared/no-doi-tac-ke-toan";
 import { CAU_BIEN_LAI_QUA_CO, LY_DO_GO_BIEN_LAI, TOI_DA_THAN_KHOAN_THU_CO_ANH } from "../../shared/bien-lai";
@@ -823,10 +822,10 @@ export const billingModule: AppModule = {
       return json((await doiTacNo(env.DB)) satisfies DoiTacNoResponse);
     }),
     // Mục «Công nợ với Tour Đảo» ở trang «Của tôi» của đối tác (đặc tả docs/superpowers/specs/2026-12-24-doi-tac-xem-tong-phai-tra.md, chủ duyệt 24/12/2026). CHỈ ĐỌC. Chỉ «đối tác thuần»
-    // (`apCongTacAnKhach`: không giữ quyền nội bộ nào; KHÔNG dùng `laTaiKhoanDoiTac`, nó chỉ loại Kế toán) giữ ô `credit.own.view` phạm vi own. Hồ sơ LẤY TỪ PHIÊN: route không đọc tham số,
+    // giữ ô `credit.own.view` phạm vi own (`coMucCongNo`, cùng vị từ với giao diện; KHÔNG dùng `laTaiKhoanDoiTac`, nó chỉ loại Kế toán). Hồ sơ LẤY TỪ PHIÊN: route không đọc tham số,
     // thân hay header nào. Tư cách tổ chức tính MỘT lần theo tập, lọc trong bộ nhớ bằng cùng vị từ với route Phiếu (`xemDuocPhieuCongNo`).
     route("GET", "/api/cong-no/cua-toi", "orders", async ({ env, staff, toChucToiQuanLy, tuCachCuaToi }) => {
-      if (!apCongTacAnKhach(staff) || !can(staff, "credit.own.view", { ownerId: staff.id })) return FORBIDDEN_VIEW();
+      if (!coMucCongNo(staff)) return FORBIDDEN_VIEW();
       const [quanLy, tuCach] = await Promise.all([toChucToiQuanLy(), tuCachCuaToi()]);
       return json((await congNoCuaToi(env.DB, staff, { quanLy, dangGan: tuCach.filter((t) => t.laToChuc).map((t) => t.partyId) })) satisfies CongNoCuaToiResponse);
     }),

@@ -29,6 +29,7 @@
 - **R6.** Đơn trả sau chưa có hạn ghi «Hạn trả: tính khi đủ vé» (chữ ADR-0278). Lùi từ trang đơn về thì mục đọc lại số.
 - **R7.** Bài Hướng dẫn Đối tác đã sát trần 30 phút đọc: phần mới viết hai câu trong mục «Xem lại đơn của mình» thay vì một mục riêng như đặc tả mục 7, và cắt mười chữ thừa ở hai câu cũ. Không nới trần.
 - **R8.** Bố cục dùng lớp có sẵn của khung (`.muc-con`, `.ds-dong`); luật riêng chỉ là cỡ chữ, màu chữ. Bản đầu có luật bố cục riêng, bị trần ADR-0222 Đ7a chặn.
+- **R9.** «Trả sau của tôi» chỉ bỏ danh sách đơn với người có mục mới. Nhân viên kiêm Đối tác không có mục mới nên giữ danh sách như bản 3.124; một vị từ `coMucCongNo` quyết cả hai (điều phối yêu cầu 26/12).
 
 ## Phá có chủ ý (26/12/2026, đã hoàn nguyên)
 
@@ -37,7 +38,8 @@ Bỏ lọc theo tư cách: 6 bài đỏ. Thay luật đối tác thuần bằng 
 ## Chờ chủ
 
 1. **Đơn trả sau đã «Hoàn thành» mà còn nợ.** Đặc tả không tính vào mục mới; danh sách ở «Trả sau của tôi» trước đây có đơn này, nay đã bỏ. Đối tác sẽ thấy «Đang nợ …» mà không thấy đơn nào ở trang Tôi (vẫn tìm được ở Đơn hàng). Cách a: để vậy. Cách b (khuyến nghị): cho đơn đã «Hoàn thành» còn nợ vào cả thẻ «Đối tác nợ» lẫn mục này, cần chủ duyệt vì đổi đặc tả của thẻ.
-2. **Ân hạn.** Danh sách cũ ghi «Quá hạn, đang trong ân hạn tới …»; đặc tả mục mới chỉ có hạn trả và dấu «Quá hạn» khi hết ân hạn. Đơn đang ân hạn nay chỉ hiện hạn trả đã qua, không có lời báo.
+2. (Đã đóng 26/12.) Đơn đang ân hạn: mục mới ghi lại «Quá hạn, đang trong ân hạn tới …», cùng câu với danh sách cũ (`cauDangAnHan`); đơn «chờ vé» giữ «Hạn trả: tính khi đủ vé».
+
 ## Kết quả kiểm
 
 Trên `35b8e23fb` (đã gộp bản chính 3.124; người thi công chạy, CHƯA có người kiểm độc lập):

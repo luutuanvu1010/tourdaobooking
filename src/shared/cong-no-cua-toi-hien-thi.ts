@@ -1,6 +1,7 @@
 // Chữ của mục «Công nợ với Tour Đảo» ở trang «Của tôi» của đối tác (đặc tả docs/superpowers/specs/2026-12-24-doi-tac-xem-tong-phai-tra.md, chủ duyệt 24/12/2026 theo cột khuyến nghị).
 // Thuần, không DOM, KHÔNG cộng trừ tiền: mọi số do máy chủ tính (`GET /api/cong-no/cua-toi`). Không bao giờ có chữ hay số hạn mức (ADR-0198 Đ1). `tien` = hàm định dạng số tiền.
 import type { CongNoCuaToiDonDto, CongNoCuaToiNhomDto } from "./contracts.ts";
+import { cauDangAnHan } from "./han-muc-tra-sau-hien-thi.ts";
 import { CHU_HAN_CHO_VE } from "./tra-sau.ts";
 import { NHAN_BAN_CON_PHAI_TRA } from "./nhan-no-doi-tac.ts";
 import { cauChoXacNhan, cauNguoiDoiTacGiu } from "./so-cong-no-hien-thi.ts";
@@ -47,6 +48,7 @@ export function dongDon(d: CongNoCuaToiDonDto, homNay: string, tien: (n: number)
     phu: [
       ...(d.conLai < 0 ? [NHAN_CAN_TRA_LAI_BAN] : []),
       ...(moc ? [moc.charAt(0).toUpperCase() + moc.slice(1)] : []),
+      ...(d.anHan ? [cauDangAnHan(d.anHan.hetLuc)] : []),
       ...(d.choXacNhan > 0 ? [`Đang chờ Kế toán xác nhận ${tien(d.choXacNhan)}`] : []),
       ...(d.nguoiDoiTacGiu ? [cauNguoiDoiTacGiu(tien(d.nguoiDoiTacGiu))] : []),
     ],

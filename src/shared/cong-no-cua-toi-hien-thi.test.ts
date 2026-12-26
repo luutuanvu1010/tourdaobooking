@@ -2,6 +2,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import type { CongNoCuaToiDonDto } from "./contracts.ts";
+import { cauDonNo } from "./han-muc-tra-sau-hien-thi.ts";
 import { CAU_KHONG_CON_NO, CHU_CHI_DON_BAN_LAP, TEN_MUC_CONG_NO, dongDon, dongTongNhom, duongMoPhieu, mucTrong, nhanMoPhieu } from "./cong-no-cua-toi-hien-thi.ts";
 
 const tien = (n: number): string => `${n.toLocaleString("vi-VN")} ₫`;
@@ -25,6 +26,11 @@ test("một đơn: ngày đi, hạn trả của đơn Trả sau (giờ Việt Na
   assert.deepEqual(dongDon(don(), HOM_NAY, tien), { so: "997.500 ₫", phu: ["Đi 28/12"] });
   assert.deepEqual(dongDon(don({ traSau: true, hanTra: "2026-12-30T03:00:00.000Z", conLai: 450_000 }), HOM_NAY, tien), { so: "450.000 ₫", phu: ["Đi 28/12 · hạn trả 10:00 30/12/2026"] });
   assert.deepEqual(dongDon(don({ ngayDi: "2027-01-02", traSau: true }), HOM_NAY, tien).phu, ["Đi 02/01/2027 · Hạn trả: tính khi đủ vé"]);
+  // Cùng chữ với danh sách cũ (`cauDonNo`): đơn đang ân hạn và đơn «chờ vé».
+  const anHan = { hanTra: "2026-12-25T03:00:00.000Z", hetAnHan: "2026-12-26T15:00:00.000Z" };
+  assert.deepEqual(dongDon(don({ traSau: true, hanTra: anHan.hanTra, anHan: { hetLuc: anHan.hetAnHan } }), HOM_NAY, tien).phu, ["Đi 28/12 · hạn trả 10:00 25/12/2026", "Quá hạn, đang trong ân hạn tới 22:00 26/12/2026"]);
+  assert.ok(cauDonNo({ ...anHan, no: 1, trangThai: "an_han" }).endsWith(" · Quá hạn, đang trong ân hạn tới 22:00 26/12/2026"));
+  assert.ok(cauDonNo({ hanTra: null, hetAnHan: null, no: 1, trangThai: "trong_han" }).endsWith(" · Hạn trả: tính khi đủ vé"));
   assert.deepEqual(dongDon(don({ choXacNhan: 997_500 }), HOM_NAY, tien).phu, ["Đi 28/12", "Đang chờ Kế toán xác nhận 997.500 ₫"]);
   assert.deepEqual(dongDon(don({ conLai: -50_000, traSau: true, hanTra: "2026-12-30T03:00:00.000Z" }), HOM_NAY, tien), { so: "50.000 ₫", phu: ["Tour Đảo cần trả lại bạn", "Đi 28/12"] }, "không dấu âm, không hạn trả");
   assert.deepEqual(dongDon(don({ nguoiDoiTacGiu: 500_000 }), HOM_NAY, tien).phu[1], "Người của đối tác đang giữ 500.000 ₫ tiền khách, chưa nộp về Công ty");

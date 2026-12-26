@@ -4166,7 +4166,7 @@ main select { max-width: 100%; }
 .kv-ngang .kv-chu, .kv-ngang .vc-seg, .kv-ngang .nut { flex: none; }
 .kv-ngang .o { flex: 1 1 auto; width: auto; }
 .kv-ngang .vc-seg button, .kv-ngang .kv-chu, .kv-ngang .nut { white-space: nowrap; } /* không bẻ «Có / vé», «Vé / hãng / ngoài», «Lưu / hotline» */
-/* Mã đơn trong danh sách đơn còn nợ (Hạn mức trả sau, Tổ chức): vùng chạm cao ≥ 44px. */
+/* Mã đơn trong danh sách đơn còn nợ (Trả sau của tôi, Hạn mức trả sau, Tổ chức): vùng chạm cao ≥ 44px. */
 .ts-ma-don { display: inline-flex; align-items: center; min-height: var(--tap-min); }
 
 /* ---------- ADR-0180: thanh «Đang xem như vai trò …» dính khi cuộn (chỉ token; dải chung `.dai` ở web/dai.ts) ---------- */

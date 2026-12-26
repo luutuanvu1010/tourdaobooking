@@ -39,12 +39,15 @@ export const NHAN_TRANG_THAI_HAN: Record<TrangThaiHan, string> = { trong_han: "T
 export const nhanHinhThucDon = (hinh: HinhThucThanhToan, hanTra: string | null): string =>
   hinh === "CREDIT" && hanTra ? `${NHAN_HINH_THUC.CREDIT} · hạn trả ${vnDateTimeText(hanTra)}` : NHAN_HINH_THUC[hinh];
 
-/** Một dòng đơn còn nợ (màn Hạn mức trả sau, Trả sau của tôi): số nợ, hạn trả, và trạng thái khi đã quá hạn. */
+/** Lời báo đơn đang ân hạn — MỘT câu cho danh sách đơn còn nợ của văn phòng, của tổ chức và mục «Công nợ với Tour Đảo». */
+export const cauDangAnHan = (hetAnHan: string | null): string => `${NHAN_TRANG_THAI_HAN.an_han}${hetAnHan ? ` tới ${vnDateTimeText(hetAnHan)}` : ""}`;
+
+/** Một dòng đơn còn nợ (màn Hạn mức trả sau, Hồ sơ tổ chức): số nợ, hạn trả, và trạng thái khi đã quá hạn. */
 export function cauDonNo(d: { hanTra: string | null; hetAnHan: string | null; no: number; trangThai: TrangThaiHan }): string {
   const phan = [`nợ ${dongTien(d.no)}`];
   // ADR-0278 Đ2 mục 7: dòng đơn còn nợ (luôn là đơn đã xác nhận) mà trống hạn = duyệt lúc chờ vé ⇒ chữ chủ chọn.
   phan.push(d.hanTra ? `hạn trả ${vnDateTimeText(d.hanTra)}` : CHU_HAN_CHO_VE);
-  if (d.trangThai === "an_han") phan.push(`${NHAN_TRANG_THAI_HAN.an_han}${d.hetAnHan ? ` tới ${vnDateTimeText(d.hetAnHan)}` : ""}`);
+  if (d.trangThai === "an_han") phan.push(cauDangAnHan(d.hetAnHan));
   if (d.trangThai === "qua_han") phan.push(NHAN_TRANG_THAI_HAN.qua_han);
   return phan.join(" · ");
 }

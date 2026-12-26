@@ -65,6 +65,8 @@ Chưa có trong `docs/BANG-THAM-CHIEU.md`. Người soạn đưa khuyến nghị
 
 Chủ dự án bấm «Duyệt phần 1b» ngày 24/12/2026 cho câu «Đặc tả phần 1b: bạn duyệt theo khuyến nghị ở ba câu hỏi, hay cần sửa?». Khuyến nghị của câu 1 là phương án a: «Trả sau của tôi» giữ hai câu, bỏ danh sách đơn; từng đơn còn phải trả kèm hạn trả chỉ hiện ở mục «Công nợ với Tour Đảo» của cùng trang. Đặc tả: `docs/superpowers/specs/2026-12-24-doi-tac-xem-tong-phai-tra.md`. (Ghi vào đây ngày 26/12/2026, khi thi công bản 3.125; đoạn này do AI soạn từ lời duyệt trên.)
 
+Chỉ áp cho tài khoản có mục mới (chỉ giữ quyền bên ngoài). Tài khoản vừa là nhân viên vừa giữ quyền Đối tác không có mục mới nên giữ nguyên danh sách đơn ở «Trả sau của tôi».
+
 Giữ nguyên: đối tác không thấy con số hạn mức hay hạn mức khả dụng, ở cả hai mục. Mọi điều khác giữ nguyên.
 
 ## Trang ghép (quy trình «bước ghép khi duyệt»)

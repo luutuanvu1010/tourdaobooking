@@ -1,15 +1,14 @@
 // Mục «Công nợ với Tour Đảo» ở trang Tôi (đặc tả docs/superpowers/specs/2026-12-24-doi-tac-xem-tong-phai-tra.md, chủ duyệt 24/12/2026): đối tác xem tổng mình còn phải trả Tour Đảo và từng
 // đơn; bấm đơn mở thẳng Phiếu công nợ. Gọi GET /api/cong-no/cua-toi (hồ sơ do máy chủ lấy từ phiên). Trang không cộng trừ tiền; chữ ở src/shared/cong-no-cua-toi-hien-thi.ts.
-// Chỉ «đối tác thuần» (`apCongTacAnKhach`, cùng luật với máy chủ). Lỗi tải thì BÁO LỖI kèm «Thử lại», không ẩn mục: ẩn sẽ bị hiểu là hết nợ. Không innerHTML; dựng bằng h().
+// Chỉ «đối tác thuần» (`coMucCongNo`, cùng vị từ với máy chủ). Lỗi tải thì BÁO LỖI kèm «Thử lại», không ẩn mục: ẩn sẽ bị hiểu là hết nợ. Không innerHTML; dựng bằng h().
 import { api, type Api, type Staff } from "./api";
 import { h, replaceChildren } from "./dom";
 import { vnd } from "./format";
 import { icon } from "./icons";
 import { dsDong } from "./khung";
 import { trangThaiHeThong } from "./trang-thai-he-thong";
-import { apCongTacAnKhach } from "../src/shared/an-thong-tin-khach";
+import { coMucCongNo } from "../src/shared/cong-no-dai-ly";
 import { CAU_KHONG_CON_NO, CHU_CHI_DON_BAN_LAP, TEN_MUC_CONG_NO, dongDon, dongTongNhom, duongMoPhieu, mucTrong, nhanMoPhieu } from "../src/shared/cong-no-cua-toi-hien-thi";
-import { can } from "../src/shared/permissions";
 import { DON_MOI_LAN, O_TONG_NO } from "../src/shared/so-cong-no-hien-thi";
 import { vnToday } from "../src/shared/vn-date";
 
@@ -49,7 +48,7 @@ function veNhom(g: Api.CongNoCuaToiNhomDto): HTMLElement {
 }
 
 export async function initCongNoCuaToi(staff: Staff, el: HTMLElement): Promise<void> {
-  if (!apCongTacAnKhach(staff) || !can(staff, "credit.own.view", { ownerId: staff.id })) return;
+  if (!coMucCongNo(staff)) return;
   const tieuDe = h("h2", { id: "cong-no-heading", tabindex: "-1" }, TEN_MUC_CONG_NO);
   const than = h("div", { "data-khoi": "than" });
   replaceChildren(el, h("header", { class: "khoi-dau" }, tieuDe), than);

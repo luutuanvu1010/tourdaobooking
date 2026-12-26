@@ -1,5 +1,6 @@
 // ADR-0182 phần A (accepted 2026-11-12) — luật thuần dùng chung máy chủ ↔ giao diện cho hai phiếu của đơn đại lý. Số tiền KHÔNG tính ở đây (phần nghiệp vụ «Công nợ đại lý» ở billing).
 import { can, holdsPartner, type PermissionHolder } from "./permissions.ts";
+import { apCongTacAnKhach } from "./an-thong-tin-khach.ts";
 import { CHU_SO_MOI } from "./so-luong-a-chu.ts";
 
 /**
@@ -15,6 +16,12 @@ export interface CongNoDoiTac { tong: number; daThu: number; conLai: number; tie
  * Dùng cho: chữ nút «Tạo biên nhận cho khách» (Đ2 mục 1), bỏ QR giá bán lẻ (Đ2 mục 3 — máy chủ chặn, giao diện ẩn).
  */
 export const laTaiKhoanDoiTac = (who: Pick<PermissionHolder, "id" | "permissions">): boolean => holdsPartner(who) && !can(who, "ledger.write"); // «Kế toán» = ô ledger.write, như `laKeToan` của billing
+
+/**
+ * Ai có mục «Công nợ với Tour Đảo» ở trang Tôi: «đối tác thuần» (`apCongTacAnKhach` — không giữ quyền nội bộ nào) giữ ô `credit.own.view`. MỘT vị từ cho route, cho việc vẽ mục, và cho việc
+ * «Trả sau của tôi» thôi liệt kê đơn: người không có mục này (nhân viên kiêm Đối tác) vẫn thấy danh sách ở «Trả sau của tôi», không mất thông tin.
+ */
+export const coMucCongNo = (who: Pick<PermissionHolder, "id" | "permissions">): boolean => apCongTacAnKhach(who) && can(who, "credit.own.view", { ownerId: who.id });
 
 /** Câu khi đơn chưa xác nhận (Đ2 mục 2; chữ khuyến nghị ở bảng «Chữ chờ chủ chọn», chủ duyệt theo khuyến nghị 12/11). */
 export const CAU_PHIEU_CHUA_XAC_NHAN = "Phiếu công nợ có sau khi đơn được xác nhận.";

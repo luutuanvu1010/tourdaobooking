@@ -63,6 +63,10 @@ test("ví dụ 2 và 3 — khoản chờ Kế toán xác nhận không trừ và
   const choVe = don("A", "tk-a", 200_000, 0, traSau(null, null)); // đơn «chờ vé» chưa tính hạn
   const g2 = muc([anHan, choVe], A).nhom[0]!;
   assert.deepEqual([g2.phaiTra, g2.quaHan, g2.don.map((d) => d.quaHan)], [500_000, 0, [false, false]]);
+  // Đang ân hạn thì mang mốc hết ân hạn (danh sách cũ ở «Trả sau của tôi» có báo — W4 không được làm mất); trong hạn, quá hạn, «chờ vé», Tour Đảo cần trả lại thì không.
+  assert.deepEqual(g2.don.map((d) => [d.orderId, d.anHan]), [[anHan.orderId, { hetLuc: AN_HAN_CON }], [choVe.orderId, undefined]]);
+  assert.equal(g.don.some((d) => "anHan" in d), false, "đơn đã hết ân hạn: chỉ «Quá hạn»");
+  assert.equal("anHan" in muc([don("A", "tk-a", 100_000, 150_000, traSau(HAN_QUA, AN_HAN_CON))], A).nhom[0]!.don[0]!, false, "không còn nợ thì không có ân hạn");
 });
 
 test("ví dụ 4 — Tour Đảo thu dư: B thấy «Bạn còn phải trả Tour Đảo 300.000 ₫» và dòng riêng «Tour Đảo cần trả lại bạn 50.000 ₫», hai số không tự trừ cho nhau", () => {

@@ -3324,6 +3324,8 @@ export interface DoiTacNoTongDto {
  */
 export interface CongNoCuaToiDonDto {
   orderId: string; maDon: string; ngayDi: string | null; traSau: boolean; hanTra: string | null; quaHan: boolean; conLai: number; choXacNhan: number; nguoiDoiTacGiu?: number;
+  /** Đơn Trả sau đã qua hạn trả, còn trong ân hạn (chưa tính là `quaHan`): `hetLuc` = mốc hết ân hạn, ISO UTC. Chỉ có khi đang ân hạn. */
+  anHan?: { hetLuc: string | null };
 }
 /**
  * Một nhóm của mục, MỘT tổng riêng, không cộng chung với nhóm khác; mọi số máy chủ cộng bằng hàm gom của thẻ «Đối tác nợ», trình duyệt chỉ vẽ. "CUA_TOI" = đơn đứng tên chính hồ sơ của

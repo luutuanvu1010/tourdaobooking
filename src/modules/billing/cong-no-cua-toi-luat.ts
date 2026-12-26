@@ -7,6 +7,7 @@ import { apCongTacAnKhach } from "../../shared/an-thong-tin-khach.ts";
 import { xemDuocPhieuCongNo } from "../../shared/cong-no-dai-ly.ts";
 import type { CongNoCuaToiDonDto, CongNoCuaToiNhomDto, CongNoCuaToiResponse, DoiTacNoDonDto } from "../../shared/contracts.ts";
 import type { PermissionHolder } from "../../shared/permissions.ts";
+import { trangThaiHan } from "../../shared/tra-sau.ts";
 import { gomDoiTacNo, type DonDoiTacNo } from "./doi-tac-no-luat.ts";
 
 /** Người xem: tài khoản và hồ sơ của PHIÊN (không bao giờ từ trình duyệt). */
@@ -33,10 +34,11 @@ export function benDatTrongPhamVi(nguoi: NguoiXemCongNo, tuCach: TuCachXem): Set
   return new Set([...(nguoi.partyId === null ? [] : [nguoi.partyId]), ...tuCach.quanLy, ...tuCach.dangGan]);
 }
 
-/** Rút một dòng của thẻ về danh sách trắng (dựng từng trường: Tổng công nợ, Đã thu, cờ thiếu mức hoa hồng… của thẻ không ra mục). `kemGiu`: xem `CongNoCuaToiDonDto.nguoiDoiTacGiu`. */
-const dongDon = (d: DoiTacNoDonDto, kemGiu: boolean): CongNoCuaToiDonDto => ({
+/** Rút một dòng của thẻ về danh sách trắng (dựng từng trường: Tổng công nợ, Đã thu, cờ thiếu mức hoa hồng… của thẻ không ra mục). `kemGiu`: xem `CongNoCuaToiDonDto.nguoiDoiTacGiu`. `goc`: đơn đầu vào, để đọc mốc hết ân hạn (thẻ không gửi mốc này). */
+const dongDon = (d: DoiTacNoDonDto, kemGiu: boolean, goc: DonDoiTacNo | undefined, bayGio: string): CongNoCuaToiDonDto => ({
   orderId: d.orderId, maDon: d.maDon, ngayDi: d.ngayDi, traSau: d.traSau, hanTra: d.hanTra, quaHan: d.quaHan, conLai: d.conLai, choXacNhan: d.choXacNhan,
   ...(kemGiu && d.nguoiDoiTacGiu ? { nguoiDoiTacGiu: d.nguoiDoiTacGiu } : {}),
+  ...(goc?.traSau && trangThaiHan({ hanTra: goc.hanTra, hetAnHan: goc.hetAnHan, bayGio, no: d.conLai }) === "an_han" ? { anHan: { hetLuc: goc.hetAnHan } } : {}),
 });
 
 /**
@@ -48,12 +50,13 @@ const dongDon = (d: DoiTacNoDonDto, kemGiu: boolean): CongNoCuaToiDonDto => ({
 export function nhomCongNoCuaToi(dons: readonly DonDoiTacNo[], v: { nguoi: NguoiXemCongNo; tuCach: TuCachXem; ten: (partyId: string) => string; bayGio: string }): CongNoCuaToiResponse {
   if (!apCongTacAnKhach(v.nguoi)) return { nhom: [] };
   const trongMuc = dons.filter((d) => donTrongMuc(v.nguoi, v.tuCach, d));
+  const theoMa = new Map(trongMuc.map((d) => [d.orderId, d]));
   const nhom = (benDat: string | null, loai: CongNoCuaToiNhomDto["loai"], chiDonToiLap: boolean): CongNoCuaToiNhomDto => {
     const kq = gomDoiTacNo({ don: trongMuc.filter((d) => d.partyId === benDat), ten: v.ten, bayGio: v.bayGio });
     const hang = kq.doiTac[0] ?? kq.khachLe.hang[0]; // mọi đơn cùng một bên đặt ⇒ nhiều nhất MỘT hàng (ở nhóm đối tác hoặc nhóm «Khách lẻ» của thẻ)
     return {
       loai, tenToChuc: loai === "TO_CHUC" && benDat !== null ? v.ten(benDat) : null, chiDonToiLap,
-      phaiTra: hang?.no ?? 0, quaHan: hang?.quaHan ?? 0, choXacNhan: hang?.choXacNhan ?? 0, canTraLai: hang?.canTraLai ?? 0, don: (hang?.don ?? []).map((d) => dongDon(d, !chiDonToiLap)),
+      phaiTra: hang?.no ?? 0, quaHan: hang?.quaHan ?? 0, choXacNhan: hang?.choXacNhan ?? 0, canTraLai: hang?.canTraLai ?? 0, don: (hang?.don ?? []).map((d) => dongDon(d, !chiDonToiLap, theoMa.get(d.orderId), v.bayGio)),
     };
   };
   const minh = v.nguoi.partyId;

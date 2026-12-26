@@ -3,6 +3,8 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
+import { coMucCongNo } from "./shared/cong-no-dai-ly.ts";
+import type { PermissionCode } from "./shared/permissions.ts";
 
 const doc = (p: string): string => readFileSync(new URL(`../${p}`, import.meta.url), "utf8");
 
@@ -13,20 +15,22 @@ test("mục đứng ngay dưới phần tài khoản, vẽ sẵn ở trạng th�
   assert.match(doc("web/account.ts"), /void initCongNoCuaToi\(staff, byId\("cong-no-cua-toi"\)\);/);
 });
 
-test("cùng luật «đối tác thuần» với máy chủ; lỗi tải thì báo lỗi kèm «Thử lại», không ẩn mục; lùi về trang thì đọc lại số", () => {
+test("lỗi tải thì báo lỗi kèm «Thử lại», không ẩn mục; lùi về trang thì đọc lại số", () => {
   const ma = doc("web/cong-no-cua-toi.ts");
-  assert.match(ma, /if \(!apCongTacAnKhach\(staff\) \|\| !can\(staff, "credit\.own\.view", \{ ownerId: staff\.id \}\)\) return;/);
   assert.match(ma, /trangThaiHeThong\("loi-may-chu", \{ loi, thuLai:/);
   assert.equal([...ma.matchAll(/hidden = /g)].length, 1, "chỉ một chỗ đặt ẩn / hiện: lúc hiện mục");
   assert.match(ma, /el\.hidden = false;/);
   assert.match(ma, /if \(e\.persisted\) void tai\(false\);/);
 });
 
-test("«Trả sau của tôi» chỉ còn hai câu, không liệt kê đơn (chủ chọn 1a khi duyệt đặc tả): đơn trả sau chỉ hiện ở mục «Công nợ với Tour Đảo»", () => {
-  const ma = doc("web/tra-sau-cua-toi.ts");
-  assert.match(ma, /dong\.dong1/);
-  assert.match(ma, /dong\.dong2/);
-  assert.doesNotMatch(ma, /r\.don\b|cauDonNo|h\("ul"/);
+test("ai có mục mới thì «Trả sau của tôi» chỉ còn hai câu; ai KHÔNG có mục mới (nhân viên kiêm Đối tác) thì giữ danh sách đơn như trước — MỘT vị từ quyết cả hai, và máy chủ hỏi cùng vị từ đó", () => {
+  const nguoi = (...permissions: PermissionCode[]) => ({ id: "x", permissions });
+  assert.equal(coMucCongNo(nguoi("PARTNER")), true);
+  for (const p of ["SALES", "ADMIN", "FIELD", "ACCOUNTING"] as PermissionCode[]) assert.equal(coMucCongNo(nguoi(p, "PARTNER")), false, p);
+  assert.equal(coMucCongNo(nguoi("SALES")), false);
+  assert.match(doc("web/tra-sau-cua-toi.ts"), /!coMucCongNo\(staff\) && \(r\.don\.length === 0/);
+  assert.match(doc("web/cong-no-cua-toi.ts"), /if \(!coMucCongNo\(staff\)\) return;/);
+  assert.match(doc("src/modules/billing/index.ts"), /"\/api\/cong-no\/cua-toi"[^\n]*\n\s*if \(!coMucCongNo\(staff\)\) return FORBIDDEN_VIEW\(\);/);
 });
 
 test("mọi luật kiểu của mục đều khoanh trong #cong-no-cua-toi (26/12/2026: một luật chung của tiêu đề khối từng làm hỏng màn khác)", () => {

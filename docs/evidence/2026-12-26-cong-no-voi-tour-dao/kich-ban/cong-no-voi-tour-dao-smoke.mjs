@@ -14,6 +14,7 @@ const nv = (name, so, permissions, vai) => ({ name, phone: `09000008${so}`, pin:
 const BH = nv("Bán Hàng Công Nợ", "41", ["SALES"]);
 const KT = nv("Kế Toán Công Nợ", "42", ["ACCOUNTING"]);
 const HDV = nv("Hướng Dẫn Công Nợ", "43", ["FIELD"]);
+const LAI = nv("Bán Hàng Kiêm Đối Tác", "44", ["SALES", "PARTNER"]); // tài khoản lai: không có mục mới, giữ danh sách đơn ở «Trả sau của tôi»
 const DL = {
   A: nv("Lễ Tân A", "51", ["PARTNER"], "TRAVEL_AGENCY"), B: nv("Đại Lý B", "52", ["PARTNER"], "TRAVEL_AGENCY"), C: nv("Chị C Quản Lý", "53", ["PARTNER"], "TRAVEL_AGENCY"),
   D: nv("Anh D Thành Viên", "54", ["PARTNER"], "TRAVEL_AGENCY"), E: nv("Em E Thành Viên", "55", ["PARTNER"], "TRAVEL_AGENCY"), F: nv("Đại Lý F", "56", ["PARTNER"], "TRAVEL_AGENCY"),
@@ -21,7 +22,7 @@ const DL = {
 };
 const RONG = { width: 1280, height: 860, mobile: false };
 const KHO = [[MOB, "390"], [RONG, "1280"]];
-const { env, call: goiTho } = await dungMoiTruong([CHU, BH, KT, HDV, ...Object.values(DL)]);
+const { env, call: goiTho } = await dungMoiTruong([CHU, BH, KT, HDV, LAI, ...Object.values(DL)]);
 // Mỗi tài khoản một nơi đăng nhập: lời gọi API và trang dùng CHUNG một phiên, không thì phiên này đá phiên kia.
 const dangNhap = env.login.bind(env);
 const phien = new Map();
@@ -249,18 +250,26 @@ try {
     assert.deepEqual(await p.ev(dongTong()), ["Bạn còn phải trả Tour Đảo 1.447.500 ₫", "trong đó 997.500 ₫ chờ Kế toán xác nhận"]);
     assert.equal((await p.ev(dongDon))[0], `${MA.A1} 997.500 ₫ Đi ${ngan(2)} Đang chờ Kế toán xác nhận 997.500 ₫ Quét QR thanh toán`);
   });
-  {
+  /** Kéo hai mốc hạn của đơn 2 (giờ so với bây giờ): trigger chỉ cho mốc đi về sau nên gỡ rồi dựng lại đúng câu đã đọc. */
+  const datHan = (han, het) => {
     const gio = (n) => new Date(Date.now() + n * 3_600_000).toISOString();
     const trg = sql("SELECT sql FROM sqlite_master WHERE type = 'trigger' AND name = 'orders_credit_due_forward_only'")[0]?.sql;
     if (trg) sql("DROP TRIGGER orders_credit_due_forward_only");
-    sql(`UPDATE orders SET credit_due_at = '${gio(-72)}', credit_grace_until = '${gio(-48)}', credit_due_date = '${gio(-72 + 7).slice(0, 10)}' WHERE id = '${A2.id}'`);
+    sql(`UPDATE orders SET credit_due_at = '${gio(han)}', credit_grace_until = '${gio(het)}', credit_due_date = '${gio(han + 7).slice(0, 10)}' WHERE id = '${A2.id}'`);
     if (trg) sql(trg);
-  }
-  await xem(DL.A, "03-vi-du-3", "ví dụ 3 — «trong đó quá hạn 450.000 ₫» nhấn mạnh; đơn 2 đứng đầu, có dấu «Quá hạn»", async (p) => {
+  };
+  datHan(-5, 7);
+  await xem(DL.A, "03-an-han", "đơn 2 đã qua hạn trả, còn trong ân hạn: ghi «Quá hạn, đang trong ân hạn tới …» như danh sách cũ; chưa tính vào «trong đó quá hạn»", async (p) => {
+    assert.deepEqual(await p.ev(dongTong()), ["Bạn còn phải trả Tour Đảo 1.447.500 ₫", "trong đó 997.500 ₫ chờ Kế toán xác nhận"]);
+    assert.match((await p.ev(dongDon))[1], new RegExp(`^${MA.A2} 450\\.000 ₫ Đi .* · hạn trả .* Quá hạn, đang trong ân hạn tới \\d\\d:\\d\\d \\d\\d/\\d\\d/\\d{4} Quét QR thanh toán$`));
+    assert.equal(await p.ev(`document.querySelectorAll('${MUC} .huy-hieu').length`), 0, "chưa có dấu «Quá hạn»");
+  });
+  datHan(-72, -48);
+  await xem(DL.A, "03-vi-du-3", "ví dụ 3 — «trong đó quá hạn 450.000 ₫» nhấn mạnh; đơn 2 đứng đầu, có dấu «Quá hạn», hết câu ân hạn", async (p) => {
     assert.deepEqual((await p.ev(dongTong())).slice(0, 2), ["Bạn còn phải trả Tour Đảo 1.447.500 ₫", "trong đó quá hạn 450.000 ₫"]);
     const ds = await p.ev(dongDon);
     assert.match(ds[0], new RegExp(`^${MA.A2} 450\\.000 ₫ Quá hạn Đi `));
-    assert.ok(ds[1].startsWith(MA.A1));
+    assert.ok(ds[1].startsWith(MA.A1) && !ds[0].includes("ân hạn"));
   });
   await keToanXacNhan(A1, 997_500);
   await xem(DL.A, "02-vi-du-2-xac-nhan", "ví dụ 2 — Kế toán xác nhận xong: còn 450.000, đơn 1 hết khỏi danh sách", async (p) => {
@@ -302,6 +311,21 @@ try {
       await axe(p, `số lớn ${hau}`);
       await p.ev(`(() => { [...document.querySelectorAll('${MUC} .cn-nhom:first-child [data-don-no]')].slice(2).forEach((x) => x.remove()); return true; })()`);
       await chup(p, `10-so-lon-${hau}`, khung);
+    });
+    p.close();
+  }
+  // Nhân viên kiêm Đối tác: hồ sơ nhân viên không đứng tên đơn mới được (chỉ còn trong dữ liệu cũ) nên đổi bên đặt của đơn trả sau thẳng ở D1 tạm.
+  datHan(-5, 7);
+  sql(`UPDATE orders SET booker_party_id = '${partyCua(LAI)}' WHERE id = '${A2.id}'`);
+  for (const [khung, hau] of KHO) {
+    const p = await moTrang(LAI, "/account", khung);
+    await p.waitFor("!document.querySelector('#tra-sau-cua-toi').hidden", "«Trả sau của tôi» của tài khoản lai", 15000);
+    await b.step(`${hau}-13-lai`, `${hau}: nhân viên kiêm Đối tác không có mục mới, «Trả sau của tôi» vẫn liệt kê đơn kèm hạn trả và lời báo ân hạn`, async () => {
+      assert.deepEqual([await p.ev(`document.querySelector('${MUC}').hidden`), await p.ev("window.__soLan")], [true, 0]);
+      const t = await p.ev(chu("#tra-sau-cua-toi"));
+      assert.ok(t.includes(`${MA.A2} · nợ 450.000 ₫ · hạn trả `) && t.includes("Quá hạn, đang trong ân hạn tới "), t);
+      assert.equal(await p.ev(noOverflowX), true);
+      await chup(p, `13-kiem-doi-tac-${hau}`, khung);
     });
     p.close();
   }
