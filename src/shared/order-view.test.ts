@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import type { OrderItemDto, OrderServiceDto } from "./contracts.ts";
-import { banHangSuaDuoc, catalogTag, cauKhoaXacNhan, khongQuyenSuaText, orderActions, paxFullText, serviceView, soKhachDon, suaChuyenDuoc, suaKhachDuoc, type OrderActions, cauChuaCoNgay, lyDoKhongSuaBieuMau, CAU_SUA_DON_THUNG_RAC } from "./order-view.ts";
+import { banHangSuaDuoc, catalogTag, coKhoiDuaDon, cauKhoaXacNhan, khongQuyenSuaText, orderActions, paxFullText, serviceView, soKhachDon, suaChuyenDuoc, suaKhachDuoc, type OrderActions, cauChuaCoNgay, lyDoKhongSuaBieuMau, CAU_SUA_DON_THUNG_RAC } from "./order-view.ts";
 import { can, PERMISSION_CODES, type PermissionCode } from "./permissions.ts";
 import { duocGiaoTheoO } from "./ban-hang-phu-trach.ts";
 
@@ -251,4 +251,15 @@ test("lyDoKhongSuaBieuMau (ADR-0238, Task 7 vòng sửa 1): đơn ở Thùng rá
   assert.equal(lyDoKhongSuaBieuMau({ canModify: true, status: "draft", daXoa: false }), null, "máy chủ cũ / đơn còn sống: vắng cờ = sửa được");
   assert.match(CAU_SUA_DON_THUNG_RAC, /đã bị xoá nên không sửa được/);
   assert.match(CAU_SUA_DON_THUNG_RAC, /«Khôi phục»/);
+});
+
+test("coKhoiDuaDon: ẩn khối Đưa đón khi mọi dịch vụ đều không có đưa đón và không còn chặng nào", () => {
+  const tat = { legs: [], transferEnabled: false };
+  const bat = { legs: [], transferEnabled: true };
+  assert.equal(coKhoiDuaDon([tat]), false);
+  assert.equal(coKhoiDuaDon([tat, tat]), false);
+  assert.equal(coKhoiDuaDon([tat, bat]), true, "còn một dịch vụ cho đưa đón thì khối vẫn hiện");
+  assert.equal(coKhoiDuaDon([{ legs: [{}], transferEnabled: false }]), true, "đơn cũ còn chặng thì vẫn phải thấy chặng");
+  assert.equal(coKhoiDuaDon([{ legs: [] }]), true, "vắng cờ (dịch vụ nhập tay, bản cũ) = coi là có đưa đón");
+  assert.equal(coKhoiDuaDon([]), true, "chưa có dịch vụ nào: giữ nguyên khối");
 });

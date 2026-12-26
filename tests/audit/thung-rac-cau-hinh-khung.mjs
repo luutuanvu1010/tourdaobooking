@@ -174,6 +174,14 @@ export const CHUA_NHAY_CAU_HINH = {};
 /** Route ĐÃ ĐỌC mã và KHÔNG trả tên / mã cấu hình — ghi tay, CHỈ cho route máy không tự xếp được. */
 const THAM_GIA = "tham số giả của khung thử ⇒ 404 / 403 / 409 mọi ghế — byte ảnh / tệp hay bản ghi không thuộc cấu hình, không tên / mã cấu hình";
 export const KHONG_DOC_CAU_HINH = {
+  "GET /api/orders/:id": "`loadOrderView` gắn cờ `transferEnabled` của từng dịch vụ trong đơn (đọc view công bố `v_ctl_service_transfer`: chỉ khoá + cờ đúng/sai, để trang đơn ẩn khối «Đưa đón») — không tên / mã nhóm hay quy tắc",
+  "GET /api/dispatch/mine": "`loadOrderView` gắn cờ `transferEnabled` của từng dịch vụ trong đơn (đọc view công bố `v_ctl_service_transfer`: chỉ khoá + cờ đúng/sai, để trang đơn ẩn khối «Đưa đón») — không tên / mã nhóm hay quy tắc",
+  "GET /api/orders/:id/cong-no-dai-ly": "`loadOrderView` gắn cờ `transferEnabled` của từng dịch vụ trong đơn (đọc view công bố `v_ctl_service_transfer`: chỉ khoá + cờ đúng/sai, để trang đơn ẩn khối «Đưa đón») — không tên / mã nhóm hay quy tắc",
+  "GET /api/orders/:id/receipt": "`loadOrderView` gắn cờ `transferEnabled` của từng dịch vụ trong đơn (đọc view công bố `v_ctl_service_transfer`: chỉ khoá + cờ đúng/sai, để trang đơn ẩn khối «Đưa đón») — không tên / mã nhóm hay quy tắc",
+  "GET /api/orders/:id/payments": "`loadOrderView` gắn cờ `transferEnabled` của từng dịch vụ trong đơn (đọc view công bố `v_ctl_service_transfer`: chỉ khoá + cờ đúng/sai, để trang đơn ẩn khối «Đưa đón») — không tên / mã nhóm hay quy tắc",
+  "GET /api/orders/:id/qr-thanh-toan": "`loadOrderView` gắn cờ `transferEnabled` của từng dịch vụ trong đơn (đọc view công bố `v_ctl_service_transfer`: chỉ khoá + cờ đúng/sai, để trang đơn ẩn khối «Đưa đón») — không tên / mã nhóm hay quy tắc",
+  "GET /api/orders/:id/thuong-mai": "`loadOrderView` gắn cờ `transferEnabled` của từng dịch vụ trong đơn (đọc view công bố `v_ctl_service_transfer`: chỉ khoá + cờ đúng/sai, để trang đơn ẩn khối «Đưa đón») — không tên / mã nhóm hay quy tắc",
+  "GET /api/orders/:id/tien-khach": "`donChoBienNhan` → `loadOrderView` gắn cờ `transferEnabled` (đọc view công bố `v_ctl_service_transfer`: chỉ khoá + cờ đúng/sai); thân route chỉ trả các số tiền của khách ({ tienKhach }) — không tên / mã nhóm hay quy tắc",
   "GET /api/catalog/dac-diem/dem-chua-khai": "chỉ một số đếm ({ soChuaKhai }) — không tên / mã dịch vụ",
   "GET /api/catalog/dem-xung-dot": "chỉ một số đếm ({ conflictCount }) — không tên / mã dịch vụ",
   "GET /api/dang-ky/hau-kiem/cua-toi": "ADR-0257 Đ4.2: thẻ hậu kiểm của chính người gọi — câu nối phiếu (dk_registration) với kết luận hậu kiểm, chỉ trả câu lý do của danh sách đóng ({ canBoSung }) — không tên / mã vai, cấp, dịch vụ",

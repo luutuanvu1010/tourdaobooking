@@ -3428,6 +3428,7 @@ label.check > input.o-tick { display: inline; width: auto; margin: 0 var(--s2) 0
 .dqdt-chon-xanh { justify-content: space-between; flex-wrap: nowrap; padding: var(--s1) var(--s3); background: var(--c-primary-soft); border-radius: var(--radius-sm); } /* dòng đối tác đã chọn: nền xanh nhạt + liên kết "Đổi" */
 .dqdt-chon-xanh :is(.btn-link, .nut) { flex: none; color: var(--c-primary); }
 .khach-ngay p { margin: var(--s1) 0 0; }
+.khach-dien-toi { margin: var(--s2) 0 0; } /* «Điền thông tin của tôi»: dòng riêng ngay dưới «Ngày khởi hành» (trước đây nằm ở góc phải tiêu đề khối) */
 #use-partner-bao a { white-space: nowrap; } /* Việc 3: lối «Mở hồ sơ ở Danh bạ» / «Thêm số ở Danh bạ» không gãy giữa chữ */
 .buoc[data-an-khach] > :not(.khach-ngay) { display: none; } /* ADR-0154 Đ2.2: công tắc «Ẩn thông tin khách» áp cho đối tác — chỉ còn dòng «Ngày khởi hành» của khối Khách */
 .booker-chua { font-size: var(--fs-label); } /* "Hồ sơ khách: chưa liên kết (không bắt buộc)" — chữ xám, không còn nhãn vàng */

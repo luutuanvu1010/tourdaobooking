@@ -528,6 +528,14 @@ export async function resolveLegPlaces(
  * đi qua `datGapTheoVai`.
  */
 export async function loadOrderView(db: D1Database, id: string, xemDuDatGap: boolean): Promise<OrderDetailDto | null> {
+  const v = await loadOrderViewGoc(db, id, xemDuDatGap);
+  if (!v) return null;
+  // Cờ «có đưa đón» của từng dịch vụ (cùng view với chốt chặn `kiemNhomChoPhepDuaDon`) — để trang đơn ẩn khối «Đưa đón» khi không dịch vụ nào có.
+  const tat = await dichVuTatDuaDon(db, v.services.flatMap((s) => (s.catalogCode ? [s.catalogCode] : [])));
+  return { ...v, services: v.services.map((s) => ({ ...s, transferEnabled: !(s.catalogCode && tat.has(s.catalogCode)) })) };
+}
+
+async function loadOrderViewGoc(db: D1Database, id: string, xemDuDatGap: boolean): Promise<OrderDetailDto | null> {
   const order = await findOrder(db, id);
   if (!order) return null;
   if (order.status === "draft") {
