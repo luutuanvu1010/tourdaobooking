@@ -93,7 +93,7 @@ test("Đ3 mục 5: tệp ảnh của đơn gỡ khỏi kho sau lô; kho lỗi th
   w.sqlite.exec("PRAGMA ignore_check_constraints = OFF");
   ok(await thuCk(w, x, 1_000_000, "FT0009", 1_000_000));
   for (const t of w.q("SELECT name FROM sqlite_master WHERE type = 'trigger' AND tbl_name = 'bil_receipt_proof' AND sql LIKE '%BEFORE INSERT%'") as { name: string }[]) w.sqlite.exec(`DROP TRIGGER "${t.name}"`);
-  w.sqlite.prepare("INSERT INTO bil_receipt_proof (id, receipt_id, storage_key, content_kind, byte_size, content_hash, stored_at, created_at, updated_at) VALUES ('bl', (SELECT id FROM bil_payment_receipt WHERE order_id = ?), ?, 'image/jpeg', 1, ?, ?, ?, ?)").run(x, `bien-lai/${"a".repeat(32)}`, "b".repeat(64), AT, AT, AT);
+  w.sqlite.prepare("INSERT INTO bil_receipt_proof (id, receipt_id, storage_key, content_kind, byte_size, content_hash, stored_at, created_at, updated_at) VALUES ('bl', (SELECT id FROM bil_payment_receipt WHERE order_id = ?), ?, 'image/jpeg', 1, ?, ?, ?, ?)").run(x, `bln/${"a".repeat(32)}`, "b".repeat(64), AT, AT, AT);
   const daGo: string[] = [];
   let hong = true;
   w.env.BIEN_LAI = { delete: async (k: string) => { daGo.push(k); } };
@@ -104,7 +104,7 @@ test("Đ3 mục 5: tệp ảnh của đơn gỡ khỏi kho sau lô; kho lỗi th
   hong = false;
   const z = don(w); vaoDaXoa(w, z);
   ok(await xoaHan(w, [z]));
-  assert.deepEqual([...new Set(daGo)].sort(), [`bien-lai/${"a".repeat(32)}`, "nho/anh-cua-x", "xem/anh-cua-x"]);
+  assert.deepEqual([...new Set(daGo)].sort(), [`bln/${"a".repeat(32)}`, "nho/anh-cua-x", "xem/anh-cua-x"]);
   assert.deepEqual(doNhatKyHang(w.sqlite, ["abg_purge_file.storage_key", "bil_purge_file.storage_key"]), { lo: [], rong: [] });
   assert.equal(n(w, "SELECT count(*) AS n FROM abg_purge_file WHERE r2_deleted_at IS NULL"), 0);
   assert.equal(n(w, "SELECT count(*) AS n FROM abg_photo WHERE order_id = ?", y), 1);
