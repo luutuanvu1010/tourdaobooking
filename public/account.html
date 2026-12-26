@@ -10,6 +10,8 @@
   <!-- Khuôn Chi tiết của khung gốc (ADR-0222, đợt E): vùng vẽ một cột, mỗi phần là một khối; nút nền đặc chỉ nằm trong khối (không có thanh việc của trang). -->
   <div class="vung-ve">
     <section id="me" class="khoi" aria-label="Tài khoản"></section>
+    <!-- Công nợ với Tour Đảo (đặc tả 2026-12-24-doi-tac-xem-tong-phai-tra): web/cong-no-cua-toi.ts chỉ hiện cho tài khoản đối tác thuần, kể cả khi không còn khoản nào hay khi lỗi tải. -->
+    <section id="cong-no-cua-toi" class="khoi" aria-labelledby="cong-no-heading" hidden></section>
     <!-- Việc của tôi (FIELD đang phụ trách — ADR-0014 điều 6/11): web/account.ts chỉ hiện cho tài khoản có quyền Thực hiện. -->
     <section id="myjobs" class="khoi hdv" aria-labelledby="myjobs-h" hidden></section>
     <!-- Hồ sơ của tôi (ADR-0124, lát H-3): web/ho-so-cua-toi.ts chỉ hiện cho tài khoản có hồ sơ và ô party.self.view (mọi tài khoản, kể cả Đối tác). -->
