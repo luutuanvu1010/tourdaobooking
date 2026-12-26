@@ -30,3 +30,9 @@ Không phát hành khi chủ chưa xác nhận Đ4 A và hai điều kèm (ADR-0
 
 - **Lời chủ 26/12/2026** (đáp câu hỏi về cách A và hai rủi ro), nguyên văn: «không, xoá ở đây tức là giống như đơn hàng : xoá khỏi giao diện đồng thời có bước xoá hẳn khỏi thùng rác, áp dụng với cả 15 loại dữ liệu». Ghi đúng: chủ không nhận cách A, muốn đủ hai bước cho 15 loại. Ruling 5 giữ trong mã (luật gốc còn cấm), ở một dòng của `scripts/xoa-han/khai.mjs`.
 - **Lời chủ 26/12/2026 về luật gốc**, nguyên văn: «sửa luật gốc để đảm bảo thực thi kế hoạch được». Câu chữ sửa luật còn chờ chủ duyệt; phần hồ sơ người có tài khoản xây sau một hằng số, mặc định đóng.
+- **Lời chủ 26/12/2026**, nguyên văn: «duyệt và bỏ mốc chờ, cần lên ngay» (trả lời câu hỏi duyệt câu chữ sửa Hiến chương 4.5, 5.5 và không chờ 7 ngày). Mở phần hồ sơ người có tài khoản. Phát hành sau khi chủ nhập và gắn tag luật gốc v5.0.0. Chủ chưa trả lời riêng hai rủi ro (bản sao luật trong dự án; ảnh không lấy lại được).
+- **Hai tệp migration 0244, 0245, không gộp:** một tệp là 119 KB, vượt mức khoảng 100 KB mà D1 nhận (`src/d1-tam.test.ts`).
+- **Số bản 3.123:** 3.122 đã thuộc đợt nhập kho nhóm (ADR-0289) trên bản chính.
+- **Lệch ruling 3:** lớp cơ sở dữ liệu của «còn dùng thì từ chối» là câu gác chạy trong chính lô (`gacChan`) và khoá ngoại, không phải trigger cấp vé: vé đặt ở module nhật ký, module này không được đọc bảng của module khác.
+- **Lệch ruling 6:** mục cùng loại trỏ lẫn nhau không đi chung lô; máy chủ xoá lần lượt và thử lại mục còn vướng cho tới khi không xoá thêm được.
+- **Ảnh dịch vụ ở lại kho:** ADR-0201 Đ3 mục 2 cấm catalog xoá đối tượng kho; dòng dữ liệu trỏ tới ảnh vẫn mất.
