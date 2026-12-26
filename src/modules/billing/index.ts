@@ -1450,6 +1450,6 @@ export const cauDongHanMucKhiHetVai = (db: D1Database, partyId: string, at: stri
 export { congTyNhanTienKhach, kenhThuHienTai } from "./kenh-thu";
 export { tienKhachTraNhieuDon, type TienKhachTra } from "./tien-khach-tra"; // ADR-0284 Đ6 mục 4: số khách đã trả phía Tour Đảo, cho receipt ghép
 export { mocSoLuongAHienHanh } from "./moc-so-luong-a";
-// ADR-0288: phần «Xoá hẳn» đơn của module — CHỈ gốc lắp ráp gọi (src/xoa-han-lap-rap.ts).
+// ADR-0288: phần «Xoá hẳn» đơn của module — CHỈ gốc lắp ráp gọi (`lapRapXoaHan` ở src/index.ts).
 export { donDinhTien, tomTatTienXoaHan, xoaHanSoTien } from "./xoa-han-repo";
 export { goTepXoaHanBienLai } from "./kho-bien-lai";

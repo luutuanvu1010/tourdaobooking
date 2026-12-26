@@ -35,6 +35,11 @@ const DA_RA: Record<string, { soCho: number; cach: Cach[]; lyDo: string }> = {
       "câu riêng của dòng phí: fee_item_insert (kèm EXISTS dòng id mới của lô), fee_items_delete_truoc, fee_item_insert_truoc (chỉ đơn nháp), fee_rows_by_order (OrderDto.phiDuaDon, " +
       "không lọc chặng đã đóng), fee_money_many (phần phí của tiền hiệu lực và công nợ đại lý, tính lại theo số khách mới ở phiHieuLuc).",
   },
+  "src/modules/orders/xoa-han-repo.ts": {
+    soCho: 1,
+    cach: ["TINH_VAO"],
+    lyDo: "ADR-0288 «Xoá hẳn» đơn: tên bảng trong danh sách và tên câu — xoá MỌI dòng của đơn có vé xoá, gồm cả dòng phí; không cộng số nào.",
+  },
   "src/modules/orders/thuong-mai-repo.ts": {
     soCho: 1,
     cach: ["BO_RA"],

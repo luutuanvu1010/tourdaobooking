@@ -97,7 +97,9 @@ const STRICT: readonly { module: string; file: string }[] = [
   { module: "auth", file: "modules/auth/email-dang-nhap-repo.ts" }, // ADR-0259 (migration 0229): SQL mã email đăng nhập tự thêm ở trang «Tôi» — nghiêm từ ngày đầu (siết, không nới)
   { module: "auth", file: "modules/auth/quen-ma-pin-repo.ts" }, // ADR-0263 (migration 0235): SQL mã «Quên mã PIN» — nghiêm từ ngày đầu (siết, không nới)
   { module: "anh-ban-giao", file: "modules/anh-ban-giao/repository.ts" }, // ADR-0232 (Ảnh bàn giao, migration 0192) — nghiêm từ ngày đầu
+  { module: "anh-ban-giao", file: "modules/anh-ban-giao/xoa-han-repo.ts" }, // ADR-0288 (migration 0243): xoá hẳn ảnh bàn giao của đơn — nghiêm từ ngày đầu
   { module: "billing", file: "modules/billing/repository.ts" }, // ADR-0024 điều 1: nghiêm từ ngày đầu (sổ tiền lượt 1 — NT-R2)
+  { module: "billing", file: "modules/billing/xoa-han-repo.ts" }, // ADR-0288 (migration 0243): xoá hẳn sổ tiền của đơn — nghiêm từ ngày đầu
   { module: "billing", file: "modules/billing/coc-repo.ts" }, // ADR-0089 (cọc đơn huỷ, migration 0079) — SIẾT theo K-A-1 (kiểm toán 2026-10-12): SQL tiền này từng đứng ngoài bài EXPLAIN / ranh giới
   { module: "billing", file: "modules/billing/thay-lan-thu-repo.ts" }, // ADR-0088 đ2, đ6 (thay lần thu, migration 0083) — SIẾT theo K-A-1: SQL tiền này từng đứng ngoài bài EXPLAIN / ranh giới
   { module: "billing", file: "modules/billing/phan-dinh-repo.ts" }, // ADR-0116 (phân định trách nhiệm, migration 0135) — nghiêm từ ngày đầu
@@ -113,11 +115,13 @@ const STRICT: readonly { module: string; file: string }[] = [
   { module: "billing", file: "modules/billing/khoan-nop-repo.ts" }, // ADR-0182 phần B (khoản nộp đại lý + ảnh biên lai, migration 0159) — nghiêm từ ngày đầu
   { module: "company", file: "modules/company/repository.ts" },
   { module: "dispatch", file: "modules/dispatch/repository.ts" },
+  { module: "dispatch", file: "modules/dispatch/xoa-han-repo.ts" }, // ADR-0288 (migration 0243): xoá hẳn phân công của đơn — nghiêm từ ngày đầu
   { module: "dispatch", file: "modules/dispatch/han-muc-repo.ts" }, // ADR-0032 (kế hoạch 2026-10-23 mục 3c): sổ sự kiện phân công + cài đặt hạn mức Từ chối — EXPLAIN từng câu
   { module: "dispatch", file: "modules/dispatch/ban-hang.ts" }, // ADR-0142 (migration 0138): ô Bán hàng phụ trách, lời mời có ưu tiên, chính sách giờ hành chính — EXPLAIN từng câu
   { module: "dispatch", file: "modules/dispatch/dia-diem-vuong-repo.ts" }, // ADR-0247 Đ4: «còn vướng» của Xoá địa điểm (phân công đang mở) — nghiêm từ ngày đầu
   { module: "dang-ky", file: "modules/dang-ky/repository.ts" }, // ADR-0206 Đ2 (migration 0170): nghiêm từ ngày đầu — SQL phiếu đăng ký đi qua defineSql + EXPLAIN
   { module: "feedback", file: "modules/feedback/repository.ts" },
+  { module: "feedback", file: "modules/feedback/xoa-han-repo.ts" }, // ADR-0288 (migration 0243): phần «Xoá hẳn» đơn — nghiêm từ ngày đầu
   { module: "giao-dien", file: "modules/giao-dien/repository.ts" },
   { module: "ky-so", file: "modules/ky-so/repository.ts" }, // ADR-0080 D1 (sổ đại lý đợt 1): khoá tháng — nghiêm từ ngày đầu. NỚI hàng rào đã duyệt (Điều 9.4) — chủ duyệt C12 2026-10-01, xem docs/superpowers/specs/2026-10-01-de-xuat-adr-so-tien-luot-2/de-xuat-luat.md.
   { module: "lan-gui", file: "modules/lan-gui/repository.ts" }, // ADR-0094 đ2: nghiêm từ ngày đầu
@@ -139,6 +143,7 @@ const STRICT: readonly { module: string; file: string }[] = [
   { module: "staff", file: "modules/staff/thung-rac-repo.ts" }, // ADR-0238 Phần 2 Task 3 (Thùng rác của tài khoản, migration 0198) — nghiêm từ ngày đầu
   { module: "thongbao", file: "modules/thongbao/repository.ts" },
   { module: "van-chuyen", file: "modules/van-chuyen/repository.ts" }, // ADR-0040 D1 (siết: SQL đi qua defineSql, EXPLAIN)
+  { module: "van-chuyen", file: "modules/van-chuyen/xoa-han-repo.ts" }, // ADR-0288 (migration 0243): xoá hẳn suất khách của đơn — nghiêm từ ngày đầu
   { module: "van-chuyen", file: "modules/van-chuyen/chuyen-repo.ts" }, // ADR-0049 D1 (siết, Task A13 — R-P4 (ii) "bài nhận hai tệp"): SQL chuyến xe
   { module: "van-chuyen", file: "modules/van-chuyen/tien-xe-repo.ts" }, // ADR-0057 T1/T2 (kế hoạch Đợt 4 Task 4): SQL bảng giá thuê, chi phí chuyến — siết như chuyen-repo
   { module: "van-chuyen", file: "modules/van-chuyen/khung-ban-repo.ts" }, // ADR-0055 VK2-A (Đợt 3, K15): SQL khung bận — EXPLAIN từng câu
@@ -147,6 +152,7 @@ const STRICT: readonly { module: string; file: string }[] = [
   { module: "van-chuyen", file: "modules/van-chuyen/thung-rac-repo.ts" }, // ADR-0247 (dấu «đã xoá» của xe, giấy tờ xe, migration 0203; phần «còn vướng» của địa điểm thuộc van-chuyen) — nghiêm từ ngày đầu
   { module: "tro-ly", file: "modules/tro-ly/repository.ts" }, // ADR-0066: nghiêm từ ngày đầu
   { module: "ve-dien-tu", file: "modules/ve-dien-tu/repository.ts" }, // ADR-0153 Đ1 (đề xuất): nghiêm từ ngày đầu — SQL kho vé đi qua defineSql + EXPLAIN
+  { module: "ve-dien-tu", file: "modules/ve-dien-tu/xoa-han-repo.ts" }, // ADR-0288 (migration 0243): phần «Xoá hẳn» đơn — nghiêm từ ngày đầu
 ];
 
 /**
@@ -236,6 +242,8 @@ const NUA_NGHIEM: readonly { module: string; file: string }[] = [
   { module: "orders", file: "modules/orders/xac-nhan-repo.ts" },
   // ADR-0238 Đ1, Đ6 (kế hoạch 2026-12-01 Task 3): Thùng rác của đơn (`ord_order_trash`, migration 0196) — mọi câu qua defineSql + EXPLAIN; đoạn lọc «đơn còn sống» cho câu cũ.
   { module: "orders", file: "modules/orders/thung-rac-repo.ts" },
+  // ADR-0288 (migration 0243): «Xoá hẳn» đơn — vé xoá, bảng con của đơn, ghi rỗng dòng gốc, sổ xoá; nửa nghiêm từ ngày đầu.
+  { module: "orders", file: "modules/orders/xoa-han-repo.ts" },
   // ADR-0247 Đ4, Đ7: «còn vướng» của Xoá địa điểm (chặng đưa đón còn mở của đơn chưa xong) — mọi câu qua defineSql + EXPLAIN, nửa nghiêm từ ngày đầu.
   { module: "orders", file: "modules/orders/dia-diem-vuong-repo.ts" },
   // ADR-0267 Đ2 (bản một): «còn vướng» của Xoá điểm đến (đơn chưa xong mang điểm đến) — mọi câu qua defineSql + EXPLAIN, nửa nghiêm từ ngày đầu.
@@ -262,6 +270,16 @@ const XOA_CUNG_NHAP: readonly string[] = ["orders.leg_delete_draft", "orders.pas
  */
 const XOA_CUNG_KY_THUAT: readonly string[] = ["dang-ky.email_code_purge", "dang-ky.upload_attempt_purge"];
 const BANG_KY_THUAT_XOA_DUOC: readonly string[] = ["dk_email_code", "dk_upload_attempt"];
+
+/**
+ * NGOẠI LỆ CÓ TÊN THỨ BA của R-N1-9: lệnh «Xoá hẳn» đơn (ADR-0288, chủ duyệt 2026-12-26; Hiến chương v4.0.0 5.5 «lệnh xoá vĩnh viễn có tên»). NỚI hàng rào theo quyết định đó.
+ * Nhận theo KHUÔN, không theo danh sách tay: tên `<module>.xoa_han_<bảng>`, xoá ĐÚNG bảng trong tên, điều kiện «đang có vé xoá» nằm TRONG câu; bài riêng cuối tệp còn đòi bảng đích có trigger
+ * chặn xoá mà chỉ vé xoá mở được (trừ bảng vốn không có trigger chặn xoá — có tên).
+ */
+const laXoaHanDon = (key: string, sql: string, ghi: ReadonlySet<string>): boolean => {
+  const m = /^[a-z-]+\.xoa_han_(\w+)$/.exec(key);
+  return m !== null && (ghi.has(m[1]!) || key === "orders.xoa_han_ve_rut") && ghi.size === 1 && sql.includes("(SELECT order_id FROM v_ord_purge_ticket)");
+};
 
 /**
  * NỢ CÓ TÊN, CÓ HẠN (ADR-0047 A3 "ghi nợ có tên, có hạn"): câu của tệp nửa nghiêm được đọc thẳng `audit_log` CHỈ trong lính gác `wonGuard`
@@ -517,7 +535,7 @@ function violations(e: Pick<SqlEntry, "module" | "sql"> & { name?: string }, opt
   const key = `${e.module}.${e.name ?? ""}`;
   const useExceptions = opts.exceptions !== false;
   // R-N1-9 (ADR-0003 điều 8): không xoá cứng bản ghi bảng MỚI — đóng hiệu lực (`valid_to`) hoặc `active = 0`. Ngoại lệ có tên XOA_CUNG_NHAP (ADR-0047).
-  if (isHardDelete(e.sql) && !(useExceptions && (XOA_CUNG_NHAP.includes(key) || XOA_CUNG_KY_THUAT.includes(key))))
+  if (isHardDelete(e.sql) && !(useExceptions && (XOA_CUNG_NHAP.includes(key) || XOA_CUNG_KY_THUAT.includes(key) || laXoaHanDon(key, e.sql, writes))))
     for (const w of writes) if (dict.tables.find((t) => t.name === w)?.legacy !== true) out.push(`xoá cứng bảng ${w} (R-N1-9: đóng hiệu lực hoặc active = 0, không DELETE/REPLACE)`);
   const parentsOfWrites = new Map<string, string[]>();
   for (const w of writes) {
@@ -535,7 +553,9 @@ function violations(e: Pick<SqlEntry, "module" | "sql"> & { name?: string }, opt
       // Khoá ngoại của bảng đang ghi buộc SQLite đọc bảng cha để kiểm toàn vẹn — hợp lệ nếu cạnh đó được phép.
       const ok = deps.has(owner) || (parentsOfWrites.get(r) ?? []).some((w) => integrity.has(`${w}>${r}`));
       if (!ok) out.push(`khoá ngoại tới ${r} của module ${owner}: cạnh ${e.module} → ${owner} chưa khai`);
-    } else if (r === "audit_log" && useExceptions && (DOC_AUDIT_LOG_WONGUARD.ten as readonly string[]).includes(key)) continue; // nợ có hạn (ADR-0047 A3)
+    } else if (laXoaHanDon(key, e.sql, writes) && [...writes].some((w) => (boundary.prepare(`PRAGMA foreign_key_list(${r})`).all() as { table: string }[]).some((fk) => fk.table === w)
+      && (integrity.has(`${r}>${w}`) || (ALLOWED_EDGES[owner] ?? []).includes(ownerOf(w) ?? "")))) continue; // ADR-0288: xoá dòng CHA thì SQLite đọc bảng con để kiểm khoá ngoại — không phải câu tự đọc
+    else if (r === "audit_log" && useExceptions && (DOC_AUDIT_LOG_WONGUARD.ten as readonly string[]).includes(key)) continue; // nợ có hạn (ADR-0047 A3)
     else out.push(`đọc TRỰC TIẾP bảng ${r} của module ${owner} (chỉ được đọc qua view công bố v_*)`);
   }
   return out;
@@ -1072,6 +1092,25 @@ test("R-N1-9 ngoại lệ XOA_CUNG_KY_THUAT (đợt 1 đăng ký Task 9, CHỜ C
   assert.ok(violations({ module: "dang-ky", name: "thu_xoa", sql: "DELETE FROM dk_email_code WHERE id = ?1" }).some((v) => /xoá cứng bảng dk_email_code/.test(v)));
 });
 
+test("R-N1-9 ngoại lệ «Xoá hẳn» đơn (ADR-0288): mỗi câu THẬT là câu xoá cứng, đúng một bảng, có vé xoá trong câu; bảng đích có trigger chặn xoá đọc vé (trừ bảng có tên); câu cùng tên thiếu vé vẫn bị bắt", async () => {
+  await nuaNghiemSql();
+  for (const s of STRICT) await import(pathToFileURL(join(SRC, s.file)).href);
+  const cau = registeredSql().filter((e) => /^xoa_han_/.test(e.name) && isHardDelete(e.sql));
+  assert.ok(cau.length >= 40, `chống bài rỗng: ${cau.length} câu`);
+  const KHONG_TRIGGER = ["dsp_assignment", "ord_xac_nhan_phi_gac", "ord_purge_ticket"]; // vốn không chặn xoá; vé xoá có trigger riêng (chỉ rút khi đã xong)
+  const trig = db.prepare("SELECT tbl_name, sql FROM sqlite_master WHERE type = 'trigger'").all() as { tbl_name: string; sql: string }[];
+  for (const e of cau) {
+    assert.ok(violations(e, { exceptions: false }).some((v) => v.startsWith("xoá cứng bảng")) || dict.tables.find((t) => touched(e.sql).writes.has(t.name))?.legacy, `${e.module}.${e.name}: không còn xoá cứng`);
+    const [bang] = [...touched(e.sql).writes];
+    const chan = trig.filter((t) => t.tbl_name === bang && /BEFORE\s+DELETE/i.test(t.sql));
+    if (KHONG_TRIGGER.includes(bang!)) continue;
+    assert.ok(chan.length > 0, `${bang}: không có trigger chặn xoá`);
+    for (const t of chan) assert.match(t.sql, /v_ord_purge_(ticket|leg)/, `${bang}: trigger chặn xoá không nhường cho vé xoá`);
+  }
+  assert.ok(violations({ module: "billing", name: "xoa_han_bil_posting", sql: "DELETE FROM bil_posting WHERE order_id = ?1" }).some((v) => /xoá cứng/.test(v)), "thiếu vé trong câu ⇒ vẫn bị bắt");
+  assert.ok(violations({ module: "billing", name: "xoa_han_bil_posting", sql: "DELETE FROM bil_debt_line WHERE order_id IN (SELECT order_id FROM v_ord_purge_ticket)" }).some((v) => /xoá cứng/.test(v)), "tên một bảng, xoá bảng khác ⇒ vẫn bị bắt");
+});
+
 test("ADR-0047 A3 (nợ có hạn DOC_AUDIT_LOG_WONGUARD — ĐÃ DUYỆT 2026-09-29 (lần 5), đề xuất luật mục 3): còn hạn (giờ VN); mỗi tên đang đăng ký, THẬT đọc audit_log (không ngoại lệ thì đỏ), và CHỈ qua lính gác `EXISTS (SELECT 1 FROM audit_log WHERE id = ?N)`", async () => {
   const entries = await nuaNghiemSql();
   assert.ok(DOC_AUDIT_LOG_WONGUARD.han >= vnToday(new Date()), `nợ DOC_AUDIT_LOG_WONGUARD quá hạn ${DOC_AUDIT_LOG_WONGUARD.han} — gỡ nợ hoặc chủ dự án gia hạn`);
@@ -1185,6 +1224,7 @@ test("ADR-0127 (siết, R3): không tệp nào dưới src/modules/feedback/** (
 const VIEW_CHO_TRIGGER_VC = [
   "v_ord_leg_key", "v_ord_order_flag", "v_ord_passenger_key", "v_ord_passenger_row", "v_pty_carrier_driver", "v_pty_carrier", "v_pty_owner_company",
   "v_ky_closed_period",
+  "v_ord_purge_leg", // ADR-0288 (nới theo quyết định chủ duyệt 2026-12-26): trigger chặn xoá / chặn sửa của suất, bản chốt, điểm dừng, sự kiện chỉ nhường khi chặng thuộc đơn có vé xoá
   "v_stf_toan_quyen", // ADR-0184 (nới Điều 9.4, chủ dự án duyệt 2026-11-08): trigger dòng cho phép chạy thiếu giấy tờ xét Toàn quyền thật của người ghi
 ] as const;
 /** Tên bảng / view (khác `vc_*` và khác tám view đã liệt kê ở VIEW_CHO_TRIGGER_VC) xuất hiện trong thân một trigger — câu báo trong dấu nháy đơn bỏ qua. */
@@ -1485,5 +1525,5 @@ test("ADR-0213 Đ8.4: ord_member_submit ngoài XOA_CUNG_NHAP — không câu đ�
     assert.ok(!e || !/ord_member_submit/.test(e.sql), `${key} chạm ord_member_submit`);
   }
   const xoa = registeredSql().filter((x) => /\bDELETE\s+FROM\s+ord_member_submit\b/i.test(x.sql)).map((x) => `${x.module}.${x.name}`);
-  assert.deepEqual(xoa, []);
+  assert.deepEqual(xoa, ["orders.xoa_han_ord_member_submit"], "ngoài lệnh «Xoá hẳn» đơn (ADR-0288), không câu nào xoá bảng này");
 });

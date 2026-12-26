@@ -34,7 +34,7 @@ import { CAU_CHUA_KIEM_CAU_HINH, type LoaiCauHinhXoa } from "./thung-rac-cau-hin
 import type { TruongDaGiai } from "./ui-truong.ts";
 import { chonTuCach, type KetQuaChonTuCach, type TuCachDong } from "./booker.ts";
 
-/** ADR-0288: phần «Xoá hẳn» đơn của mọi module khác orders, do gốc lắp ráp ghép (src/xoa-han-lap-rap.ts). Hàm đọc lỗi thì NÉM: route không xoá khi chưa đọc được. */
+/** ADR-0288: phần «Xoá hẳn» đơn của mọi module khác orders, do gốc lắp ráp ghép (`lapRapXoaHan` ở src/index.ts). Hàm đọc lỗi thì NÉM: route không xoá khi chưa đọc được. */
 export interface XoaHanCtx {
   tomTatTien: (orderId: string) => Promise<{ coDongTien: boolean; daThu: number; soHoaDon: string[]; thangDaKhoa: string[] }>;
   /** Mã nội bộ các đơn KHÁC có tiền chuyển qua lại với đơn này. */
@@ -499,7 +499,7 @@ export interface Ctx<A extends Access = Access> {
    * `donConVeMo`: số vé đã cấp chưa đóng (ve-dien-tu). `null` = không tiêm / đọc lỗi ⇒ route chặn 503 (không đoán «0»).
    */
   donDaCoTien: (orderId: string) => Promise<boolean | null>;
-  /** «XOÁ HẲN» ĐƠN (ADR-0288): phần của mọi module khác, ghép ở src/xoa-han-lap-rap.ts. `null` = không tiêm ⇒ route chặn 503. */
+  /** «XOÁ HẲN» ĐƠN (ADR-0288): phần của mọi module khác, ghép ở `lapRapXoaHan` ở src/index.ts. `null` = không tiêm ⇒ route chặn 503. */
   xoaHan: XoaHanCtx | null;
   donConKhachTrenChuyenMo: (orderId: string) => Promise<number | null>;
   donConVeMo: (orderId: string) => Promise<number | null>;

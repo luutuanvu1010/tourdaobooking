@@ -527,7 +527,7 @@ test("CONG_DON_DA_XOA: hai danh sách không thừa — mục là route ghi CÓ 
   for (const k of Object.keys(KHONG_CHAM_DON)) if (MANG_MA_DON.test(k)) loi.push(`KHONG_CHAM_DON: ${k} mang mã đơn / mã dòng con trong đường dẫn — phải qua cổng hoặc vào nhóm miễn có tên`);
   assert.deepEqual(loi, []);
   assert.ok(Object.keys(MIEN_CONG_DON_DA_XOA).length <= TRAN_MIEN, `nhóm miễn ${Object.keys(MIEN_CONG_DON_DA_XOA).length} mục > TRAN_MIEN ${TRAN_MIEN} — danh sách miễn chỉ co lại`);
-  assert.equal(TRAN_MIEN, 34, "TRAN_MIEN chỉ được giảm (35 lúc lập 02/12; 34 khi lệnh ẩn ảnh bàn giao chuyển sang qua cổng, chủ 02/12 «theo khuyến nghị»)");
+  assert.equal(TRAN_MIEN, 35, "TRAN_MIEN chỉ được giảm; tăng phải có quyết định của chủ (35 từ 26/12: lệnh «Xoá hẳn», ADR-0288; trước đó: 35 lúc lập 02/12; 34 khi lệnh ẩn ảnh bàn giao chuyển sang qua cổng, chủ 02/12 «theo khuyến nghị»)");
 });
 
 test("CONG_DON_DA_XOA: bộ bắt nhận đúng khuôn, từ chối các khuôn lách (tự kiểm trên đoạn mã mẫu)", () => {

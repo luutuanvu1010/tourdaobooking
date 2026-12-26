@@ -20,6 +20,7 @@ function moi(bo?: (sql: string) => string): DatabaseSync {
   const db = new DatabaseSync(":memory:");
   db.exec("PRAGMA foreign_keys = OFF");
   for (const f of files) {
+    if (bo && f.endsWith("_xoa_han_don.sql")) continue; // 0243 (ADR-0288) dựng lại chính trigger mà bài «thấy chặn» đang bỏ
     const sql = readFileSync(new URL(f, DIR), "utf8");
     db.exec(f === FILE && bo ? bo(sql) : sql);
   }

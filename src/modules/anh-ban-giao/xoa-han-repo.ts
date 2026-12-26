@@ -1,8 +1,12 @@
 // «XOÁ HẲN» ĐƠN, phần của Ảnh bàn giao (ADR-0288 Đ3 mục 5; migration 0243): khoá tệp vào hàng chờ `abg_purge_file` TRONG lô, dòng ảnh mất; tệp gỡ khỏi kho SAU lô (Hiến chương 5.16).
 import { defineSql } from "../../shared/sql-registry.ts";
-import { dungCauXoaHan, phanXoaHan } from "../../shared/xoa-han-sql.ts";
+import { phanXoaHan, sqlDem, sqlGac, sqlXoa, type BangXoaHan, type CauXoaHan } from "../../shared/xoa-han-sql.ts";
 
-const CAU = dungCauXoaHan("anh-ban-giao", [["abg_photo", (x) => `order_id ${x}`]]);
+const BANG: readonly BangXoaHan[] = [["abg_photo", (x) => `order_id ${x}`]];
+const DEM = defineSql("anh-ban-giao", "xoa_han_dem", sqlDem(BANG));
+const GAC = defineSql("anh-ban-giao", "xoa_han_gac", sqlGac(BANG));
+const XOA_ABG_PHOTO = defineSql("anh-ban-giao", "xoa_han_abg_photo", sqlXoa(BANG[0]!));
+const CAU: CauXoaHan = { dem: DEM, gac: GAC, xoa: [XOA_ABG_PHOTO] };
 /** ?1 = bây giờ, ?2 = người bấm. */
 const VAO_HANG_CHO = defineSql(
   "anh-ban-giao",

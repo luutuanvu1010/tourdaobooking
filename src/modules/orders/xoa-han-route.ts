@@ -1,5 +1,5 @@
 // ROUTE «XOÁ HẲN» ĐƠN (ADR-0288): xem trước và xoá hẳn đơn đang ở «Dữ liệu đã xoá». Toàn quyền và Quản trị (ô `order.purge`). Cửa MỘT CHIỀU.
-// orders không import module khác: phần của billing, van-chuyen, ve-dien-tu, dispatch, anh-ban-giao, feedback và việc kiểm PIN tới qua `ctx.xoaHan` do gốc lắp ráp ghép (src/xoa-han-lap-rap.ts).
+// orders không import module khác: phần của billing, van-chuyen, ve-dien-tu, dispatch, anh-ban-giao, feedback và việc kiểm PIN tới qua `ctx.xoaHan` do gốc lắp ráp ghép (`lapRapXoaHan` ở src/index.ts).
 // Mỗi đơn một lô, tất cả hoặc không; các đơn dính tiền với nhau chung một lô. Thứ tự lô: cấp vé → câu gác số dòng → xoá con ở mọi module → sổ xoá → ghi rỗng đơn → nhật ký → rút vé.
 import { auditStatement } from "../audit";
 import type { KetQuaXoaHanResponse, XemTruocXoaHanResponse } from "../../shared/contracts";

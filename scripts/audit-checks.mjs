@@ -230,6 +230,8 @@ export const COT_N3_NHAT_KY = {
   "abg_photo.hidden_reason": { kiem: "R-PD-1", chuanHoa: false }, // lý do ẩn nằm ở dòng ảnh — nhật ký chỉ mang mã ảnh
   "abg_photo.purge_note": { kiem: "R-PD-1", chuanHoa: false }, // lý do xoá (chữ) nằm ở dòng ảnh — nhật ký chỉ mang mã lý do
   "fbk_attachment.content_hash": { kiem: "R-PD-1", chuanHoa: false }, // ADR-0144: băm tệp kèm vé hỗ trợ — nhật ký chỉ mang mã tệp
+  "abg_purge_file.storage_key": { kiem: "R-PD-1", chuanHoa: false }, // ADR-0288: khoá tệp chờ gỡ của đơn đã xoá hẳn — không vào nhật ký
+  "bil_purge_file.storage_key": { kiem: "R-PD-1", chuanHoa: false },
   "bil_receipt_proof.content_hash": { kiem: "R-PD-1", chuanHoa: false }, // ADR-0196: băm ảnh biên lai — nhật ký chỉ mang mã ảnh
   "bil_receipt_proof.storage_key": { kiem: "R-PD-1", chuanHoa: false }, // khoá kho R2 biên lai — không bao giờ vào nhật ký
   "bil_remittance_proof.content_hash": { kiem: "R-PD-1", chuanHoa: false }, // ADR-0182 phần B: băm ảnh biên lai khoản nộp — nhật ký chỉ mang mã ảnh
@@ -825,7 +827,7 @@ export const CHECKS = [
     // H-C6: đơn huỷ phải có dòng lý do; dòng lý do chỉ thuộc đơn đã huỷ (lô huỷ thua khoá lạc quan không để dòng mồ côi).
     code: "R-ORD-H1",
     what: "đơn huỷ có dòng lý do huỷ, và dòng lý do chỉ thuộc đơn đã huỷ",
-    sql: `SELECT (SELECT count(*) FROM orders o WHERE o.status = 'cancelled' AND NOT EXISTS (SELECT 1 FROM ord_cancel_reason r WHERE r.order_id = o.id))
+    sql: `SELECT (SELECT count(*) FROM orders o WHERE o.status = 'cancelled' AND o.purged_at IS NULL AND NOT EXISTS (SELECT 1 FROM ord_cancel_reason r WHERE r.order_id = o.id))
               + (SELECT count(DISTINCT r.order_id) FROM ord_cancel_reason r JOIN orders o ON o.id = r.order_id WHERE o.status <> 'cancelled')`,
     level: "fail",
   },
@@ -2576,6 +2578,22 @@ export const CHECKS = [
     code: "R-ORD-XOA-3",
     what: "mỗi đơn có tối đa một dòng Thùng rác đang mở",
     sql: `SELECT count(*) FROM (SELECT x.order_id FROM v_ord_order_trash x GROUP BY x.order_id HAVING count(*) > 1)`,
+    level: "fail",
+  },
+  // R-ORD-XH-1, 2 (ADR-0288 Đ4, Đ6): «Xoá hẳn» đơn. Vé xoá chỉ sống trong lô; dấu xoá hẳn, sổ xoá và dòng «đã xoá» đang mở luôn đi cùng nhau.
+  {
+    code: "R-ORD-XH-1",
+    what: "không còn vé xoá hẳn nào ngoài lô (vé còn lại là các lớp chặn xoá đang mở cho đơn đó)",
+    sql: `SELECT count(*) FROM ord_purge_ticket`,
+    level: "fail",
+  },
+  {
+    code: "R-ORD-XH-2",
+    what: "đơn đã xoá hẳn có đúng một dòng sổ xoá, vẫn nằm ngoài mọi đường đọc, và không còn dịch vụ, tên khách hay tiền; dòng sổ xoá chỉ thuộc đơn đã xoá hẳn",
+    sql: `SELECT (SELECT count(*) FROM orders o WHERE o.purged_at IS NOT NULL AND (o.customer_name <> '' OR o.total <> 0 OR o.booker_party_id IS NOT NULL
+                OR NOT EXISTS (SELECT 1 FROM ord_purge_log l WHERE l.order_id = o.id) OR NOT EXISTS (SELECT 1 FROM v_ord_order_trash t WHERE t.order_id = o.id)
+                OR EXISTS (SELECT 1 FROM order_service s WHERE s.order_id = o.id)))
+              + (SELECT count(*) FROM ord_purge_log l JOIN orders o ON o.id = l.order_id WHERE o.purged_at IS NULL)`,
     level: "fail",
   },
   // R-PTY-XOA-1..3, R-STF-DAXOA-1..3 (ADR-0238 Phần 2, Task 7 Bước 2; ADR-0164 Đ2, Đ4; kế hoạch 2026-12-03 «Quyết định»): hồ sơ, tài khoản ở Thùng rác. Lệnh Xoá chặn ở máy chủ (đọc trước + câu gác

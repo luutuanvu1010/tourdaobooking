@@ -1,10 +1,9 @@
 // «XOÁ HẲN» ĐƠN, phần của orders (ADR-0288 Đ3, Đ4, Đ6; migration 0243): vé xoá, mọi bảng con của đơn, ghi rỗng dòng gốc, sổ xoá. Tệp nửa nghiêm: mọi câu qua defineSql.
 import { defineSql } from "../../shared/sql-registry.ts";
-import { dungCauXoaHan, phanXoaHan } from "../../shared/xoa-han-sql.ts";
+import { CO_VE, phanXoaHan, sqlDem, sqlGac, sqlXoa, type BangXoaHan, type CauXoaHan } from "../../shared/xoa-han-sql.ts";
 
 const THEO_DON = (x: string) => `order_id ${x}`;
-const CO_VE = "IN (SELECT order_id FROM v_ord_purge_ticket)";
-const CAU = dungCauXoaHan("orders", [
+const BANG: readonly BangXoaHan[] = [
   ["ord_service_terms_pax", (x) => `terms_id IN (SELECT id FROM ord_service_terms WHERE order_id ${x})`],
   ["ord_service_terms", THEO_DON],
   ["order_item", THEO_DON],
@@ -20,7 +19,24 @@ const CAU = dungCauXoaHan("orders", [
   ["ord_xac_nhan_phi_gac", THEO_DON],
   // Các lần «Xoá» / «Khôi phục» đã khép; dòng đang mở ở lại (ghi đè lý do) để mọi đường đọc tiếp tục lọc đơn này.
   ["ord_order_trash", (x) => `restored_at IS NOT NULL AND order_id ${x}`],
-]);
+];
+const DEM = defineSql("orders", "xoa_han_dem", sqlDem(BANG));
+const GAC = defineSql("orders", "xoa_han_gac", sqlGac(BANG));
+const XOA_ORD_SERVICE_TERMS_PAX = defineSql("orders", "xoa_han_ord_service_terms_pax", sqlXoa(BANG[0]!));
+const XOA_ORD_SERVICE_TERMS = defineSql("orders", "xoa_han_ord_service_terms", sqlXoa(BANG[1]!));
+const XOA_ORDER_ITEM = defineSql("orders", "xoa_han_order_item", sqlXoa(BANG[2]!));
+const XOA_ORDER_MONEY_ADJUSTMENT = defineSql("orders", "xoa_han_order_money_adjustment", sqlXoa(BANG[3]!));
+const XOA_ORD_PASSENGER = defineSql("orders", "xoa_han_ord_passenger", sqlXoa(BANG[4]!));
+const XOA_ORD_TRANSFER_LEG = defineSql("orders", "xoa_han_ord_transfer_leg", sqlXoa(BANG[5]!));
+const XOA_ORDER_SERVICE = defineSql("orders", "xoa_han_order_service", sqlXoa(BANG[6]!));
+const XOA_ORD_CANCEL_REASON = defineSql("orders", "xoa_han_ord_cancel_reason", sqlXoa(BANG[7]!));
+const XOA_ORD_CHECKIN_PAYMENT = defineSql("orders", "xoa_han_ord_checkin_payment", sqlXoa(BANG[8]!));
+const XOA_ORD_CONFIRM_REQUEST = defineSql("orders", "xoa_han_ord_confirm_request", sqlXoa(BANG[9]!));
+const XOA_ORD_CREDIT_APPROVAL = defineSql("orders", "xoa_han_ord_credit_approval", sqlXoa(BANG[10]!));
+const XOA_ORD_MEMBER_SUBMIT = defineSql("orders", "xoa_han_ord_member_submit", sqlXoa(BANG[11]!));
+const XOA_ORD_XAC_NHAN_PHI_GAC = defineSql("orders", "xoa_han_ord_xac_nhan_phi_gac", sqlXoa(BANG[12]!));
+const XOA_ORD_ORDER_TRASH = defineSql("orders", "xoa_han_ord_order_trash", sqlXoa(BANG[13]!));
+const CAU: CauXoaHan = { dem: DEM, gac: GAC, xoa: [XOA_ORD_SERVICE_TERMS_PAX, XOA_ORD_SERVICE_TERMS, XOA_ORDER_ITEM, XOA_ORDER_MONEY_ADJUSTMENT, XOA_ORD_PASSENGER, XOA_ORD_TRANSFER_LEG, XOA_ORDER_SERVICE, XOA_ORD_CANCEL_REASON, XOA_ORD_CHECKIN_PAYMENT, XOA_ORD_CONFIRM_REQUEST, XOA_ORD_CREDIT_APPROVAL, XOA_ORD_MEMBER_SUBMIT, XOA_ORD_XAC_NHAN_PHI_GAC, XOA_ORD_ORDER_TRASH] };
 export const xoaHanDonHang = phanXoaHan(CAU);
 
 const VE_CHEN = defineSql("orders", "xoa_han_ve_chen", "INSERT INTO ord_purge_ticket (order_id, created_at, created_by, updated_at, updated_by) VALUES (?1, ?2, ?3, ?2, ?3)");
@@ -45,7 +61,7 @@ export const cauGhiSoXoa = (
 const THUNG_RAC_GHI_DE = defineSql("orders", "xoa_han_ghi_de_ly_do", `UPDATE ord_order_trash SET reason = 'Đã xoá hẳn', updated_at = ?1, updated_by = ?2 WHERE restored_at IS NULL AND order_id ${CO_VE}`);
 /**
  * Ghi rỗng dòng gốc (N5 điều kiện (4)). Cột bắt buộc nhận giá trị giữ chỗ không mang thông tin của đơn: chữ rỗng, số 0, người bấm (`staff_id` là khoá ngoại), mốc xoá hẳn,
- * trạng thái «đã huỷ», điểm đến mặc định của lược đồ. Ở lại đúng hai thứ của đơn: `id` và `order_code`.
+ * trạng thái «đã huỷ», điểm đến đầu tiên trong danh sách (cột bắt buộc trỏ một điểm đến có thật). Ở lại đúng hai thứ của đơn: `id` và `order_code`.
  */
 const GHI_RONG = defineSql(
   "orders",
@@ -54,7 +70,7 @@ const GHI_RONG = defineSql(
      subtotal = 0, discount = 0, total = 0, deposit_amount = 0, deposit_method = NULL, remaining_amount = 0, payment_note = NULL, created_at = ?1, updated_at = ?1, confirmed_at = NULL,
      booker_party_id = NULL, delivered_at = NULL, delivered_by = NULL, completed_at = NULL, completed_by = NULL, manifest_exempt = 0, declared_deposit = 0, sales_invitee_party_id = NULL,
      payment_term = 'PREPAID', credit_due_date = NULL, credit_due_at = NULL, credit_grace_until = NULL, company_collects_snapshot = NULL, acting_party_id = NULL, acting_link_kind = NULL,
-     partner_cash_only = NULL, credit_basis = NULL, destination_code = 'DD_KQHWMTRA', transfer_fee_on_booker = NULL, booker_partner_snapshot = NULL, agent_ledger_basis = NULL,
+     partner_cash_only = NULL, credit_basis = NULL, destination_code = (SELECT min(d.code) FROM v_loc_destination d), transfer_fee_on_booker = NULL, booker_partner_snapshot = NULL, agent_ledger_basis = NULL,
      collect_on_behalf_amount = 0, collect_on_behalf_reviewed = 0
    WHERE id ${CO_VE}`,
 );

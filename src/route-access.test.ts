@@ -453,6 +453,8 @@ const SNAPSHOT: RouteSnapshot[] = sortRoutes([
   { method: "GET", path: "/api/orders/thung-rac", access: "office" },
   { method: "POST", path: "/api/orders/:id/xoa", access: "office" },
   { method: "POST", path: "/api/orders/:id/khoi-phuc", access: "office" },
+  { method: "POST", path: "/api/orders/xoa-han", access: "office" }, // ADR-0288: ô order.purge trong thân
+  { method: "POST", path: "/api/orders/xoa-han/xem-truoc", access: "office" }, // ADR-0288: chỉ đọc
   // ADR-0238 Phần 2 (Task 3): Thùng rác / Xoá / Khôi phục hồ sơ (parties) và tài khoản (accounts) — cổng văn phòng, thân hỏi data.trash + quyenXoaHoSo / quyenXoaTaiKhoan, data.restore.
   { method: "GET", path: "/api/parties/thung-rac", access: "office" },
   { method: "POST", path: "/api/parties/:id/xoa", access: "office" },
@@ -1076,6 +1078,7 @@ test("mức truy cập của 560 route hiện có khớp ảnh chụp đã duy�
   // ADR-0283 Đ1 (25/12): + GET, POST /api/moc-so-luong-a (admin; billing; thân hỏi settings.ops) = 688.
   // ADR-0284 Đ4 (25/12): + PUT /api/orders/:id/tien-khach, POST /api/orders/tinh-thu-ho (orders; orders) = 690.
   // ADR-0284 Đ6, Đ7 (25/12, lát L4a): + GET /api/orders/:id/tien-khach, POST /api/orders/can-thu (orders; receipt; chỉ đọc) = 692.
-  assert.equal(actual.length, 692, "số route thực tế lệch 692 — có route mới chưa vào SNAPSHOT hoặc route bị xoá còn sót trong SNAPSHOT");
-  assert.equal(SNAPSHOT.length, 692,"SNAPSHOT phải có đúng 692 dòng (khớp `grep -c 'route(' src/modules/*/index.ts` cộng lại)");
+  // ADR-0288 (26/12): + POST /api/orders/xoa-han, POST /api/orders/xoa-han/xem-truoc (office; order.purge) = 694.
+  assert.equal(actual.length, 694, "số route thực tế lệch 694 — có route mới chưa vào SNAPSHOT hoặc route bị xoá còn sót trong SNAPSHOT");
+  assert.equal(SNAPSHOT.length, 694,"SNAPSHOT phải có đúng 694 dòng (khớp `grep -c 'route(' src/modules/*/index.ts` cộng lại)");
 });

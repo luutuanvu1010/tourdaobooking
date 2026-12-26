@@ -2,16 +2,21 @@
 // chuyến ở lại vì chuyến có thể chở khách đơn khác. Sự kiện chuyến là nhật ký của chuyến: giữ dòng, chỉ bỏ con trỏ tới suất đã mất. Địa chỉ chữ tự do ở điểm dừng chỉ phục vụ khách của
 // đơn bị xoá thì ghi đè bằng chữ giữ chỗ; điểm còn khách đơn khác, hay điểm lấy từ danh mục, giữ nguyên.
 import { defineSql } from "../../shared/sql-registry.ts";
-import { dungCauXoaHan, phanXoaHan } from "../../shared/xoa-han-sql.ts";
+import { CO_VE, phanXoaHan, sqlDem, sqlGac, sqlXoa, type BangXoaHan, type CauXoaHan } from "../../shared/xoa-han-sql.ts";
 
 const CHANG = (x: string) => `leg_id IN (SELECT id FROM v_ord_leg_key WHERE order_id ${x})`;
 const SUAT = (x: string) => `allocation_id IN (SELECT id FROM vc_trip_allocation WHERE ${CHANG(x)})`;
-const CAU = dungCauXoaHan("van-chuyen", [
+const BANG: readonly BangXoaHan[] = [
   ["vc_trip_manifest", SUAT],
   ["vc_trip_allocation", CHANG],
   ["vc_leg_appt_ack", CHANG],
-]);
-const CO_VE = "IN (SELECT order_id FROM v_ord_purge_ticket)";
+];
+const DEM = defineSql("van-chuyen", "xoa_han_dem", sqlDem(BANG));
+const GAC = defineSql("van-chuyen", "xoa_han_gac", sqlGac(BANG));
+const XOA_VC_TRIP_MANIFEST = defineSql("van-chuyen", "xoa_han_vc_trip_manifest", sqlXoa(BANG[0]!));
+const XOA_VC_TRIP_ALLOCATION = defineSql("van-chuyen", "xoa_han_vc_trip_allocation", sqlXoa(BANG[1]!));
+const XOA_VC_LEG_APPT_ACK = defineSql("van-chuyen", "xoa_han_vc_leg_appt_ack", sqlXoa(BANG[2]!));
+const CAU: CauXoaHan = { dem: DEM, gac: GAC, xoa: [XOA_VC_TRIP_MANIFEST, XOA_VC_TRIP_ALLOCATION, XOA_VC_LEG_APPT_ACK] };
 /** ?1 = bây giờ, ?2 = người bấm. Khoá nơi của chữ tự do phải là «T:» + 64 ký tự hex (CHECK của bảng) ⇒ sinh ngẫu nhiên, không suy ngược được. */
 const DIEM_DUNG = defineSql(
   "van-chuyen",

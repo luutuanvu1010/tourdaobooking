@@ -267,7 +267,8 @@ export const CHUA_NHAY = {
 
 /** Trang của Toàn quyền ĐƯỢC thấy đơn đã xoá (ADR-0238 Đ1, Đ6): miễn phép (a)(b) cho ghế Toàn quyền; ghế khác vẫn quét. Kèm bài riêng. */
 export const TRANG_TOAN_QUYEN = {
-  "GET /api/orders/thung-rac": "trang «Thùng rác» (ADR-0238 Đ6) — ghế khác 403; bài riêng src/thung-rac-don.test.ts (tiêu chí 5)",
+  "GET /api/orders/thung-rac": "trang «Thùng rác» (ADR-0238 Đ6) — ghế khác 403, trừ Quản trị (ADR-0288); bài riêng src/thung-rac-don.test.ts (tiêu chí 5)",
+  "POST /api/orders/xoa-han/xem-truoc": "ADR-0288 Đ2: xem trước «Xoá hẳn» — chỉ đọc đơn ĐANG ở «Dữ liệu đã xoá»; chỉ Toàn quyền và Quản trị; bài riêng src/xoa-han-don.test.ts",
   "GET /api/audit": "nhật ký: chỉ Toàn quyền đọc, không bao giờ lọc hay xoá (ADR-0238 Đ1) — ghế khác 403",
 };
 
@@ -346,6 +347,7 @@ export const ROUTE_QUET = [...new Set(TAT_CA_ROUTE.filter((k) => k.startsWith("G
 /** Thân gửi lên của route POST được quét (mọi route không phải GET có đúng một dòng). */
 export const THAN_GUI = {
   "POST /api/ledger/balances": (f) => ({ orderIds: idsTra(f).split(",") }),
+  "POST /api/orders/xoa-han/xem-truoc": (f) => ({ ids: idsTra(f).split(",").slice(0, 5) }), // ADR-0288: trần TOI_DA_XOA_HAN
   "POST /api/orders/can-thu": (f) => ({ orderIds: idsTra(f).split(",") }),
   // ADR-0243 Đ1: tính thử hoa hồng — thân là đơn CHƯA lưu (dịch vụ ZB1 có từ trước S0), không nhận mã đơn; người quản lý tính thay tổ chức.
   "POST /api/orders/tinh-thu": () => ({
@@ -1137,6 +1139,8 @@ const vetMoi = (text, goc, ds) => [...new Set(ds.filter(([, re]) => re.test(text
 // ---- Bài của một phần ------------------------------------------------------------------------------------------------------------------------------------
 
 const duocThayCuaToanQuyen = (k, ganDon) => ganDon || TRANG_TOAN_QUYEN[k] !== undefined;
+/** ADR-0288 Đ1 (chủ duyệt 2026-12-26): Quản trị thấy khối «Đơn hàng» của trang «Dữ liệu đã xoá» và phần xem trước «Xoá hẳn» — đúng hai route, đúng một ghế. */
+const QUAN_TRI_DUOC_THAY = ["GET /api/orders/thung-rac", "POST /api/orders/xoa-han/xem-truoc"];
 
 /** Đăng ký các bài của phần `phan` (0-based). */
 export async function kiemPhan(phan) {
@@ -1168,6 +1172,7 @@ export async function kiemPhan(phan) {
     const thayS1 = vetS1 || (r0 !== undefined && !KHAC_HOP_LE[k] && r1.chuan !== r0.chuan) || (r1.ganDon && r1.status >= 200 && r1.status < 300);
     if (thayS1) nhay.add(k);
     if (laTq && duocThayCuaToanQuyen(k, r2.ganDon)) continue;
+    if (ghe === "ADMIN" && QUAN_TRI_DUOC_THAY.includes(k)) continue;
     // (a) dấu vết. Biến thể «?q=<mã đơn>»: route VỌNG LẠI chữ tìm (S0 «?q=Zq7» đã chứa «Zq7») thì mã đơn trong thân là chữ tìm, không phải đơn — bỏ dấu mã đơn cho route đó.
     const vongLai = r2.bien === "qMa" && (s0.get(`${k}|q|${ghe}`)?.text ?? "").includes(CHU_TIM);
     const vet = vetMoi(r2.text, s0.get(khoa)?.text, ds).filter((l) => !(vongLai && l === "maDon"));

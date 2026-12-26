@@ -1,0 +1,154 @@
+// «XOÁ HẲN» ĐƠN (ADR-0288) ở các chỗ đơn dính với thứ khác, qua route thật: chuyến xe chở khách hai đơn, vé khách đã mở, một lần chuyển khoản trả hai đơn, cọc chuyển sang đơn khác, tháng đã
+// khoá, tệp ảnh ở kho, số dòng đổi giữa lúc đếm và lúc ghi. Tên người, SĐT là GIẢ.
+import { test } from "node:test";
+import assert from "node:assert/strict";
+// tệp .mjs không có khai kiểu; typecheck không phủ *.test.ts
+import * as DP from "../tests/audit/dieu-phoi-khung.mjs";
+import { A, ACC, H, SUP, inDays, setup, svc } from "../tests/audit/xac-nhan-khung.mjs";
+import { gieoBanChup } from "../tests/audit/gieo-ban-chup.mjs";
+import { CHECKS, demViPham } from "../scripts/audit-checks.mjs";
+import { hashPin } from "./modules/staff/password.ts";
+
+const PIN = "246810";
+const BAM = await hashPin(PIN);
+const AT = "2026-09-01T00:00:00.000Z";
+const xoaHan = (w: any, ids: string[]) => w.call("POST", "/api/orders/xoa-han", { as: SUP, body: { ids, lyDo: "Dọn đơn thử", pin: PIN, xacNhanChungTu: true } });
+/** Đưa thẳng vào «Dữ liệu đã xoá» (lệnh Xoá và điều kiện của nó có bài riêng). */
+const vaoDaXoa = (w: any, id: string) => w.sqlite.prepare("INSERT INTO ord_order_trash (id, order_id, deleted_at, deleted_by, reason, created_at, created_by, updated_at, updated_by) VALUES (?, ?, ?, ?, 'Thử', ?, ?, ?, ?)").run(crypto.randomUUID(), id, AT, SUP, AT, SUP, AT, SUP);
+const n = (w: any, sql: string, ...a: unknown[]) => Number(w.q(sql, ...a)[0].n);
+const ok = (r: any, ma = 200) => { assert.equal(r.status, ma, r.text); return r.json; };
+function don(w: any, tong = 5_000_000): string {
+  const id = crypto.randomUUID();
+  w.sqlite.prepare(`INSERT INTO orders (id, order_code, staff_id, status, customer_name, customer_phone, subtotal, total, remaining_amount, created_at, updated_at) VALUES (?, ?, ?, 'draft', 'Khách Giả', '0900000099', ?, ?, ?, ?, ?)`)
+    .run(id, `TD-20260901-${String(n(w, "SELECT count(*) AS n FROM orders") + 1).padStart(4, "0")}`, A, tong, tong, tong, AT, AT);
+  w.sqlite.prepare("INSERT INTO order_service (id, order_id, name, unit, pax_adult, depart_date) VALUES (?, ?, 'Vé', 'perPax', 1, ?)").run(`${id}-s`, id, inDays(0));
+  w.sqlite.prepare("INSERT INTO order_item (id, order_id, service_id, description, quantity, unit_price, line_total) VALUES (?, ?, ?, 'Người lớn', 1, ?, ?)").run(`${id}-i`, id, `${id}-s`, tong, tong);
+  w.sqlite.prepare("UPDATE orders SET status = 'confirmed', confirmed_at = ?, updated_at = ? WHERE id = ?").run(AT, AT, id);
+  gieoBanChup(w.sqlite, id);
+  w.sqlite.prepare("INSERT INTO dsp_assignment (id, order_id, task_kind_code, party_id, status_code, valid_from_at, created_at, updated_at) VALUES (?, ?, 'HANDLE', ?, 'PENDING', ?, ?, ?)").run(crypto.randomUUID(), id, `pty-${H}`, AT, AT, AT);
+  return id;
+}
+function the() { const w = setup(); w.sqlite.prepare("UPDATE staff SET pin_hash = ?").run(BAM); return w; }
+const thuCk = async (w: any, id: string, soTien: number, ma: string, thuc: number, them = {}) => {
+  ok(await w.call("POST", `/api/orders/${id}/payments`, { as: H, body: { soTien, hinhThuc: "BANK_TRANSFER", nguoiThu: "cong_ty" } }), 201);
+  const r = w.q("SELECT id FROM bil_payment_receipt WHERE order_id = ? ORDER BY rowid DESC LIMIT 1", id)[0].id;
+  return w.call("POST", `/api/ledger/company-receipts/${r}/confirm`, { as: ACC, body: { maGiaoDich: ma, soThucChuyen: thuc, ...them } });
+};
+const boQuaTrung = { ma: "ma_giao_dich_khac_don", lyDo: "Một lần chuyển trả hai đơn" };
+
+test("«Làm rõ» mục 1, 2: chuyển 5.000.000 trả X 2.000.000 và Y 3.000.000 — xoá hẳn X thì Y nguyên, đơn thứ ba không lấy được 2.000.000 kia, Y sửa lại khoản của mình được", async () => {
+  const w = the();
+  const [x, y, z] = [don(w), don(w), don(w)];
+  ok(await thuCk(w, x, 2_000_000, "FT0001", 5_000_000));
+  ok(await thuCk(w, y, 3_000_000, "FT0001", 5_000_000, { boQuaTrung }));
+  vaoDaXoa(w, x);
+  assert.equal(ok(await xoaHan(w, [x])).daXoa.length, 1);
+  assert.deepEqual(w.q("SELECT txn_code, transferred_amount, purged_amount FROM bil_purged_bank_txn").map((r: any) => ({ ...r })), [{ txn_code: "FT0001", transferred_amount: 5_000_000, purged_amount: 2_000_000 }]);
+  assert.equal(n(w, "SELECT sum(amount) AS n FROM bil_payment_receipt WHERE order_id = ?", y), 3_000_000);
+  assert.ok(!JSON.stringify(w.q("SELECT * FROM ord_purge_log")).includes("FT0001"), "sổ xoá không mang mã giao dịch");
+  const lay = await thuCk(w, z, 1_000_000, "FT0001", 5_000_000, { boQuaTrung });
+  assert.equal(lay.status, 409, lay.text);
+  assert.equal(lay.json.error.code, "bank_txn_over");
+  // Y huỷ khoản cũ rồi ghi lại đúng 3.000.000 với chính mã đó.
+  const cu = w.q("SELECT id FROM bil_payment_receipt WHERE order_id = ?", y)[0].id;
+  w.sqlite.prepare("INSERT INTO bil_payment_receipt SELECT * FROM (SELECT 'dao-1' AS id, order_id, kind_code, amount, collector_party_id, collector_role_code, method_code, collected_for_party_id, stage_code, occurred_date, id AS reverses_id, 'Ghi sai', created_at, created_by, updated_at, updated_by, NULL, NULL, NULL, NULL FROM bil_payment_receipt WHERE id = ?)").run(cu);
+  ok(await thuCk(w, y, 3_000_000, "FT0001", 5_000_000, { boQuaTrung }));
+});
+
+test("Đ5: cọc chuyển từ đơn này sang đơn kia — chọn một đơn thì từ chối và nêu mã đơn kia; chọn cả hai thì xoá được trong một lô", async () => {
+  const w = the();
+  const [x, y, z] = [don(w), don(w), don(w)];
+  w.sqlite.exec("DROP TRIGGER IF EXISTS bil_deposit_approval_state");
+  for (const t of w.q("SELECT name FROM sqlite_master WHERE type = 'trigger' AND tbl_name = 'bil_deposit_approval' AND sql LIKE '%BEFORE INSERT%'") as { name: string }[]) w.sqlite.exec(`DROP TRIGGER "${t.name}"`);
+  w.sqlite.prepare("INSERT INTO bil_deposit_approval (id, order_id, kind_code, amount, target_order_id, reason, approved_date, created_at, updated_at) VALUES ('cd', ?, 'TRANSFER', 100000, ?, 'Chuyển cọc', '2026-09-01', ?, ?)").run(x, y, AT, AT);
+  for (const id of [x, y, z]) vaoDaXoa(w, id);
+  const mot = ok(await xoaHan(w, [x, z]));
+  assert.deepEqual(mot.daXoa.map((d: any) => d.id), [z], "đơn không dính vẫn xoá");
+  assert.ok(mot.boQua[0].lyDo.includes(w.q("SELECT order_code FROM orders WHERE id = ?", y)[0].order_code), mot.boQua[0].lyDo);
+  assert.equal(n(w, "SELECT count(*) AS n FROM order_service WHERE order_id = ?", x), 1, "đơn bị từ chối còn nguyên");
+  assert.equal(ok(await xoaHan(w, [y, x])).daXoa.length, 2);
+  assert.equal(n(w, "SELECT count(*) AS n FROM bil_deposit_approval"), 0);
+});
+
+test("Hiến chương 5.14: đơn có tiền ở tháng đã khoá — vẫn xoá hẳn được, sổ xoá nêu đúng tháng", async () => {
+  const w = the();
+  const x = don(w);
+  ok(await thuCk(w, x, 1_000_000, "FT0002", 1_000_000));
+  const thang = String(w.q("SELECT substr(occurred_date, 1, 7) AS t FROM bil_payment_receipt")[0].t);
+  w.sqlite.prepare("INSERT INTO ky_period_close (period, closed_at, closed_by, created_at, updated_at) VALUES (?, ?, ?, ?, ?)").run(thang, AT, SUP, AT, AT);
+  vaoDaXoa(w, x);
+  assert.deepEqual(ok(await w.call("POST", "/api/orders/xoa-han/xem-truoc", { as: SUP, body: { ids: [x] } })).don[0].thangDaKhoa, [thang]);
+  assert.equal(ok(await xoaHan(w, [x])).daXoa.length, 1);
+  assert.deepEqual(JSON.parse(w.q("SELECT closed_periods FROM ord_purge_log")[0].closed_periods), [thang]);
+});
+
+test("Đ3 mục 5: tệp ảnh của đơn gỡ khỏi kho sau lô; kho lỗi thì dòng ở lại hàng chờ và lần xoá hẳn sau gỡ tiếp; ảnh của đơn khác còn nguyên", async () => {
+  const w = the();
+  const [x, y] = [don(w), don(w)];
+  const cot = "id, order_id, order_service_id, task_kind, thumb_key, view_key, thumb_size, view_size, content_hash, retain_until, stored_at, created_at, updated_at";
+  for (const t of w.q("SELECT name FROM sqlite_master WHERE type = 'trigger' AND tbl_name = 'abg_photo' AND sql LIKE '%BEFORE INSERT%'") as { name: string }[]) w.sqlite.exec(`DROP TRIGGER "${t.name}"`);
+  w.sqlite.exec("PRAGMA ignore_check_constraints = ON");
+  for (const [id, k] of [[x, "x"], [y, "y"]]) w.sqlite.prepare(`INSERT INTO abg_photo (${cot}) VALUES (?, ?, ?, 'KHAC', ?, ?, 1, 1, 'h', '2030-01-01', ?, ?, ?)`).run(`anh-${k}`, id, `${id}-s`, `nho/${k}`, `xem/${k}`, AT, AT, AT);
+  w.sqlite.exec("PRAGMA ignore_check_constraints = OFF");
+  const daGo: string[] = [];
+  let hong = true;
+  w.env.ANH_BAN_GIAO = { delete: async (k: string | string[]) => { if (hong) throw new Error("kho"); daGo.push(...[k].flat()); } };
+  vaoDaXoa(w, x);
+  assert.equal(ok(await xoaHan(w, [x])).daXoa.length, 1, "kho lỗi không làm hỏng lệnh");
+  assert.equal(n(w, "SELECT count(*) AS n FROM abg_purge_file WHERE r2_deleted_at IS NULL"), 2);
+  hong = false;
+  const z = don(w); vaoDaXoa(w, z);
+  ok(await xoaHan(w, [z]));
+  assert.deepEqual([...new Set(daGo)].sort(), ["nho/x", "xem/x"]);
+  assert.equal(n(w, "SELECT count(*) AS n FROM abg_purge_file WHERE r2_deleted_at IS NULL"), 0);
+  assert.equal(n(w, "SELECT count(*) AS n FROM abg_photo WHERE order_id = ?", y), 1);
+});
+
+test("tiêu chí 8 + Đ3 mục 3, 4: chuyến chở khách hai đơn — xoá hẳn một đơn, suất, bản chốt, chi phí, điểm dừng của đơn kia không đổi; địa chỉ chỉ của đơn bị xoá thì ghi đè; vé đã mở mang dấu mở", async () => {
+  const dongHo = DP.batDongHo();
+  try {
+    const w = DP.setup();
+    w.sqlite.prepare("UPDATE staff SET pin_hash = ?").run(BAM);
+    const s = await DP.chuyenSan(w, { xe: DP.xe(w, 15), noiDon: "Khách sạn Riêng X" });
+    const kia = await DP.don(w, { noiDon: "Khách sạn Riêng Y" });
+    await DP.xepHet(w, { chuyen: { id: s.id } }, kia, 2);
+    const chup = () => JSON.stringify([
+      w.q("SELECT * FROM vc_trip_allocation WHERE leg_id = ? ORDER BY id", kia.legId), w.q("SELECT * FROM vc_trip_stop WHERE place_text = 'Khách sạn Riêng Y'"), w.q("SELECT * FROM vc_trip WHERE id = ?", s.id),
+      w.q("SELECT id, kind, trip_id, stop_id, occurred_at FROM vc_trip_event ORDER BY id"), w.q("SELECT * FROM order_service WHERE order_id = ?", kia.id),
+    ]);
+    const truoc = chup();
+    const x = s.don.id;
+    assert.ok(n(w, "SELECT count(*) AS n FROM vc_trip_allocation WHERE leg_id = ?", s.don.legId) >= 2, "đơn X có suất");
+    vaoDaXoa(w, x);
+    const r = ok(await xoaHan(w, [x]));
+    assert.equal(r.daXoa.length, 1, JSON.stringify(r));
+    assert.equal(n(w, "SELECT count(*) AS n FROM vc_trip_allocation WHERE leg_id = ?", s.don.legId), 0);
+    assert.equal(chup(), truoc, "phần của đơn kia và của chuyến không đổi");
+    assert.equal(n(w, "SELECT count(*) AS n FROM vc_trip_stop WHERE place_text = 'Khách sạn Riêng X'"), 0);
+    assert.equal(n(w, "SELECT count(*) AS n FROM vc_trip_stop WHERE place_text = 'Đã xoá hẳn'"), 1);
+    assert.deepEqual(w.q("PRAGMA foreign_key_check"), []);
+    assert.equal((await DP.chiTiet(w, s.id)).chuyen.id, s.id, "chuyến vẫn mở được");
+    const loi = CHECKS.filter((c: any) => c.level === "fail" && /^R-(VC|ORD-X|ORD-H)/.test(c.code)).filter((c: any) => demViPham(c, w.sqlite.prepare(c.sql.replace(/\s+/g, " ").trim()).all()) > 0).map((c: any) => c.code);
+    assert.deepEqual(loi, []);
+  } finally { (dongHo as any)?.restore?.(); }
+});
+
+test("Đ6: số dòng của đơn đổi giữa lúc đếm và lúc ghi ⇒ cả lô lui, đơn còn nguyên, lần sau xoá được", async () => {
+  const w = the();
+  const x = don(w);
+  vaoDaXoa(w, x);
+  const goc = w.env.DB.batch.bind(w.env.DB);
+  let chen = true;
+  w.env.DB.batch = async (cau: unknown[]) => {
+    if (chen && cau.length > 40) { chen = false; w.sqlite.prepare("INSERT INTO bil_accounting_entry (id, order_id, entered, invoice_number, reason, created_at, updated_at) VALUES ('ke', ?, 1, 'HD1', NULL, ?, ?)").run(x, AT, AT); }
+    return goc(cau as never);
+  };
+  const mot = ok(await xoaHan(w, [x]));
+  assert.deepEqual([mot.daXoa.length, mot.boQua.length], [0, 1], JSON.stringify(mot));
+  assert.match(mot.boQua[0].lyDo, /vừa thay đổi/);
+  assert.equal(n(w, "SELECT count(*) AS n FROM order_service WHERE order_id = ?", x), 1);
+  assert.equal(n(w, "SELECT count(*) AS n FROM ord_purge_ticket"), 0);
+  assert.deepEqual(ok(await w.call("POST", "/api/orders/xoa-han/xem-truoc", { as: SUP, body: { ids: [x] } })).don[0].soHoaDon, ["HD1"]);
+  assert.equal(ok(await xoaHan(w, [x])).daXoa.length, 1);
+});
+void svc;

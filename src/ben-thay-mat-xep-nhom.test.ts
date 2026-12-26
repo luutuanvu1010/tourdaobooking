@@ -252,7 +252,8 @@ test("Đ3.5 (Ruling R3): acting_party_id / actingPartyId chỉ ở hàm ghi nh�
   const hit = quet(/\b(?:acting_party_id|actingPartyId)\b/);
   // Task 18 (1a): chang-hanh-khach-repo.ts — câu «Nháp chờ» (`member_drafts_of_org`) chỉ LỌC ứng viên theo tư cách của đơn (WHERE), không đưa vào nhật ký.
   // ADR-0238 Phần 2 Task 2: thung-rac-repo.ts — câu đếm «đơn gắn với hồ sơ» (`DEM_DON_GAN_HO_SO`) chỉ LỌC đơn có hồ sơ ở bên thay mặt (WHERE), không đưa vào nhật ký.
-  assert.deepEqual([...hit.keys()].sort(), ["src/modules/audit/repository.ts", "src/modules/orders/chang-hanh-khach-repo.ts", "src/modules/orders/index.ts", "src/modules/orders/repository.ts", "src/modules/orders/thanh-vien-route.ts", "src/modules/orders/thung-rac-repo.ts", "src/modules/orders/xac-nhan-chung.ts", "src/modules/orders/xac-nhan-route.ts"]);
+  assert.deepEqual([...hit.keys()].sort(), ["src/modules/audit/repository.ts", "src/modules/orders/chang-hanh-khach-repo.ts", "src/modules/orders/index.ts", "src/modules/orders/repository.ts", "src/modules/orders/thanh-vien-route.ts", "src/modules/orders/thung-rac-repo.ts", "src/modules/orders/xac-nhan-chung.ts", "src/modules/orders/xac-nhan-route.ts",
+    "src/modules/orders/xoa-han-repo.ts"]); // ADR-0288: câu ghi rỗng đơn xoá hẳn đưa cột về NULL
   for (const [tep, dong] of hit) {
     if (tep.startsWith("src/modules/audit/")) continue;
     for (const d of dong) assert.doesNotMatch(d, /audit/i, `${tep}: ${d}`);
