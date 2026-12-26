@@ -2,7 +2,6 @@
 // (khung thử xac-nhan-khung, SQLite tạm đủ migration). Đơn ví dụ của ADR: ZA1 4 người lớn × 500.000 = 2.000.000 (giá lẻ), hoa hồng 75.000/khách = 300.000 ⇒ giá đại lý 1.700.000.
 // Tên người, SĐT là GIẢ.
 import { test } from "node:test";
-// `coQr: false` ở các dòng so `noDoiTac` (ADR-0295 Đ-D1, G4): khung thử của tệp này chưa cài tài khoản nhận tiền của công ty nên phiếu không có mã QR; ca có mã: src/ten-nut-phieu-theo-qr.test.ts.
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 // tệp .mjs không có khai kiểu; typecheck không phủ *.test.ts
@@ -462,12 +461,12 @@ test("ADR-0280 tiêu chí 8: trang đơn của đơn ở tiêu chí 1 — Kế t
   assert.equal(phieuNo, 700_000);
   for (const as of [ACC, ADM, SUP, A]) {
     const t = await tien(w, id, as);
-    assert.deepEqual(t.noDoiTac, { no: 700_000, nhan: "Đối tác nợ Tour Đảo", coQr: false }, `trang đơn, người xem ${as}`);
+    assert.deepEqual(t.noDoiTac, { no: 700_000, nhan: "Đối tác nợ Tour Đảo" }, `trang đơn, người xem ${as}`);
     assert.equal(await conThuDs(w, id, as), 700_000, `cột «Còn thu», người xem ${as}`);
     assert.deepEqual([t.phaiThu, t.daThu, t.conLai], [2_000_000, 2_000_000, 0], "phần giá bán cho khách vẫn gửi như cũ (giao diện không in «Còn lại» khi có dòng chính)");
   }
   const dt = await tien(w, id, PARTNER);
-  assert.deepEqual(dt.noDoiTac, { no: 700_000, nhan: "Bạn còn phải trả Tour Đảo", coQr: false }, "đối tác chủ đơn: cùng số, nhãn theo cột «Khuyến nghị» đã duyệt");
+  assert.deepEqual(dt.noDoiTac, { no: 700_000, nhan: "Bạn còn phải trả Tour Đảo" }, "đối tác chủ đơn: cùng số, nhãn theo cột «Khuyến nghị» đã duyệt");
   assert.equal(await conThuDs(w, id, PARTNER), 700_000);
   const khac = await w.call("GET", `/api/orders/${id}/payments`, { as: DT_KHAC });
   assert.ok(khac.status === 403 || khac.status === 404, `đối tác khác không mở được đơn: ${khac.status}`);
@@ -487,7 +486,7 @@ test("ADR-0280 tiêu chí 8: trang đơn của đơn ở tiêu chí 1 — Kế t
   assert.equal((await nop(w, id, 700_000)).status, 201);
   toiNgayDi(w, id);
   assert.equal((await bam(w, id, { khachDaTraDoiTac: 0 })).status, 200);
-  assert.deepEqual((await tien(w, id, ACC)).noDoiTac, { no: 0, nhan: "Đối tác nợ Tour Đảo", coQr: false });
+  assert.deepEqual((await tien(w, id, ACC)).noDoiTac, { no: 0, nhan: "Đối tác nợ Tour Đảo" });
   const le = await w.donKhachLeCu({ as: A, keToan: ACC, body: { customerName: "Khách Thử", customerPhone: "0912345678", services: [svc("ZA1", inDays(0), [], BON_KHACH)] } }) as string;
   assert.equal((await tien(w, le, ACC)).noDoiTac, undefined, "đơn không phải đơn đại lý giữ như bản 3.115");
 });

@@ -19,7 +19,7 @@ import { vnToday } from "../../shared/vn-date";
 import { dongTien } from "../../shared/tra-sau";
 import { docGhiChuKy, khoaKyStatements, kiemKhoaKy, thangDaKhoa } from "../ky-so";
 import { auditStatement } from "../audit";
-import { hoSoTrongThungRac, taiKhoanNhanTienHienHanh } from "../parties";
+import { hoSoTrongThungRac } from "../parties";
 import { chanGhiNhapCuaDon, donDaiLyTrongTap, donDangThuTien, donThanhVienCungToChuc, donDaXoaHan, donTrongThungRac, locDonConSong, phanThuongMaiCuaDon, thongTinGiaoDon, xemPhieuToChuc, type PhanThuongMai } from "../orders";
 import { CAU_DA_XOA, HTTP_DA_XOA, MA_DA_XOA } from "../../shared/thung-rac";
 import { CAU_CHUA_KIEM_CAU_HINH } from "../../shared/thung-rac-cau-hinh";
@@ -55,7 +55,7 @@ import { phanDinhTheoId } from "./phan-dinh-repo";
 import { danhSachTuGhi, soChuaSoat, soatTuGhi } from "./tu-ghi";
 import { anhChoXoa, anhCuaKhoan, quyetXoaAnhStatement } from "./bien-lai-repo";
 import { BANG_NOP, xoaBienLaiKhoiKho } from "./kho-bien-lai";
-import { doiTacTuGhiDuoc, ghiKhoanNop, soNopCuaDon, tuChoiKhoanNop, xacNhanKhoanNop, type DonNop } from "./khoan-nop";
+import { doiTacTuGhiDuoc, ghiKhoanNop, tuChoiKhoanNop, xacNhanKhoanNop, type DonNop } from "./khoan-nop";
 import { anhCuaKhoanNop, anhNopChoXoa, benDatCuaDon, benDatNhieuDon, nopChoTatCa, quyetXoaAnhNopStatement } from "./khoan-nop-repo";
 import { coMucCongNo, coPhieuNopTien, laTaiKhoanDoiTac, lamThayBenDat, xemDuocPhieuCongNo } from "../../shared/cong-no-dai-ly";
 import { laBenDatCuaDon } from "../../shared/ben-dat-cua-toi";
@@ -236,17 +236,12 @@ function duocNhanNoTrangDon(staff: PermissionHolder, don: { ownerId: string; sta
 async function noDoiTacChoTrangDon(
   db: D1Database, staff: PermissionHolder & { partyId: string | null }, don: { id: string; ownerId: string; status: "draft" | "confirmed" | "cancelled"; assigned: boolean },
   phan: PhanThuongMai | null, tra: Parameters<typeof xemPhieuToChuc>[2],
-): Promise<{ no: number; nhan: string; coQr: boolean } | null> {
+): Promise<{ no: number; nhan: string } | null> {
   if (!duocNhanNoTrangDon(staff, don)) return null;
   const phieu = await phieuDaiLyChoNguoiXem(db, staff, don.id, don.ownerId, tra);
   if (!phieu) return null;
   const theoNo = theoCongNoDaiLy({ phieu, phan, kenh: await kenhThuCuaDon(db, don.id), soLuongA: (await luatMoiCuaDon(db, don.id)) !== null });
-  if (!theoNo) return null;
-  // ADR-0295 Đ-D1 (G4, 27/12/2026): phiếu của đơn có mã QR không — CÙNG con số «trần nộp» và cùng điều kiện tài khoản nhận tiền mà route phiếu dùng để dựng mã (`dungPhieuCongNo`).
-  // Còn nợ mà khoản nộp đang chờ đã đủ thì trần về 0 ⇒ không mã ⇒ nút mở phiếu tên «Xem phiếu công nợ».
-  const so = await soNopCuaDon(db, { id: don.id, bookerPartyId: (await benDatNhieuDon(db, [don.id])).get(don.id) ?? null, status: don.status });
-  const coQr = so !== null && so.tran > 0 && (await taiKhoanNhanTienHienHanh(db)) !== null;
-  return { no: theoNo.congNo, nhan: nhanNoTrangDon(theoNo.congNo, duongSoDonDaiLy(staff) === "doi-tac"), coQr };
+  return theoNo ? { no: theoNo.congNo, nhan: nhanNoTrangDon(theoNo.congNo, duongSoDonDaiLy(staff) === "doi-tac") } : null;
 }
 
 /** ADR-0295 C2: người này ở đơn này chỉ được biết số cần thu (`chiThaySoCanThu`). Hỏi vai trước, chỉ người chỉ-xem-đơn-được-giao mới tốn lượt đọc dấu sổ. */
