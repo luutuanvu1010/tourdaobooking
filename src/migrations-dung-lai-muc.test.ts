@@ -167,7 +167,7 @@ const fkCheck = (db: DatabaseSync) => all(db, "PRAGMA foreign_key_check");
 interface Check { code: string; sql: string; level: string; mode?: "rows" }
 const { CHECKS } = (await import(new URL("../scripts/audit-checks.mjs", import.meta.url).href)) as { CHECKS: Check[] };
 /** Kiểm định kỳ mức «fail» khác 0 — đúng cách scripts/audit-invariants.mjs đọc kết quả. */
-const auditDo = (db: DatabaseSync, boQua: ((c: Check) => boolean) | null = null): string[] => CHECKS.filter((c) => c.level === "fail" && !c.code.startsWith("R-XH-") /* đọc bảng của 0244, không áp ở đây */ && !(boQua && boQua(c))).flatMap((c) => {
+const auditDo = (db: DatabaseSync, boQua: ((c: Check) => boolean) | null = null): string[] => CHECKS.filter((c) => c.level === "fail" && !c.code.startsWith("R-XH-") && c.code !== "R-PTY-18" /* đọc bảng, cột `purged_at` của 0244, không áp ở đây; R-PTY-18 có bài riêng ở audit-invariants.test.ts */ && !(boQua && boQua(c))).flatMap((c) => {
   const rows = all<Record<string, unknown>>(db, c.sql.replace(/\s+/g, " ").trim());
   const n = c.mode === "rows" ? rows.length : Number(Object.values(rows[0] ?? { n: 0 })[0]);
   return n > 0 ? [`${c.code}=${n}`] : [];
