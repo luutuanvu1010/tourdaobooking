@@ -1,10 +1,11 @@
 # ADR-0290 — Phiếu công nợ của đơn cách cũ trừ tiền Tour Đảo đã trả lại để khớp sổ
 
-- **Trạng thái:** **accepted 2026-12-26**, trong đúng phạm vi mục 1, 2, 3 của phần Quyết định. Hai câu hỏi đã trình chủ dự án và câu trả lời, nguyên văn:
+- **Trạng thái:** **accepted 2026-12-26**, trong đúng phạm vi mục 1, 2, 3, 4, 6 của phần Quyết định. Ba câu hỏi đã trình chủ dự án và câu trả lời, nguyên văn:
   - «Bạn đồng ý cho tôi sửa cách tính này trên Phiếu của đơn cũ, trong bản 3.121 chứ?», kèm lời giải thích: Phiếu trừ khoản Công ty đã trả để khớp sổ; chỉ có thể đổi số ở đơn đã có khoản «Công ty trả». Trả lời: **«ok»**.
   - «Bạn đồng ý cho tôi sửa cả trường hợp trả tiền bằng yêu cầu điều chỉnh «Quyết toán (nộp / trả)» trên Phiếu của đơn cũ, trong bản 3.122 chứ?» Trả lời: **«sửa luôn»**.
+  - «Bạn duyệt cả hai điểm 1 và 2 cho bản 3.123 chứ?», kèm hai điểm: (1) «Đơn đã từng được trả lại tiền thì Phiếu luôn theo số trên sổ, kể cả khi có điều chỉnh khác. Số phải trả, mã QR và việc mở vé của các đơn này có thể đổi theo»; (2) «Đối tác vừa mua vừa là nhà cung cấp: tiền Công ty trả được trừ vào khoản còn nợ họ trên Phiếu trước, phần dư tính là trả tiền dịch vụ họ cung cấp. Còn một ca hiếm Phiếu vẫn lệch sổ, nên với nhóm này Kế toán vẫn cần đối chiếu Sổ công nợ». Trả lời: **«duyệt cả hai điểm, chạy trọn bộ kiểm luôn»**. Điểm 1 là mục 4, điểm 2 là mục 6 dưới đây.
 
-  Văn bản này AI soạn SAU các câu trả lời; các ý ghi (người soạn) và mục «Câu còn mở» chưa được hỏi riêng.
+  Văn bản này AI soạn; mục 5, 7 (người soạn) chỉ là cách hiện và chỗ đặt mã; mục «Câu còn mở» chủ chưa quyết.
 - **Loại:** việc lớn (tiền). **Cửa:** hai chiều; không migration, không ô quyền mới, không loại dòng sổ mới, không sửa dòng dữ liệu nào.
 - **Số:** 0290 (26/12/2026: 0288, 0289 đã vào bản chính). Phát hành ở bản 3.123: số 3.121, 3.122 nhắc trong hai câu hỏi đã dùng cho việc khác («Xoá hẳn» đơn, trang đơn của Đối tác).
 - **Quan hệ với quyết định cũ:** **bổ sung** ADR-0182 Đ1 mục 7, 9 và ADR-0280 Đ3 mục 2 (công thức «Đã thu» của đơn cách cũ chưa nói tới lần Công ty trả lại đối tác). **Không đụng** ADR-0283 Đ7 (đơn theo cách ghi sổ mới đã đọc từ sổ), ADR-0281 (tiền nộp trước không trả bằng «Công ty trả» được).
@@ -20,9 +21,9 @@ Nguyên nhân: công thức chỉ thấy tiền đối tác đang giữ (tối �
 1. Ở đơn của đối tác theo **cách cũ**, Công nợ còn lại trên Phiếu **trừ khoản «Công ty trả»** cho đối tác, để khớp sổ. Phần đã được công thức tính rồi thì không tính lần nữa.
 2. Tiền trả lại ghi bằng **yêu cầu điều chỉnh loại «Quyết toán (nộp / trả)»** có người thứ hai duyệt cũng được trừ như mục 1.
 3. Đơn **chưa có lần trả lại nào** (theo mục 1, 2): mọi số trên Phiếu giữ nguyên. Đơn theo cách ghi sổ mới giữ nguyên.
-4. (người soạn) Đơn đã có lần trả lại thì Phiếu theo sổ cả ở các điều chỉnh khác của đối tác, trước hay sau lần trả («Tiền chưa nộp về công ty», «Hoàn khách», «Giảm giá do bên đặt chịu», hoa hồng). Không theo thì trả hết số sổ đang nợ xong, Phiếu lại đòi thêm hoặc còn báo nợ.
+4. Đơn đã có lần trả lại (kể cả lần trả đó về sau bị đảo) thì Phiếu theo sổ cả ở các điều chỉnh khác của đối tác, trước hay sau lần trả («Tiền chưa nộp về công ty», «Hoàn khách», «Giảm giá do bên đặt chịu», hoa hồng). Không theo thì trả hết số sổ đang nợ xong, Phiếu lại đòi thêm hoặc còn báo nợ.
 5. (người soạn) Phiếu và thẻ «Đối tác nợ» hiện dòng «Tour Đảo đã trả lại đối tác» như đơn theo cách ghi sổ mới; «Đã thu» là số trước khi trừ tiền trả. Tổng công nợ − Đã thu + dòng đó = Công nợ còn lại.
-6. (người soạn) Đối tác cũng là nhà cung cấp của đơn: tiền trả bù số Tour Đảo nợ lại trên Phiếu trước, phần còn lại là trả giá vốn, không vào Phiếu. Cùng cách với đơn theo cách ghi sổ mới (SYSTEM-DESIGN §16, dòng ADR-0283 Đ7). Không tách thì trả giá vốn xong Phiếu đòi đối tác đúng số đó.
+6. Đối tác cũng là nhà cung cấp của đơn: tiền trả bù số Tour Đảo nợ lại trên Phiếu trước, phần còn lại là trả giá vốn, không vào Phiếu. Cùng cách với đơn theo cách ghi sổ mới (SYSTEM-DESIGN §16, dòng ADR-0283 Đ7). Không tách thì trả giá vốn xong Phiếu đòi đối tác đúng số đó.
 7. (người soạn) Tính ở một chỗ, hàm «Công nợ đại lý»; mọi màn đọc hàm đó.
 
 ## Ví dụ «xong khi»
@@ -55,4 +56,5 @@ Nguyên nhân: công thức chỉ thấy tiền đối tác đang giữ (tối �
 
 ## Câu còn mở (chưa hỏi chủ, chưa làm)
 
-- Đơn cách cũ **chưa có lần trả lại nào** mà có điều chỉnh «Tiền chưa nộp về công ty», «Hoàn khách» hoặc «Giảm giá do bên đặt chịu» sau bước «Đối tác đã trả đủ»: Phiếu vẫn không theo sổ, như bản đang chạy. Ví dụ: ca 1 trước khi trả, điều chỉnh đối tác nợ thêm 30.000 ₫ thì sổ ghi −22.500 ₫, Phiếu vẫn ghi −52.500 ₫. Có sửa luôn không?
+- Đơn cách cũ **chưa có lần trả lại nào** mà có điều chỉnh «Tiền chưa nộp về công ty», «Hoàn khách» hoặc «Giảm giá do bên đặt chịu» sau bước «Đối tác đã trả đủ»: Phiếu vẫn không theo sổ, như bản đang chạy. Ví dụ: ca 1 trước khi trả, điều chỉnh đối tác nợ thêm 30.000 ₫ thì sổ ghi −22.500 ₫, Phiếu vẫn ghi −52.500 ₫. Có sửa luôn không? (26/12/2026 đã nêu với chủ, đề nghị để bản sau.)
+- Người kiểm độc lập lượt ba (26/12/2026, commit `456aa1eec`) nêu thêm, để bản sau: (a) đối tác kiêm nhà cung cấp, trả từng phần xen điều chỉnh «Tiền chưa nộp về công ty»: sổ ròng 0 mà Phiếu ghi đối tác nợ 77.500 ₫, hệ quả của mục 6; (b) gỡ khoản nộp ghi nhầm bằng điều chỉnh Quyết toán thì Phiếu hiện là «đã trả lại» dù Công nợ còn lại vẫn đúng; (c) nộp trước, được trả lại rồi điều chỉnh đối tác đang giữ tiền thì «Đã thu» có thể âm.

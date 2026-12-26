@@ -44,6 +44,7 @@ Lùi về mã 3.122 bất cứ lúc nào, không đụng dữ liệu: bản này
 ### E. Còn mở
 
 - Đơn cách cũ chưa có lần trả lại nào mà có điều chỉnh «Tiền chưa nộp về công ty», «Hoàn khách», «Giảm giá do bên đặt chịu» sau bước «Đối tác đã trả đủ»: Phiếu vẫn khác sổ như bản đang chạy (câu còn mở của ADR-0290).
+- Đối tác kiêm nhà cung cấp: còn ca hiếm Phiếu khác sổ (ADR-0290, «Câu còn mở»); trước khi thu hay trả tiền nhóm này, Kế toán đối chiếu Sổ công nợ.
 - Đơn đã «Hoàn thành» mà điều chỉnh làm đối tác nợ thêm: chỉ thấy ở thẻ «Tiền đang giữ».
 - Bài Hướng dẫn Kế toán chưa có mục về hai thẻ (chủ chọn «Để làm sau»).
 

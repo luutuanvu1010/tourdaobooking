@@ -252,3 +252,9 @@ Mục «Phiếu của đơn cách cũ trừ khoản «Công ty trả»» ở tr�
 - **«Xoá hẳn» đơn và thẻ:** `src/xoa-han-don-the-doi-tac-no.test.ts`, cho cả đơn cách cũ và cách mới. Đối tác có bốn đơn, xoá hẳn đơn đã có «Công ty trả» và đơn có khoản nộp chờ: hai đơn đó rời thẻ, Phiếu và sổ, hai đơn còn lại không đổi số nào, vẫn trả tiếp được; xoá đơn duy nhất thì đối tác rời cả hai thẻ, hạn mức hết nợ.
 - **Trang đơn của Đối tác (ADR-0289) khi đơn đã có khoản trả lại:** tên nút chọn theo số nợ của Phiếu nên tự đúng: còn được trả lại hoặc đã trả hết ⇒ «Xem phiếu công nợ», không mã QR; nợ tăng lại sau lần trả ⇒ «Quét QR thanh toán» kèm mã. Có ba bước trong kịch bản Chrome của thẻ.
 - **Kết quả kiểm ở `c0bfea4b4`** (người thi công chạy, CHƯA có người kiểm độc lập): typecheck 0; `npm test` 13.283 bài, 13.279 đạt, 0 đỏ, 4 việc để dành; e2e 18/18; Chrome thẻ 38 bước, sổ cách mới 12, nộp trước 8, đều đạt. Phép thử ngẫu nhiên 12 hạt, mỗi hạt so hai bản mã với đúng mã 3.122 đang chạy: đơn chưa có lần trả lại và đơn cách mới không đổi số nào; đơn đã có lần trả lại thì Phiếu bằng sổ.
+
+## Lượt kiểm thứ ba (26/12/2026, trên `456aa1eec`)
+
+- **Tiền (người kiểm độc lập): đạt có điều kiện**, điều kiện là chủ duyệt mục 4 và 6 của ADR-0290. Đơn đã có lần trả: 608 lượt đối chiếu, không lượt nào lệch sổ (không tính đối tác kiêm nhà cung cấp); 6.458 lượt đơn chưa có lần trả hoặc đơn cách mới y nguyên mã 3.122. `npm test` thoát 0. Các điểm để bản sau ghi ở «Câu còn mở» của ADR-0290.
+- **Giao diện: đạt**, không còn mục Nặng; bốn kịch bản Chrome thoát 0. Ba điểm nhỏ để bản sau: «Đã thu» trên Phiếu và trang đơn khác nhau khi có điều chỉnh sau lần trả; khoảng cách trong hàng ở 390; dòng «Cần trả lại» của bảng tham chiếu còn ghi «chỉ dùng trên nút lọc».
+- **Chủ duyệt** cả hai mục 4 và 6: «duyệt cả hai điểm, chạy trọn bộ kiểm luôn».
