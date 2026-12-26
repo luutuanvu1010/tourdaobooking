@@ -24,6 +24,11 @@ test("bản sao có đơn thử ở thùng rác: xoá hẳn trọn, đơn khác 
     if (tien) assert.equal((await w.call("POST", `/api/orders/${ids[i]}/payments`, { as: A, body: { soTien: tien, hinhThuc: "CASH", nguoiThu: "toi" } })).status, 201);
   }
   for (const id of ids.slice(0, 2)) assert.equal((await w.call("POST", `/api/orders/${id}/xoa`, { as: SUP, body: { lyDo: "Đơn thử" } })).status, 200);
+  // Loại khác đơn (ADR-0291): một đặc điểm không ai dùng (xoá hẳn được) và một dịch vụ còn đơn dùng (bị từ chối, vẫn ĐẠT).
+  w.sqlite.exec(`INSERT INTO ctl_attribute (code, name, sort_order, active, created_at, updated_at) VALUES ('XH_BS', 'Tên Bí Mật', 1, 0, 'x', 'x');
+    INSERT INTO ctl_attribute_trash (id, attribute_code, deleted_at, deleted_by, created_at, updated_at) VALUES ('t1', 'XH_BS', '2026-12-26T00:00:00.000Z', '${SUP}', 'x', 'x');
+    INSERT OR REPLACE INTO catalog_override (code, hidden, updated_at, updated_by) VALUES ('ZB1', 1, 'x', '${SUP}');
+    INSERT INTO ctl_service_trash (id, catalog_code, deleted_at, deleted_by, created_at, updated_at) VALUES ('t2', 'ZB1', '2026-12-26T00:00:00.000Z', '${SUP}', 'x', 'x');`);
   const tam = mkdtempSync(join(tmpdir(), "ban-sao-"));
   try {
     mkdirSync(join(tam, "d1"));
@@ -42,9 +47,12 @@ test("bản sao có đơn thử ở thùng rác: xoá hẳn trọn, đơn khác 
     assert.match(r.stdout, /donOThungRac: 2\n/);
     assert.match(r.stdout, /daXoaHan: 2\n/);
     assert.match(r.stdout, /donKhacKhongDoi: true/);
-    assert.doesNotMatch(r.stdout, /Khách Bản Sao|0912345678|TD-\d/);
+    assert.match(r.stdout, /"dac_diem":\{"oThungRac":1,"daXoaHan":1,/);
+    assert.match(r.stdout, /"dich_vu":\{"oThungRac":1,"daXoaHan":0,"conDung":\{"còn n đơn đang dùng/);
+    assert.match(r.stdout, /donConLaiKhongDoiSauLoaiKhac: true/);
+    assert.doesNotMatch(r.stdout, /Tên Bí Mật|Khách Bản Sao|0912345678|TD-\d/);
     // Bản sao không có đơn nào ở thùng rác: chưa thử được gì ⇒ KHÔNG được báo ĐẠT.
-    const duLieu = readFileSync(join(tam, "d1/du-lieu.sql"), "utf8").split("\n").filter((d) => !d.startsWith('INSERT INTO "ord_order_trash"')).join("\n");
+    const duLieu = readFileSync(join(tam, "d1/du-lieu.sql"), "utf8").split("\n").filter((d) => !/^INSERT INTO "\w+_trash"/.test(d)).join("\n");
     writeFileSync(join(tam, "d1/du-lieu.sql"), duLieu);
     const rong = spawnSync("node", ["scripts/thu-xoa-han-tren-ban-sao.mjs", "--thu-muc", tam], { cwd: GOC, encoding: "utf8" });
     assert.equal(rong.status, 1, rong.stdout);

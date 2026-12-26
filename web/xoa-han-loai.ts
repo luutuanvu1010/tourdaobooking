@@ -69,6 +69,8 @@ export async function hopXoaHanLoai(muc: readonly MucXoaHan[], opener: HTMLEleme
     ),
     loi,
   );
+  const tieuDeHop = document.querySelector(".sheet-title"); // có mục đứng ngoài lượt thì câu hỏi nêu đúng số sẽ xoá
+  if (tieuDeHop && seXoa.length < muc.length) tieuDeHop.textContent = seXoa.length === 1 ? `Xoá hẳn «${seXoa[0]!.ten}»?` : `Xoá hẳn ${seXoa.length} mục?`;
   chot.disabled = false;
   lyDo.focus();
   for (const o of [lyDo, pin, chungTu]) o.addEventListener("input", () => { loi.hidden = true; });

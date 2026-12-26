@@ -142,6 +142,7 @@ function veLoc(): void {
     return b;
   });
   replaceChildren(locEl, ...nut);
+  locEl.hidden = false;
   if (coTieuDiem) nut.find((b) => b.dataset.loc === loc)?.focus();
   // Ô tìm: ẩn dòng không khớp trong từng khối; đang tìm thì khối có dữ liệu mà không còn dòng nào khớp cũng ẩn, và cả trang không khớp thì hiện một câu.
   const tim = timEl.value;

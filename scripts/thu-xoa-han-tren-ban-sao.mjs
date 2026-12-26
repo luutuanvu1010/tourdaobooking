@@ -2,6 +2,7 @@
 // KHÔNG gọi mạng, KHÔNG chạm bản chạy thật: đọc một tệp sao lưu đã mã hoá (scripts/sao-luu.mjs), nạp vào cơ sở dữ liệu tạm trong máy, rồi:
 //   1. áp các migration chưa có của mã mới;            2. soát dữ liệu trước;
 //   3. xoá hẳn MỌI đơn đang ở «Dữ liệu đã xoá» của BẢN SAO, bằng đúng lệnh của Nền tảng;
+//   3b. (ADR-0291) xoá hẳn mọi bản ghi khác ở «Dữ liệu đã xoá» mà máy chủ cho phép, từng loại; bản ghi còn được dùng thì đếm theo lý do (đúng luật, không phải lỗi);
 //   4. soát dữ liệu sau; so mọi bảng: dòng của đơn khác phải còn nguyên; công nợ của đơn khác không đổi.
 // Bản sao chưa mã hoá xoá ngay khi xong. Khối «DÁN CHO AI» chỉ có số đếm và mã luật, không tên, không số điện thoại, không mã đơn.
 // Dùng: node scripts/thu-xoa-han-tren-ban-sao.mjs "<tệp .tar.gz.enc>"      (bài tự kiểm: --thu-muc <thư mục có d1/*.sql>)
@@ -11,6 +12,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { CHECKS, demViPham } from "./audit-checks.mjs";
 import { BIEN_MAT_KHAU, KEYCHAIN, TEP_D1, THAM_SO_OPENSSL } from "./sao-luu-lib.mjs";
+import { KHAI } from "./xoa-han/khai.mjs";
 import { world } from "../tests/audit/harness.mjs";
 import { hashPin } from "../src/modules/staff/password.ts";
 import { loXoaHet } from "../src/shared/ban-dung-thu.ts";
@@ -48,7 +50,8 @@ try {
   const co = db.prepare("SELECT 1 AS co FROM sqlite_master WHERE name = 'd1_migrations'").get() ? new Set(db.prepare("SELECT name FROM d1_migrations").all().map((r) => r.name)) : null;
   // Bản xuất thiếu sổ migration: nhận theo dấu vết của chính 0243 (bản chạy thật 3.120 đã có mọi tệp trước nó).
   const daCo = db.prepare("SELECT 1 AS co FROM pragma_table_info('orders') WHERE name = 'purged_at'").get();
-  const them = readdirSync(MIG).filter((f) => f.endsWith(".sql")).sort().filter((f) => (co ? !co.has(f) : !daCo && f.endsWith("_xoa_han_don.sql")));
+  const daCoLoai = db.prepare("SELECT 1 AS co FROM sqlite_master WHERE name = 'aud_purge_ticket'").get();
+  const them = readdirSync(MIG).filter((f) => f.endsWith(".sql")).sort().filter((f) => (co ? !co.has(f) : (!daCo && f.endsWith("_xoa_han_don.sql")) || (!daCoLoai && f.includes("_xoa_han_moi_loai"))));
   for (const f of them) db.exec(readFileSync(new URL(f, MIG), "utf8"));
   kq.migrationApThem = them.join(", ") || "(không có)";
   db.exec("PRAGMA foreign_keys = ON");
@@ -89,16 +92,40 @@ try {
   }
   kq.daXoaHan = daXoa;
   kq.boQua = lyDo;
+  kq.donKhacKhongDoi = khac() === khacTruoc; // so TRƯỚC khi xoá các loại khác: chuyến, hồ sơ trong phép so này sẽ bị xoá ở bước dưới
+  // ---- 3b. Loại khác đơn. Đơn còn sống không được đổi một dòng nào (trừ dòng cấu hình riêng của mục bị xoá, không thuộc đơn). ----
+  const donSong = () => JSON.stringify(bang.filter((b) => !["audit_log", "ord_purge_log"].includes(b)).map((b) => db.prepare(`SELECT * FROM "${b}" WHERE order_id IS NOT NULL ORDER BY rowid`).all()).concat([db.prepare("SELECT * FROM orders ORDER BY id").all(), db.prepare("SELECT * FROM v_bil_party_balance ORDER BY 1, 2, 3").all()]));
+  const donSongTruoc = donSong();
+  kq.loaiKhac = {};
+  let hongLoai = 0, xoaLoai = 0;
+  for (const [loai, k] of Object.entries(KHAI)) {
+    const con = () => db.prepare(`SELECT t.${k.cotDau} AS ma FROM ${k.dau} t JOIN ${k.goc} g ON g.${k.khoa} = t.${k.cotDau} WHERE t.restored_at IS NULL AND g.purged_at IS NULL`).all().map((r) => r.ma);
+    const ds = con();
+    if (ds.length === 0) continue;
+    const dem1 = { oThungRac: ds.length, daXoaHan: 0, conDung: {} };
+    for (let i = 0; i < ds.length; i += TOI_DA_XOA_HAN) {
+      const r = await goi("/api/xoa-han", { loai, ma: ds.slice(i, i + TOI_DA_XOA_HAN), lyDo: "Thử trên bản sao", pin: PIN, xacNhanChungTu: true });
+      dem1.daXoaHan += r.daXoa.length;
+      for (const b of r.boQua) {
+        if (!b.lyDo.startsWith("Chưa xoá hẳn được")) hongLoai++;
+        const c = b.lyDo.replace(/^[^:]*: /, "").replace(/\d+/g, "n").slice(0, 110);
+        dem1.conDung[c] = (dem1.conDung[c] ?? 0) + 1;
+      }
+    }
+    xoaLoai += dem1.daXoaHan;
+    kq.loaiKhac[loai] = dem1;
+  }
+  kq.donConLaiKhongDoiSauLoaiKhac = donSong() === donSongTruoc;
+  kq.loaiKhacHong = hongLoai;
   // Đơn bị bỏ qua vẫn thuộc `chon` nên không vào phép so; đơn NGOÀI thùng rác phải y nguyên.
   const loiSau = soat();
   const loiMoi = Object.fromEntries(Object.entries(loiSau).filter(([k, n]) => n > (loiTruoc[k] ?? 0)));
   kq.soatTruoc = loiTruoc; kq.loiMoiSauKhiXoa = loiMoi;
   kq.dongMoCoi = `${moCoiTruoc} → ${moCoi()}`;
-  kq.donKhacKhongDoi = khac() === khacTruoc;
-  kq.nhatKyKhongMat = dem("SELECT count(*) AS n FROM audit_log") >= nhatKyTruoc + daXoa;
-  kq.veXoaConLai = dem("SELECT count(*) AS n FROM ord_purge_ticket");
-  dat = Object.keys(loiMoi).length === 0 && moCoi() <= moCoiTruoc && kq.donKhacKhongDoi && kq.nhatKyKhongMat && kq.veXoaConLai === 0 && daXoa === chon.length && chon.length > 0;
-  if (chon.length === 0) kq.loi = "bản sao không có đơn nào ở «Dữ liệu đã xoá» nên chưa thử được gì";
+  kq.nhatKyKhongMat = dem("SELECT count(*) AS n FROM audit_log") >= nhatKyTruoc + daXoa + xoaLoai;
+  kq.veXoaConLai = dem("SELECT (SELECT count(*) FROM ord_purge_ticket) + (SELECT count(*) FROM aud_purge_ticket) AS n");
+  dat = Object.keys(loiMoi).length === 0 && moCoi() <= moCoiTruoc && kq.donKhacKhongDoi && kq.nhatKyKhongMat && kq.veXoaConLai === 0 && daXoa === chon.length && hongLoai === 0 && kq.donConLaiKhongDoiSauLoaiKhac && chon.length + Object.keys(kq.loaiKhac).length > 0;
+  if (chon.length + Object.keys(kq.loaiKhac).length === 0) kq.loi = "bản sao không có bản ghi nào ở «Dữ liệu đã xoá» nên chưa thử được gì";
 } catch (e) {
   dat = false;
   kq.loi = String(e?.message ?? e).slice(0, 300);
