@@ -71,9 +71,11 @@ Sửa bề mặt theo người chấm giao diện (lượt chấm trên `557b1c9
 | Mục | Trạng thái | Commit | Ghi chú |
 |---|---|---|---|
 | Bài đỏ `can-thu-khach.test.ts` (ba lần hỏi vai ở trang đơn) | xong | 056ee8ce9 | một hàm `chiXemDonDuocGiao`, ba nơi gọi; bài siết từ hai chỗ hỏi vai xuống một |
-| G1 vùng chạm số điện thoại · G2 «⋯» canh phải · G3 đơn huỷ bớt câu, nút viền, không «Chưa xếp xe» · G5 câu trên mã QR · G7 tên đọc nút gập | xong | commit «Sửa bề mặt theo người chấm giao diện…» | G7 sửa ở `.gap-nut` chung nên mọi nút gập đều hưởng; G5 là chữ của ADR-0287, ghi «Chữ chờ chủ duyệt» |
+| G3 (một phần): đơn huỷ không câu quyền sửa / huỷ, nút «Biên lai khách lẻ» viền, không «Chưa xếp xe» ở đơn huỷ và Hoàn thành · G5 câu trên mã QR · G7 tên đọc nút gập | xong | commit «Sửa bề mặt theo người chấm giao diện…» | G5 là chữ của ADR-0287, ghi «Chữ chờ chủ duyệt» |
 | G6 thẻ Đối tác ẩn dòng phụ 0 ₫ | xong | commit «Thẻ đơn của Đối tác…» | gói trang Đơn hàng 129.912 / 129.921 byte |
-| G4 tên nút theo việc phiếu có mã QR | xong ở TRANG ĐƠN | 3238af050 | cờ `noDoiTac.coQr`; danh sách Đơn hàng CHƯA (cần câu đọc khoản nộp chờ cho cả trang) |
+| G1 vùng chạm số điện thoại · G2 «⋯» canh phải | ĐỂ BẢN SAU, đã hoàn nguyên | commit «Hoàn nguyên G1, G2, G4…» | hai luật CSS mới làm bài «số luật bố cục riêng không vượt trần» đỏ (1983 > 1981; trần chỉ được hạ) và G2 đụng dòng CSS bài CT-2 khoá. Làm lại bằng lớp của khung |
+| G3 phần câu «Đánh dấu được khi đơn đã xác nhận» ở đơn huỷ | ĐỂ BẢN SAU, đã hoàn nguyên | như trên | bài CT-6 khoá nguyên lời gọi `khoiNhapKeToan(order.id, nhapKt, hangXacNhan)` |
+| G4 tên nút theo việc phiếu có mã QR | ĐỂ BẢN SAU, đã hoàn nguyên (revert 3238af050) | như trên | thêm `noDoiTac.coQr` làm 15 bài «đơn dấu 0 không đổi» đỏ (dữ liệu gửi của đơn cách cũ phải y nguyên) và bài «nút phiếu công nợ: tên theo nợ». Cần chủ quyết cách đưa cờ mà không đổi dữ liệu đơn cách cũ |
 
 Người chấm nêu, KHÔNG làm ở lượt này (ghi để chủ biết): màn Sửa đơn của Đối tác chưa có số trả Tour Đảo (chỉ có khi tạo mới); «Bạn trả Công ty» ở Tạo đơn khác tên «Bạn còn phải trả Tour Đảo»; số Đối tác phải trả chưa nổi nhất ở Tạo đơn; T6, T8, T9, M3 có từ trước.
 

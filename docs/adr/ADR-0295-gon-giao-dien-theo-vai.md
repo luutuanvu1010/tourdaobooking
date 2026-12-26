@@ -76,11 +76,12 @@
 
 ### Sửa bề mặt theo người chấm giao diện (27/12/2026; không đổi quyết định nào ở trên)
 
-- **Tên nút mở phiếu theo việc phiếu có mã QR (bổ sung Đ-D1).** Bản đầu chọn tên theo số nợ; đơn còn nợ mà khoản nộp đang chờ đã đủ thì phiếu không có mã nhưng nút vẫn tên «Quét QR thanh toán». Nay `GET /api/orders/:id/payments` gửi `noDoiTac.coQr` (cùng «trần nộp» và cùng điều kiện tài khoản nhận tiền với route phiếu); trang đơn đọc cờ: có mã «Quét QR thanh toán», không mã «Xem phiếu công nợ». Nút trên hàng của danh sách Đơn hàng CHƯA theo cờ này (vẫn theo số nợ).
-- **Đơn đã huỷ (bổ sung Đ-A, Đ-C8):** không còn câu quyền «… mới được sửa, xác nhận hoặc huỷ đơn này», không câu «Đánh dấu được khi đơn đã xác nhận.»; nút «Biên lai khách lẻ» là nút viền; «Chưa xếp xe» không hiện ở đơn huỷ và đơn Hoàn thành.
+- **CHƯA LÀM, để bản sau — tên nút mở phiếu theo việc phiếu có mã QR (bổ sung Đ-D1).** Hiện tên chọn theo số nợ; đơn còn nợ mà khoản nộp đang chờ đã đủ thì phiếu không có mã nhưng nút vẫn tên «Quét QR thanh toán». Đã thử gửi cờ `noDoiTac.coQr` ở `GET /api/orders/:id/payments` rồi hoàn nguyên: thêm trường làm đổi dữ liệu gửi của đơn cách cũ (15 bài «đơn dấu 0 không đổi» đỏ). Cần chủ quyết cách đưa cờ.
+- **CHƯA LÀM, để bản sau:** vùng chạm của liên kết gọi số điện thoại khách; «⋯» đứng một mình ở khổ hẹp canh phải (hai luật CSS mới vượt trần số luật bố cục riêng, trần chỉ được hạ); câu «Đánh dấu được khi đơn đã xác nhận.» ở đơn đã huỷ.
+- **Đơn đã huỷ (bổ sung Đ-A, Đ-C8):** không còn câu quyền «… mới được sửa, xác nhận hoặc huỷ đơn này»; nút «Biên lai khách lẻ» là nút viền; «Chưa xếp xe» không hiện ở đơn huỷ và đơn Hoàn thành.
 - **Thẻ đơn của tài khoản Đối tác (bổ sung Đ-E5):** dòng phụ 0 ₫ («Đã trả 0 ₫», «Tour Đảo đã thu hộ tiền mặt 0 ₫») không hiện.
 - **Câu trên mã QR (sửa chữ của ADR-0287, chờ chủ xem):** «Chuyển đúng số này (cũng là số trên mã QR), không chuyển theo «Công nợ còn lại».» bỏ vế sau, vì dòng «Công nợ còn lại» nay nằm trong mục gập đóng sẵn (Đ-D2).
-- Liên kết gọi số điện thoại khách có vùng chạm cao bằng mức tối thiểu; «⋯» đứng một mình ở khổ hẹp canh phải; dấu + / − của nút gập («Lịch sử»…) không còn bị trình đọc màn hình đọc thành tên nút.
+- Dấu + / − của nút gập («Lịch sử»…) không còn bị trình đọc màn hình đọc thành tên nút.
 
 ## Chữ chờ chủ duyệt (người soạn đặt, chưa có trong bảng tham chiếu trước đợt này)
 

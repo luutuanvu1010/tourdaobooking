@@ -440,7 +440,7 @@ function kv(label: string, value: string | null, cls = "", so = false): HTMLElem
 const kvSo = (label: string, value: string | null, cls = ""): HTMLElement => kv(label, value, cls, true);
 
 /** Số điện thoại khách: bấm là gọi, như ở danh sách Đơn hàng và Trang chủ. */
-const dongSdtKhach = (sdt: string): HTMLElement => (sdt ? cap("Số điện thoại", h("a", { class: "sdt-goi", href: `tel:${sdt.replace(/[^\d+]/g, "")}` }, sdt)) : kv("Số điện thoại", null));
+const dongSdtKhach = (sdt: string): HTMLElement => (sdt ? cap("Số điện thoại", h("a", { href: `tel:${sdt.replace(/[^\d+]/g, "")}` }, sdt)) : kv("Số điện thoại", null));
 
 // ---- người phụ trách (v1.0, Task 8) ----
 // null = chưa có người phụ trách; undefined = CHƯA BIẾT (lời gọi lỗi) — xem handlerControls; HANDLER_HIDDEN = người xem không được biết (Đối tác, Thực tập — `hoiDuocNguoiPhuTrach`): ẩn cả khối
@@ -2000,7 +2000,7 @@ function render(order: Order, history: AuditEntry[], canModify: boolean, handler
       // ADR-0295 C7: đơn chưa đánh dấu thì khối «Phần mềm kế toán» chỉ dành cho người đánh dấu được (Kế toán, Quản trị hệ thống); đã đánh dấu thì ai xem được vẫn thấy (ADR-0060).
       // CT-6 (bản vẽ 1280): «Người phụ trách», «Hướng dẫn viên» ngay dưới «Thanh toán»; «Phần mềm kế toán» cuối cột phụ. Điện thoại: cột phụ lên trước nên hai khối vẫn đứng
       // ngay sau Thanh toán như trước. Từ 800 cột phụ dính khi cuộn: cột phụ cao hơn màn thì phần dưới chỉ thấy khi cuộn tới cuối trang (kế hoạch: đo ở Task 12).
-      [tienCard(order), ...phuTrach, nhapKt && (nhapKt.coTheGhi || nhapKt.hienTai?.daNhap) ? khoiNhapKeToan(order.id, nhapKt, hangXacNhan, order.status === "cancelled") : null],
+      [tienCard(order), ...phuTrach, nhapKt && (nhapKt.coTheGhi || nhapKt.hienTai?.daNhap) ? khoiNhapKeToan(order.id, nhapKt, hangXacNhan) : null],
     ),
     sendEl,
   );

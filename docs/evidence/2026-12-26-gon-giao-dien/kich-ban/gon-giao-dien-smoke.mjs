@@ -145,7 +145,7 @@ try {
       assert.equal(await p.ev(`document.querySelector('[data-khoi="khach-hang"] a[href^="tel:"]')?.getAttribute('href')`), "tel:0903300011");
     }],
     ["KT", "no", `/order?id=${don.no}`, async (t) => { co(t, "Tổng cộng", "Đối tác nợ Tour Đảo", "mới được sửa hoặc huỷ đơn này", "Phần mềm kế toán"); khong(t, "Khách hàng đã trả trước", "Tổng giá đại lý", "Số khách thì bạn sửa được"); assert.equal(dem(t, "⋯ rồi chọn"), 1); }],
-    ["BH", "huy", `/order?id=${don.huy}`, async (t) => { khong(t, "Chờ nhận", "Chờ Bán hàng nhận", "Chọn Hướng dẫn viên", "cần đủ trước khi xe chạy", "Chưa xếp xe", "Đánh dấu được khi đơn đã xác nhận"); co(t, "Đã huỷ", "1/3"); }], // G3: đơn huỷ không nhắc xếp xe, không nhắc đánh dấu
+    ["BH", "huy", `/order?id=${don.huy}`, async (t) => { khong(t, "Chờ nhận", "Chờ Bán hàng nhận", "Chọn Hướng dẫn viên", "cần đủ trước khi xe chạy", "Chưa xếp xe"); co(t, "Đã huỷ", "1/3"); }], // G3: đơn huỷ không nhắc xếp xe
     ["CHU", "huy", `/order?id=${don.huy}`, async (t, p) => {
       khong(t, "Chờ nhận", "Chờ Bán hàng nhận", "cần đủ trước khi xe chạy");
       await p.ev(`document.querySelector('[data-action="viec-khac"]').click()`); await sleep(500);

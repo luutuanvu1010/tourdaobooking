@@ -46,7 +46,7 @@ test("câu thiếu tên nhận ra được dù đơn mang dấu miễn danh sác
 
 test("trang đơn: vai không được xem đơn thấy đúng câu và lối ra, không phải «Tải lại đơn»; số khách bấm là gọi", () => {
   assert.match(don, /err\.status === 403 && err\.code === "forbidden"\) \{\n\s*if \(canAccessOrders\(staff!\)\) trangThaiToanTrang\("403", \{ trangCha: \{ nhan: "Đơn hàng", href: TRANG\.donHang\.duong \} \}\);/);
-  assert.match(don, /h\("a", \{ class: "sdt-goi", href: `tel:\$\{sdt\.replace/);
+  assert.match(don, /h\("a", \{ href: `tel:\$\{sdt\.replace/);
 });
 
 test("màn Tổ chức: không câu nào nói «không còn nợ» — dữ liệu của khối chỉ gồm đơn Trả sau", () => {
@@ -209,17 +209,8 @@ test("F1 (chủ 27/12/2026: «Hướng dẫn viên không mở «Biên lai khác
 // ---- Sửa bề mặt theo người chấm giao diện (27/12/2026, điều phối chuyển G1–G7) ----
 import { CHU_SO_MOI } from "./shared/so-luong-a-chu.ts";
 const css = doc("public/app.css");
-test("G1: liên kết gọi số điện thoại khách ở trang đơn có vùng chạm cao bằng mức chạm tối thiểu, bù lề để không xô hàng", () => {
-  assert.match(don, /h\("a", \{ class: "sdt-goi", href: `tel:/);
-  assert.match(css, /\.sdt-goi \{ display: inline-flex; align-items: center; min-height: var\(--tap-min\); margin-block: calc\(\(1lh - var\(--tap-min\)\) \/ 2\); \}/);
-});
-test("G2: «⋯» đứng một mình ở khổ hẹp vẫn canh phải", () => {
-  assert.match(css, /#actions > \.nut\.hh-viec-khac \{ flex: none; order: -1; margin-left: auto; \}/);
-});
-test("G3: đơn đã huỷ không còn câu quyền sửa / huỷ, không câu «Đánh dấu được khi đơn đã xác nhận»; «Chưa xếp xe» không hiện ở đơn huỷ và đơn Hoàn thành", () => {
+test("G3: đơn đã huỷ không còn câu quyền sửa / huỷ; «Chưa xếp xe» không hiện ở đơn huỷ và đơn Hoàn thành", () => {
   assert.match(don, /if \(a\.noPermission && !order\.deliveredAt && !daXoaDon && order\.status !== "cancelled"\) btns\.push\(h\("p", \{ class: "muted" \}, khongQuyenSuaText/);
-  assert.match(don, /khoiNhapKeToan\(order\.id, nhapKt, hangXacNhan, order\.status === "cancelled"\)/);
-  assert.match(doc("web/nhap-ke-toan-ui.ts"), /\} else if \(!donDaHuy\) \{\n\s*nut\.push\(h\("p", \{ class: "muted" \}, "Đánh dấu được khi đơn đã xác nhận\."\)\);/);
   assert.match(don, /if \(c\.xe\.length === 0 && order\.status !== "cancelled" && !order\.completedAt\) dong\.push\(kv\(nhan, CHUA_XEP_XE, "xe-don-dong"\)\);/);
 });
 test("G5: câu trên mã QR không còn trỏ tới dòng «Công nợ còn lại» đã nằm trong mục gập", () => {

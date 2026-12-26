@@ -1579,14 +1579,12 @@ body.login-page::before { content: ""; display: block; height: env(safe-area-ins
 @container trang (max-width: 559px) {
   #actions:not([data-chi="rong"]):has(> .hh-viec-khac) { flex-flow: row wrap; align-items: center; }
   #actions:has(> .hh-viec-khac) > * { flex: 1 1 100%; }
-  #actions > .nut.hh-viec-khac { flex: none; order: -1; margin-left: auto; } /* lề tự động: «⋯» đứng một mình (đơn huỷ, đơn đã xác nhận của Đối tác) vẫn ở mép phải */
+  #actions > .nut.hh-viec-khac { flex: none; order: -1; }
   #actions:has(> .hh-viec-khac) > :nth-child(1 of .nut:not([data-chi="rong"]):not(.hh-viec-khac)),
   #actions:has(> .hh-viec-khac):not(:has(> .nut:not([data-chi="rong"]):not(.hh-viec-khac))) > :nth-child(1 of p) { flex: 1 1 0; order: -2; }
 }
 /* Khối «Lịch sử» đóng sẵn: nút mở / đóng CHÍNH LÀ tên khối (chữ của tên khối, dấu + / − của .gap-nut). */
 body[data-khung-goc] .ls-gap .nut.gap-nut { padding-inline: 0; font: inherit; color: inherit; }
-/* Số điện thoại khách bấm là gọi: vùng chạm cao bằng mức tối thiểu, lề âm bù lại để hàng không cao thêm. */
-.sdt-goi { display: inline-flex; align-items: center; min-height: var(--tap-min); margin-block: calc((1lh - var(--tap-min)) / 2); }
 @media (min-width: 900px) {
   .cot-phu .pay-form .grid.two { grid-template-columns: minmax(0, 1fr); } /* hàng Kế toán (Công ty đã nhận / Thay / Ghi lần thu / Ghi bù) nằm trong cột phụ hẹp của khuôn Chi tiết (khung gốc): `.grid.two` chia theo KHUNG NHÌN nên ô mã bị bóp còn vài ký tự — trong cột hẹp xếp một cột */
 }
