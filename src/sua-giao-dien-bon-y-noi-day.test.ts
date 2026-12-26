@@ -57,7 +57,7 @@ test("ADR-0221: ô «Nơi đón» chỉ bị ẩn bởi lớp dd-an-het-luot —
 
 // 26/12/2026 (chủ dự án): tài khoản Đối tác không còn khối «Hoa hồng của bạn» ở trang đơn và nút phiếu đứng ngay dưới dòng công nợ của thẻ Thanh toán (bài src/trang-don-doi-tac-bo-tri.test.ts).
 // Đường `nutCuoi` / `traNutCuoi` của web/phan-doi-tac.ts giữ nguyên trong mã (không còn ai trao nút), các dòng so bên dưới vì vậy vẫn đúng.
-test("H3: tài khoản Đối tác — «Nhập khoản thu» chèn ngay sau dòng «Còn lại»; nút phiếu công nợ giao cho khối «Hoa hồng của bạn» và có đường trả về", () => {
+test("H3: tài khoản Đối tác — «Nhập khoản thu» chèn ngay sau dòng «Còn lại»; đường trao nút phiếu công nợ cho khối hoa hồng còn nguyên trong mã (từ ADR-0289 không còn dùng với Đối tác)", () => {
   assert.match(don, /kvSo\("Còn lại", vnd\(t\.conLai\), "strong"\)\);\n\s*sauConLai = rows\.length;/); // khung gốc (ADR-0222): dòng tiền của cột phụ dựng bằng kvSo (giá trị canh phải)
   assert.match(don, /if \(laDoiTac && sauConLai >= 0\) \{ ghiThu\.classList\.add\("pay-inline-sau-con-lai"\); rows\.splice\(sauConLai, 0, ghiThu\); if \(sauNoDoiTac >= sauConLai\) sauNoDoiTac \+= 1; \}/); // 26/12/2026: vị trí nút phiếu (ngay dưới dòng công nợ) dời theo khi chèn nút này phía trên
   assert.match(don, /initPhanDoiTac\(phanDoiTac, \{ nutCuoi: nutCongNoDoiTac,/);

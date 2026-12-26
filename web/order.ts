@@ -672,7 +672,8 @@ function badgeTrangThai(order: Order): HTMLElement {
 }
 
 // ---- Thanh toán (sổ tiền lượt 1 — ADR-0025, ADR-0026): số do billing tính; trình duyệt chỉ vẽ, ẩn/hiện nút theo cờ máy chủ gửi ----
-/** H3 (đặc tả 2026-11-20): nút phiếu công nợ của tài khoản Đối tác và chỗ gốc của nó trong thẻ Thanh toán — `render` trao cho khối «Hoa hồng của bạn» để dời xuống cuối khối đó. */
+/** H3 (đặc tả 2026-11-20): nút phiếu công nợ của tài khoản Đối tác và chỗ gốc của nó trong thẻ Thanh toán, để trao cho khối «Hoa hồng của bạn» dời xuống cuối khối đó. Từ ADR-0289 (26/12/2026)
+ * Đối tác không còn khối đó và nút đứng ngay dưới dòng công nợ, nên biến này luôn null; đường `nutCuoi` của web/phan-doi-tac.ts giữ nguyên, chưa gỡ. */
 let nutCongNoDoiTac: { el: HTMLElement; veCho: HTMLElement } | null = null;
 function tienCard(order: Order): HTMLElement {
   nutCongNoDoiTac = null;
@@ -680,7 +681,7 @@ function tienCard(order: Order): HTMLElement {
   moGhiThu = null;
   // Phí đưa đón Đợt C (ADR-0147 Đ3, ADR-0203 ĐB3): mục «Phí đưa đón» đứng TRÊN «Tạm tính» vì tạm tính đã gồm phí. Số do máy chủ tính và lưu; đơn nháp ghi «dự kiến»;
   // chặng thiếu mức ⇒ băng báo đúng câu 409 lúc xác nhận. Cổng tiền: route đơn chỉ trả đơn cho người qua `money.view` (hoặc nhánh người xét duyệt giữ tiền có chủ đích).
-  // ADR-0251 Q1.2: đơn phí bên đặt trả — phí không nằm trong tạm tính của khách nên các dòng phí rời thẻ này (hiện ở khối đối tác); câu lượt thiếu phí vẫn giữ.
+  // ADR-0251 Q1.2: đơn phí bên đặt trả — phí không nằm trong tạm tính của khách nên các dòng phí rời thẻ này (hiện ở khối đối tác); câu lượt thiếu phí vẫn giữ. Từ ADR-0289 tài khoản Đối tác không còn khối đối tác ở trang đơn: ở đơn CHƯA xác nhận dòng phí không hiện ở đâu với họ (đã nêu cho chủ dự án 26/12, chờ quyết).
   const phi = order.phiDuaDon ? dongPhiTrenDon(order.phiDuaDon, vnd) : null;
   const phiNgoai = order.phiBenDatTra;
   const rows: HTMLElement[] = [];

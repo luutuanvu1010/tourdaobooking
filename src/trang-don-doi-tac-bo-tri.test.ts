@@ -27,6 +27,7 @@ test("bố cục Đối tác chỉ DỜI khối «Thanh toán»: không ẩn, kh
   assert.doesNotMatch(than, /hidden/);
   assert.doesNotMatch(than, /\.remove\(\)/);
   assert.doesNotMatch(than, /replaceChildren|replaceWith/);
+  assert.doesNotMatch(than, /style|display|classList|setAttribute|toggleAttribute/, "hàm chỉ dời khối: không đụng kiểu, lớp hay thuộc tính của khối nào");
 });
 
 test("tài khoản Đối tác không còn khối «Hoa hồng của bạn» ở trang đơn; văn phòng giữ «Phần đối tác»", () => {
@@ -40,6 +41,9 @@ test("nút phiếu công nợ của Đối tác: tên «Quét QR thanh toán», 
   // chèn «Nhập khoản thu» phía trên thì vị trí dời theo
   assert.match(don, /rows\.splice\(sauConLai, 0, ghiThu\); if \(sauNoDoiTac >= sauConLai\) sauNoDoiTac \+= 1; \}/);
   assert.match(don, /if \(sauNoDoiTac >= 0\) \{ rows\.splice\(sauNoDoiTac, 0, choCongNo\); choCongNo = null; \}/);
+  // `choCongNo` chỉ bị gán null ở ĐÚNG một chỗ: ngay sau khi đã chèn vào hàng — thêm một lệnh nữa là mất nút ở đơn không có dòng công nợ
+  assert.equal((don.match(/choCongNo = null/g) ?? []).length, 1);
+  assert.equal((don.match(/\bchoCongNo\b/g) ?? []).length, 5, "khai, gán, chèn, xoá sau chèn, dựng cuối thẻ — không thêm chỗ đọc ghi nào khác");
   // không có dòng công nợ ⇒ `choCongNo` còn nguyên và được dựng ở cuối thẻ
   assert.match(don, /nut\.length \? thanhNut\(null, \.\.\.nut\) : null,\n\s*choCongNo,\n\s*\);/);
   assert.match(doc("public/orders.html"), /data-action="cong-no-dai-ly" href="\/order\?phieu=1&amp;id=">Quét QR thanh toán<\/a>/);
