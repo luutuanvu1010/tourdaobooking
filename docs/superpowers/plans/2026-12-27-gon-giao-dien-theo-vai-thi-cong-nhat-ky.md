@@ -42,14 +42,35 @@ Người thi công thứ nhất dừng giữa chừng vì hết ngữ cảnh; ng
 | Sổ hàng rào (bài quét C2) | xong, quan sát đỏ 27/12/2026 | 470cfbf64 | |
 | Đo khung toàn bộ (`do-khung-ci.mjs --song-song 8`, không chia mảnh) | lần 1: thoát 1, 79 ô đỏ ở «Dữ liệu đã xoá» (lỗi THẬT của nhóm B, đã sửa ở da54a3659). Lần 2: thoát 1, 5 ô ở `/help` «không đo được: CDP không trả lời sau 45 s» (máy chậm, không phải lệch khung); mọi màn khác 0 ô không đạt, «Dữ liệu đã xoá» đạt | da54a3659 | đo lại `/help` lúc máy rảnh |
 
+## Lượt sửa theo kết quả kiểm độc lập (KHÔNG ĐẠT), 27/12/2026 — người thi công thứ ba
+Nền: đầu nhánh `557b1c9ef`. Mỗi mục: bài kiểm đỏ trước, xanh sau (mục 7, 9, 10 là chữ và tài liệu).
+
+| Mục | Trạng thái | Commit | Ghi chú |
+|---|---|---|---|
+| 11. Gộp `origin/main` (`7be34d60a`) | xong | b6c84af6a | một commit tài liệu, không xung đột |
+| 1. CRITICAL: đơn Trả sau cách mới, hướng dẫn viên nhận `traSau.no` | xong | 97b74063b | máy chủ thôi gửi khối `traSau` khi `chiCanThu`; màn không dựng dòng «Hạn trả … · còn nợ …» cho người chỉ xem đơn được giao ở mọi đơn. Bài quét ba ca (check-in, Trả sau, có phí đưa đón) + 8 lệnh ghi; đỏ ở ca Trả sau trước khi sửa |
+| 2. Danh sách Đơn hàng: hướng dẫn viên thấy «Đối tác nợ Tour Đảo» | xong | f4e12b527 | màn xin `banLe` cho người chỉ xem đơn được giao ⇒ không nhận `noDoiTac`; máy chủ ở đơn cách mới đã không gửi từ trước; đơn cách cũ không xin `banLe` giữ như 3.128 |
+| 8. E5 đủ: Đối tác không «Tổng» ở mọi đơn | xong, KHÔNG nới trần | f4e12b527 | cờ `anTong` theo người xem; bù byte bằng gộp hai nhãn «Đơn tôi lập», «Người lập đã chọn» (đang nằm hai lần trong gói) thành hằng ở `src/shared/loc-don.ts`. Gói đo 129.887 byte, trần 129.921 giữ nguyên |
+| 3. Đối tác còn thấy «hoa hồng» ở cảnh báo giảm giá trang đơn | xong | e66d2e555 | dùng lại `cauTranDoiTac`; trần = giảm giá hiệu lực − phần vượt |
+| 4. Thực tập: bỏ ô «Giảm giá» khoá | xong | e66d2e555 | `oGiamGiaChiGiaDanhMuc().an`; đơn cũ có giảm giá > 0 thì ô còn; máy chủ không đổi |
+| 5. «Còn thiếu»: đơn mình lập HOẶC đang phụ trách | xong | 14257f520 | «phụ trách» = Bán hàng phụ trách (ADR-0142) hoặc người phụ trách (ADR-0030) — người thi công chọn gộp cả hai, cả hai đều là đơn của chính họ |
+| 6. Gỡ ngoại lệ `ACCOUNTING` ở `giao-dien-hoi-bang-quyen.test.ts` | xong | a997cbfe9 | cờ máy chủ `phieuGiuTen` kèm `xemPhieu`; bài kiểm trở về như trên main; đã thấy đỏ khi gỡ mục mà màn chưa sửa. «Danh sách trắng hợp đồng API»: không tìm thấy bài nào liệt kê khoá của `OrderDetailResponse`; cờ khai ở `src/shared/contracts.ts`, bài ở `src/ben-dat-xem-don-route.test.ts` |
+| 7. Tên hộp «Biên lai khách lẻ» | xong | 85e7fa034, 902bbda24 | Hướng dẫn ba vai theo; Hướng dẫn Bán hàng bớt hai chữ «thông tin» để giữ trần 30 phút đọc (bài A4 đỏ vì thêm một chữ) |
+| 9. Chữ cũ ở bảng tham chiếu, KICH-BAN-CHROME | xong | 85e7fa034 | sửa bằng công cụ sửa tệp; `npm run tham-chieu` sinh lại `docs/BANG-THAM-CHIEU.md`. Tên nhóm `nhom: "Ảnh gửi khách"` của bảng việc GIỮ (tên nhóm, không phải tên hộp) |
+| 10. ADR-0295, nhật ký 3.129, SYSTEM-DESIGN, HANDOFF | xong | f58c6b1b7 | GET công khai `/api/auth/config` trả `3.128` (tự kiểm 27/12); ADR thêm mục «Hai điều còn chờ chủ quyết» |
+
+Ruling, giả định của lượt này:
+- Mục 2: không thêm điều kiện vai vào `dienTien` (gói trang Đơn hàng sát trần); một điểm chặn là lời gọi `banLe`. Bài: `src/hdv-khong-nhan-gia.test.ts` («giữ nguyên…»).
+- Mục 3: con số trong câu của Đối tác vẫn bằng tổng hoa hồng tính vào trần (đã ghi ở ADR mục (b)).
+- Thấy ngoài phạm vi, CHƯA xử lý: kịch bản của người kiểm (`/tmp/kiem-adr0295/p.mjs`) cho thấy hướng dẫn viên ghi khoản thu tiền mặt 99.999.999 ₫ ở đơn 1.040.000 ₫ vẫn nhận 201 — không thuộc ADR-0295, chưa dò nguyên nhân, báo điều phối.
+- Trần gói trang Đơn hàng: còn dư 34 byte; KHÔNG hạ trần (không ai giao), báo điều phối.
+
 ## Nợ, việc để lại
 - A, B: chưa đọc soát từng dòng; chỉ có bài kiểm và kịch bản Chrome.
-- E5 mới một phần (trần dung lượng gói trang Đơn hàng).
 - F2: kịch bản `gon-giao-dien-smoke.mjs` không có khoản thu kèm ảnh; «Ảnh chuyển khoản» được soi ở `khoan-nop-smoke.mjs`.
 - Chuông thông báo: axe `label-content-name-mismatch: .bell` khi có số tin chưa đọc (có từ trước đợt này), kịch bản của đợt bỏ qua đúng dòng đó.
 - Sổ vàng `golden/` (C-5, SV-TG-01..03) vẫn ghi một câu cho mọi người nhập; nay câu của Đối tác khác — có thêm cột câu Đối tác hay không là việc của chủ / Kế toán.
 - Chú thích `web/order-form.ts` ~1900, ~1916 còn trích câu cũ.
-- Tên hộp «Ảnh gửi khách» chưa đổi theo tên nút «Biên lai khách lẻ».
 - Chữ «biên lai» (nghĩa ảnh chuyển khoản) còn ở: «Ảnh biên lai chuyển khoản» (ô chọn tệp), «Chọn ảnh biên lai chuyển khoản trước khi lưu…», «Ảnh biên lai không được quá 10 MB.», «Biên lai đã được gỡ», «Chưa có biên lai», «…chuyển tiền và gửi biên lai ở mục Quét QR thanh toán.», «Ảnh biên lai này trùng…» — đứng cùng trang đơn với nút «Biên lai khách lẻ».
 - Chưa có người kiểm độc lập; chưa có người chấm giao diện.
 
