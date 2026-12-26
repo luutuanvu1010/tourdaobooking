@@ -55,6 +55,7 @@ export const COT_TIEN_CHECK = {
   ctl_seasonal_price: ["amount"],
   ctl_price_policy_line: ["price_adult", "price_child", "price_senior", "price_infant"], // ADR-0266 Đ1 mục 3, migration 0236
   order_item: ["base_price", "seasonal_increase"],
+  bil_purged_bank_txn: ["transferred_amount", "purged_amount"], // ADR-0288, migration 0243
   bil_credit_approval_policy: ["order_ceiling", "party_ceiling"], // ADR-0273 Đ2 mục 6, migration 0239
   ord_credit_approval: ["debt_amount", "order_ceiling", "party_ceiling"], // ADR-0273 Đ1 mục 4, migration 0239 (bản chụp lúc duyệt)
   bil_posting: ["collected_snapshot"], // ADR-0283 Đ5: số thu hộ chụp trên phiếu chốt, migration 0242

@@ -15,12 +15,13 @@ const tho = (tep: string): string => readFileSync(fileURLToPath(new URL(`../${te
 const doc = (tep: string): string => maskSource(tho(tep), { strings: false, comments: true });
 const nguoi = (m: number): PermissionHolder => ({ id: `tap-${m}`, permissions: PERMISSION_CODES.filter((_, i) => m & (1 << i)) });
 
-test("mục «Dữ liệu đã xoá»: hiện ở thanh bên (Thiết lập › Tài khoản & an toàn, cạnh «Nhật ký») ĐÚNG khi có ô data.restore, và trang tự mở cho đúng người đó — 4096 tập", () => {
+test("mục «Dữ liệu đã xoá»: hiện ở thanh bên (Thiết lập › Tài khoản & an toàn, cạnh «Nhật ký») ĐÚNG khi có ô order.purge (Toàn quyền, Quản trị — ADR-0288 Đ1), và trang tự mở cho đúng người đó — 4096 tập", () => {
   assert.equal(TRANG.thungRac.duong, "/thung-rac");
   let hien = 0;
   for (let m = 0; m < 1 << PERMISSION_CODES.length; m++) {
     const s = nguoi(m);
-    const duoc = can(s, "data.restore");
+    const duoc = can(s, "order.purge");
+    assert.equal(duoc, s.permissions.includes("SUPER_ADMIN") || s.permissions.includes("ADMIN"));
     const muc = thanhBen({ staff: s }, "/").flatMap((g) => g.muc).find((x) => x.trang === "thungRac");
     assert.equal(muc !== undefined, duoc, s.permissions.join("+"));
     assert.equal(moTrang("thungRac", s), duoc, `moTrang ${s.permissions.join("+")}`);
@@ -327,7 +328,7 @@ test("ADR-0247: trang «Dữ liệu đã xoá» — khối «Xe», «Giấy tờ
   assert.match(src, /duong: `\/api\/parties\/\$\{encodeURIComponent\(x\.hoSoId\)\}\/documents\/\$\{encodeURIComponent\(x\.id\)\}\/khoi-phuc`/);
   assert.match(src, /duong: `\/api\/locations\/\$\{encodeURIComponent\(x\.id\)\}\/khoi-phuc`/);
   for (const c of ["HAU_QUA_KHOI_PHUC_XE", "HAU_QUA_KHOI_PHUC_GIAY_TO_XE", "HAU_QUA_KHOI_PHUC_GIAY_TO_HO_SO", "HAU_QUA_KHOI_PHUC_DIA_DIEM"]) assert.match(src, new RegExp(`hauQua: ${c},`), c);
-  assert.match(src, /taiHet = \(\): Promise<unknown> => Promise\.all\(\[taiDon\(\), taiHoSo\(\), taiTaiKhoan\(\), taiDichVu\(\), taiHoaHong\(\), taiVanChuyen\(\), taiGiayToHoSo\(\), taiDiaDiem\(\), taiPhieu\(\)\]\)/);
+  assert.match(src, /taiHet = \(\): Promise<unknown> => !duocKhoiPhuc \? taiDon\(\) : Promise\.all\(\[taiDon\(\), taiHoSo\(\), taiTaiKhoan\(\), taiDichVu\(\), taiHoaHong\(\), taiVanChuyen\(\), taiGiayToHoSo\(\), taiDiaDiem\(\), taiPhieu\(\)\]\)/);
   assert.doesNotMatch(src, /soGiayTo|documentNumber|noiCap|issuedPlace/, "trang không nhận, không hiện số giấy tờ hay nơi cấp");
   const hopDong = tho("src/shared/contracts.ts");
   const dto = hopDong.slice(hopDong.indexOf("export interface GiayToHoSoTrongThungRacDto"), hopDong.indexOf("export interface ThungRacGiayToHoSoResponse"));

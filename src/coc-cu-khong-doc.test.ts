@@ -25,6 +25,7 @@ const CHO_PHEP: { file: string; khuon: RegExp; lyDo: string }[] = [
   { file: "src/modules/orders/repository.ts", khuon: /SELECT deposit_amount FROM orders WHERE id = \? AND status = 'draft'/, lyDo: "Q2: đọc cọc cũ CHỈ để ghi nhật ký khi đưa về 0" },
   { file: "src/modules/orders/repository.ts", khuon: /deposit_amount: number \}>\(\)\)\?\.deposit_amount/, lyDo: "như trên (kiểu dòng của câu Q2)" },
   { file: "src/modules/orders/rules.ts", khuon: /typeof b\.depositAmount === "number" && b\.depositAmount > 0/, lyDo: "từ chối (client_outdated) trang lập đơn CŨ còn gửi khoản trả trước trong thân đơn" },
+  { file: "src/modules/orders/xoa-han-repo.ts", khuon: /subtotal = 0, discount = 0, total = 0, deposit_amount = 0, deposit_method = NULL, remaining_amount = 0/, lyDo: "ADR-0288: ghi rỗng đơn xoá hẳn — chỉ GHI 0 / NULL" },
 ];
 
 function walk(dir: string): string[] {

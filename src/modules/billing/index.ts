@@ -18,7 +18,7 @@ import { dongTien } from "../../shared/tra-sau";
 import { docGhiChuKy, khoaKyStatements, kiemKhoaKy, thangDaKhoa } from "../ky-so";
 import { auditStatement } from "../audit";
 import { hoSoTrongThungRac } from "../parties";
-import { chanGhiNhapCuaDon, donDaiLyTrongTap, donDangThuTien, donThanhVienCungToChuc, donTrongThungRac, locDonConSong, phanThuongMaiCuaDon, thongTinGiaoDon, xemPhieuToChuc, type PhanThuongMai } from "../orders";
+import { chanGhiNhapCuaDon, donDaiLyTrongTap, donDangThuTien, donThanhVienCungToChuc, donDaXoaHan, donTrongThungRac, locDonConSong, phanThuongMaiCuaDon, thongTinGiaoDon, xemPhieuToChuc, type PhanThuongMai } from "../orders";
 import { CAU_DA_XOA, HTTP_DA_XOA, MA_DA_XOA } from "../../shared/thung-rac";
 import { CAU_CHUA_KIEM_CAU_HINH } from "../../shared/thung-rac-cau-hinh";
 import { donDaXoaTrong, nhanDonDaXoa } from "./don-da-xoa";
@@ -66,7 +66,7 @@ const NOT_FOUND = () => error(404, "not_found", "Không tìm thấy đơn.");
  * phân định, cọc…) KHÔNG đi qua đây — ADR-0165 Đ3: sổ vẫn làm việc với đơn đã xoá.
  */
 async function chanDonDaXoa(db: D1Database, staff: PermissionHolder, orderId: string): Promise<Response | null> {
-  return !can(staff, "data.restore") && (await donTrongThungRac(db, orderId)) ? error(HTTP_DA_XOA, MA_DA_XOA, CAU_DA_XOA) : null;
+  return (!can(staff, "data.restore") && (await donTrongThungRac(db, orderId))) || (await donDaXoaHan(db, orderId)) ? error(HTTP_DA_XOA, MA_DA_XOA, CAU_DA_XOA) : null;
 }
 /**
  * Chủ chọn C2 (1/12): nợ / hạn mức Trả sau VẪN tính đơn đã xoá (số đọc từ khoản thu + dòng sổ, ADR-0165 Đ2) — chỉ DÒNG của đơn đã xoá rời DANH SÁCH đơn nợ (Trọng tâm soát 4).
@@ -1450,3 +1450,6 @@ export const cauDongHanMucKhiHetVai = (db: D1Database, partyId: string, at: stri
 export { congTyNhanTienKhach, kenhThuHienTai } from "./kenh-thu";
 export { tienKhachTraNhieuDon, type TienKhachTra } from "./tien-khach-tra"; // ADR-0284 Đ6 mục 4: số khách đã trả phía Tour Đảo, cho receipt ghép
 export { mocSoLuongAHienHanh } from "./moc-so-luong-a";
+// ADR-0288: phần «Xoá hẳn» đơn của module — CHỈ gốc lắp ráp gọi (`lapRapXoaHan` ở src/index.ts).
+export { donDinhTien, tomTatTienXoaHan, xoaHanSoTien } from "./xoa-han-repo";
+export { goTepXoaHanBienLai } from "./kho-bien-lai";

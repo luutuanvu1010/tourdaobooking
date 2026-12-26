@@ -3,7 +3,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import {
+import { TRANG_TOAN_QUYEN_VA_QUAN_TRI,
   CAU_CHUA_CO, CAU_HOI_TOI_DA, CAU_TU_CHOI, CHE, cauHetTranNgay, KHONG_TIM_THAY, NGAN_SACH_TOKEN, boDau, cheCauHoi, chiPhiMicroUsd, chiaKho, chonDoan, diemTuKhoa, docPhanHoi,
   dungLoiNhac, heSoVai, khoangThang, kiemCaiDat, quyetDinhTran, tachNguon, tachTu, thanThuKhoa, thanYeuCau, timDoan, truyVanTim, uocToken, uocTokenVao, viPhamKho, dinhDangDoan,
   type DoanTriThuc,
@@ -84,11 +84,18 @@ test("ruling 27 (sổ điều phối ADR-0238 Phần 3, bài C4e): đoạn sơ �
       chi = mo(nguoi(0, ["SUPER_ADMIN"]));
       for (let m = 0; chi && m < 1 << khac.length; m++) if (mo(nguoi(m))) chi = false; // không lọc nhanh: xét đủ từng tập
     }
+    if (TRANG_TOAN_QUYEN_VA_QUAN_TRI.includes(t.duongDan)) { // ADR-0288: mọi tập mở được đều có Toàn quyền hoặc Quản trị
+      const mo = TRANG[k!].moTrang ?? TRANG[k!].hien;
+      const qt = khac.indexOf("ADMIN");
+      for (let m = 0; m < 1 << khac.length; m++) assert.equal(mo(nguoi(m)), ((m >> qt) & 1) === 1, t.duongDan);
+      assert.deepEqual(doan.quyen, ["SUPER_ADMIN", "ADMIN"]);
+      continue;
+    }
     assert.deepEqual(doan.quyen, chi ? ["SUPER_ADMIN"] : [], `${t.duongDan}: ${chi ? "chỉ Toàn quyền mở được" : "vai khác mở được hoặc không có dòng riêng"}`);
     if (chi) chiToanQuyen.push(t.duongDan);
   }
-  assert.ok(chiToanQuyen.includes("/thung-rac"), JSON.stringify(chiToanQuyen));
-  assert.deepEqual(kho.find((d) => d.ten === "Sơ đồ trang › Dữ liệu đã xoá")?.quyen, ["SUPER_ADMIN"]);
+  assert.ok(chiToanQuyen.includes("/audit"), JSON.stringify(chiToanQuyen));
+  assert.deepEqual(kho.find((d) => d.ten === "Sơ đồ trang › Dữ liệu đã xoá")?.quyen, ["SUPER_ADMIN", "ADMIN"]);
   assert.deepEqual(kho.find((d) => d.ten === "Sơ đồ trang › Dịch vụ & giá")?.quyen, [], "trang mở cho vai khác giữ quyền rỗng (ruling 27: không đổi trọng số của trang mở cho vai khác)");
 });
 

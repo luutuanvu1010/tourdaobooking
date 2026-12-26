@@ -49,6 +49,8 @@ const chan = (fn: () => unknown, msg: string) => assert.throws(fn, DA_XOA, msg);
  */
 const MIEN_CHAN_DON_DA_XOA: Record<string, string> = {
   "audit_log.order_id": "nhật ký — mọi lệnh được phép trên đơn đã xoá (chính lệnh Xoá / Khôi phục, lệnh sổ tiền) vẫn ghi nhật ký vào đơn (ADR-0164 Đ4 «miễn cho nhật ký»)",
+  "ord_purge_ticket.order_id": "vé của lệnh Xoá hẳn (ADR-0288 Đ6) — CHỈ cấp được cho đơn đang ở Thùng rác (trigger ord_purge_ticket_only_trashed)",
+  "ord_purge_log.order_id": "sổ xoá của lệnh Xoá hẳn (ADR-0288 Đ4) — chỉ ghi được khi đơn đang có vé xoá (trigger ord_purge_log_needs_ticket)",
   "ord_order_trash.order_id": "chính lệnh Xoá / Khôi phục (ADR-0164 Đ4); dòng mở thứ hai cho cùng đơn bị chỉ mục duy nhất một phần chặn",
   "bil_adjustment_request.order_id": "lệnh điều chỉnh công nợ cần duyệt (ADR-0115) — ADR-0165 Đ3 «điều chỉnh» cho chạy tiếp",
   "bil_agent_remittance.order_id": "lệnh nộp (khoản nộp đại lý, ADR-0182 phần B) — ADR-0165 Đ3 «nộp» cho chạy tiếp",

@@ -21,7 +21,7 @@ function tepMa(thuMuc: string): string[] {
   return out;
 }
 
-type Loai = "duyet" | "nhap" | "vi_pham";
+type Loai = "duyet" | "nhap" | "xoa_han" | "vi_pham";
 /** Mọi câu «UPDATE orders SET … WHERE …» của một tệp mà phần SET có `payment_term`, kèm phân loại. */
 export function cauGhiHinhThuc(tep: string, src: string): { tep: string; set: string; loai: Loai }[] {
   const out: { tep: string; set: string; loai: Loai }[] = [];
@@ -30,7 +30,9 @@ export function cauGhiHinhThuc(tep: string, src: string): { tep: string; set: st
     if (!/\bpayment_term\s*=/.test(set)) continue;
     const laDuyet = tep === "src/modules/orders/chang-hanh-khach-repo.ts" && /status = 'confirmed'/.test(where) && /payment_term = 'PREPAID'/.test(where)
       && /EXISTS \(SELECT 1 FROM ord_credit_approval/.test(where) && /payment_term = 'CREDIT'/.test(set);
-    out.push({ tep, set: set.replace(/\s+/g, " ").slice(0, 80), loai: laDuyet ? "duyet" : /status = 'draft'/.test(where) ? "nhap" : "vi_pham" });
+    // ADR-0288: ghi rỗng dòng gốc của đơn xoá hẳn đưa hình thức về mặc định — chỉ với đơn đang có vé xoá, đúng một tệp.
+    const laXoaHan = tep === "src/modules/orders/xoa-han-repo.ts" && /purged_at = \?1/.test(set) && /id \$\{CO_VE\}/.test(where);
+    out.push({ tep, set: set.replace(/\s+/g, " ").slice(0, 80), loai: laDuyet ? "duyet" : laXoaHan ? "xoa_han" : /status = 'draft'/.test(where) ? "nhap" : "vi_pham" });
   }
   return out;
 }

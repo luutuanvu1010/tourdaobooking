@@ -37,7 +37,7 @@ const ANH = "ảnh bàn giao: gỡ hẳn theo hạn giữ (ADR-0232 Đ7, Đ8), c
 const SO_VE = "sổ vé: huỷ vé theo số sê-ri, bỏ lượt quét — lệnh trên VÉ / LƯỢT QUÉT, không trên đơn (ADR-0164 Đ2; chủ C7a giữ lượt quét của đơn đã xoá); cùng lý do vdt_* không có trigger UPDATE";
 
 /** Trần số mục miễn — chỉ được GIẢM (thêm mục miễn = nới hàng rào, phải nâng trần ở đây và trình người điều phối). */
-export const TRAN_MIEN = 34;
+export const TRAN_MIEN = 35; // 35: + POST /api/orders/xoa-han (ADR-0288, chủ duyệt 2026-12-26)
 
 export const MIEN_CONG_DON_DA_XOA = {
   "POST /api/anh-ban-giao/anh/:anhId/xoa": ANH,
@@ -74,6 +74,7 @@ export const MIEN_CONG_DON_DA_XOA = {
   "POST /api/ve/huy-ve": SO_VE,
   "POST /api/ve/quet/:id/bo": SO_VE,
   "POST /api/orders/:id/xoa": XOA,
+  "POST /api/orders/xoa-han": "chính lệnh Xoá hẳn (ADR-0288) — CHỈ chạy được trên đơn đang ở Thùng rác; đơn khác trả ở danh sách bỏ qua, không ghi gì",
 };
 
 export const KHONG_CHAM_DON = {
@@ -418,6 +419,7 @@ export const KHONG_CHAM_DON = {
   "PUT /api/staff/:id/permissions": TAI_KHOAN,
   "PUT /api/staff/:id/roles": TAI_KHOAN,
   "POST /api/orders": TAO_DON,
+  "POST /api/orders/xoa-han/xem-truoc": CHI_DOC, // ADR-0288 Đ2
   "POST /api/account/thong-bao/:id/da-hieu": THONG_BAO,
   "POST /api/account/thong-bao/da-doc": THONG_BAO,
   "POST /api/account/thong-bao/may": THONG_BAO,
@@ -444,6 +446,7 @@ const THAN_CHUYEN = "thân = chiTietChuyen / cuocChiTiet, cùng hàm dựng vớ
 const THAN_NO_TRA_SAU = "câu chặn «còn đơn trả sau» lấy mã từ ctx.gopHoSo.conNoTraSau — gốc lắp ráp đã thay mã đơn đã xoá bằng «Đơn đã xoá» (A4 của đợt sửa cuối 02/12)";
 const THAN_SO = "sổ tiền / Sổ công nợ: ADR-0165 Đ3, ADR-0238 Đ1 cho người nội bộ thấy mã đơn đã xoá ở đây; chỉ Kế toán, Toàn quyền tới được (ledger.write, dai-ly.nop.xac-nhan)";
 export const TRA_MA_DON = {
+  "POST /api/orders/xoa-han": "ADR-0288 Đ2: kết quả liệt kê mã đơn vừa xoá hẳn / bị bỏ qua — chỉ Quản trị, Toàn quyền (order.purge) là người đã thấy đơn ở trang «Dữ liệu đã xoá»",
   "POST /api/parties/:id/roles/:rid/end": "câu chặn gỡ vai cuối nêu mã đơn nháp đang chờ xác nhận — donChuaXacNhanCua bỏ đơn ở Thùng rác (chủ 2026-12-03, bài C3 (a) với Thùng rác của vai-khong-tai-khoan-route.test.ts); mã đơn Trả sau còn nợ qua maHoacNhanDaXoa thành «Đơn đã xoá»",
   "PATCH /api/staff/:id": THAN_NO_TRA_SAU,
   "PUT /api/staff/:id/roles": THAN_NO_TRA_SAU,

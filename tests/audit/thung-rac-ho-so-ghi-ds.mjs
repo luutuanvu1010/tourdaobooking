@@ -475,6 +475,7 @@ export const KHONG_CHAM_HO_SO = {
   "POST /api/sessions/an-danh-cu": DON_KHO,
   "POST /api/auth/session-ended": CHI_DOC,
   "POST /api/ledger/balances": CHI_DOC,
+  "POST /api/orders/xoa-han/xem-truoc": CHI_DOC, // ADR-0288: chỉ đọc
   "POST /api/orders/can-thu": CHI_DOC, // ADR-0284 Đ6: số cần thu theo mã đơn, không ghi dòng nào
   "POST /api/orders/tinh-thu-ho": CHI_DOC, // ADR-0284 Đ4: không ghi dòng nào; bên đặt trong thân chỉ để biết đơn theo luật sổ nào
   "POST /api/orders/tinh-thu": CHI_DOC, // ADR-0243 Đ1: không ghi dòng nào; tư cách trong thân chỉ chọn trong danh sách tư cách hiện có (liên kết đang mở chặn Xoá tổ chức)
@@ -525,6 +526,7 @@ export const KHONG_CHAM_HO_SO = {
   "PUT /api/orders/:id/tien-khach": TREN_DON,
   "PUT /api/orders/:id/trip": TREN_DON,
   "POST /api/orders/:id/xoa": XOA_DON,
+  "POST /api/orders/xoa-han": XOA_DON, // ADR-0288: xoá hẳn đơn đang ở Thùng rác — chỉ bớt dòng, không trỏ thêm hồ sơ / cấu hình
   "POST /api/van-chuyen/chuyen/:id/cap-nhat-diem": CHUYEN,
   "POST /api/van-chuyen/chuyen/:id/cap-nhat-khach": CHUYEN,
   "POST /api/van-chuyen/chuyen/:id/cho-chay-thieu-giay": CHUYEN,

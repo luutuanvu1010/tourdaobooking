@@ -340,6 +340,7 @@ export const KHONG_CHAM_CAU_HINH = {
   "POST /api/orders/:id/status": DON_KHONG_TINH,
   "POST /api/orders/:id/tra-lai": DON_KHONG_TINH,
   "POST /api/orders/:id/xoa": DON_KHONG_TINH,
+  "POST /api/orders/xoa-han": DON_KHONG_TINH, // ADR-0288: xoá hẳn đơn đang ở Thùng rác — chỉ bớt dòng, không trỏ thêm hồ sơ / cấu hình
   "POST /api/tra-sau/don/:id/an-han": DON_KHONG_TINH,
   "POST /api/tra-sau/don/:id/duyet": DON_KHONG_TINH, // ADR-0273: đổi hình thức thanh toán của MỘT đơn đã xác nhận — không chọn, không tra cấu hình bán hàng nào
   "POST /api/catalog/gia-mua-vu/:id/ket-thuc": DONG_DONG,
@@ -440,6 +441,7 @@ export const KHONG_CHAM_CAU_HINH = {
   "POST /api/ledger/adjustment-requests/:requestId/withdraw": SO_TIEN,
   "POST /api/ledger/adjustments": SO_TIEN,
   "POST /api/ledger/balances": SO_TIEN,
+  "POST /api/orders/xoa-han/xem-truoc": DON_KHONG_TINH, // ADR-0288: chỉ đọc
   "POST /api/orders/can-thu": SO_TIEN, // ADR-0284 Đ6: chỉ đọc, số cần thu theo mã đơn
   "POST /api/ledger/bien-lai-cho-xoa/chay-lai": SO_TIEN,
   "POST /api/ledger/company-receipts/:receiptId/confirm": SO_TIEN,

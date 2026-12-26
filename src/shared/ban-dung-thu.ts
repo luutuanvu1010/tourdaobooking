@@ -70,12 +70,14 @@ const noiBo = (ten: string): boolean => ten.startsWith("sqlite_") || ten.startsW
  * Câu xoá mọi view rồi mọi bảng (trigger, chỉ mục mất theo bảng; SQLite không chạy trigger khi DROP TABLE). Hoãn kiểm khoá ngoại tới cuối giao dịch để
  * thứ tự xoá bảng cha / con không quan trọng. Tên lạ ⇒ ném (không bao giờ ghép tên lạ vào câu).
  */
-export function loXoaHet(doiTuong: readonly { type: string; name: string }[]): string[] {
-  const giu = doiTuong.filter((o) => (o.type === "table" || o.type === "view") && !noiBo(o.name));
+export function loXoaHet(doiTuong: readonly { type: string; name: string; sql?: string | null }[]): string[] {
+  // ADR-0288: trigger chặn xoá đọc view vé xoá; SQLite dịch trigger DELETE của bảng khi DROP TABLE lúc bật khoá ngoại ⇒ phải bỏ các trigger đó TRƯỚC khi bỏ view.
+  const giu = doiTuong.filter((o) => (o.type === "table" || o.type === "view" || (o.type === "trigger" && /\bv_ord_purge_/.test(o.sql ?? ""))) && !noiBo(o.name));
   const la = giu.filter((o) => !TEN_HOP_LE.test(o.name));
   if (la.length) throw new Error(`có đối tượng tên lạ, không dám xoá: ${la.map((o) => JSON.stringify(o.name)).join(", ")}`);
   return [
     "PRAGMA defer_foreign_keys = ON",
+    ...giu.filter((o) => o.type === "trigger").map((o) => `DROP TRIGGER IF EXISTS "${o.name}"`),
     ...giu.filter((o) => o.type === "view").map((o) => `DROP VIEW IF EXISTS "${o.name}"`),
     ...giu.filter((o) => o.type === "table").map((o) => `DROP TABLE IF EXISTS "${o.name}"`),
   ];

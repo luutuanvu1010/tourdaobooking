@@ -347,6 +347,7 @@ const CAU_GHI_CAU_HINH: Record<string, Record<string, number>> = {
 /** Câu ghi dựng tên bảng động (bộ đếm không thấy) — đã rà: không chạm bảng cấu hình nào ở trên. */
 const TEN_BANG_DONG: Record<string, string> = {
   "modules/orders/repository.ts": "insertRow: kiểu WriteTable chỉ nhận order_service | order_item (bản chụp của đơn — miễn LY_NHAP)",
+  "shared/xoa-han-sql.ts": "ADR-0288: DELETE theo danh sách bảng khai sẵn của từng module, luôn kèm điều kiện vé xoá của ĐƠN; không bảng cấu hình nào (bài architecture «Xoá hẳn» đọc từng câu đã dựng)",
   "shared/ban-dung-thu.ts": "bảng dấu dt_dau_dung_thu của bản dùng thử (CAU_DAT_CHO_NAP), không phải bảng nghiệp vụ",
 };
 const boChuThichMa = (s: string): string => s.replace(/\/\*[\s\S]*?\*\//g, (m) => m.replace(/[^\n]/g, " ")).replace(/(^|[\s;,(){}])\/\/.*$/gm, "$1");
