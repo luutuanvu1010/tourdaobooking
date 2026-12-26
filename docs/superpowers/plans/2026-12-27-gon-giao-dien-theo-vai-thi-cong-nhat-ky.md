@@ -88,4 +88,13 @@ Máy chủ còn gửi (LIỆT KÊ, chưa cắt):
   - tài khoản Đối tác không còn khối «Hoa hồng của bạn» ở trang đơn; văn phòng giữ «Phần đối tác»
   - nút phiếu công nợ của Đối tác: tên «Quét QR thanh toán», đứng ngay dưới dòng công nợ; đơn không có dòng đó thì
   - nút «Đóng» cho Đối tác ở hộp «Ảnh gửi khách» và ở «Phiếu công nợ với Tour Đảo»: nút phụ, chỉ đóng hộp
+- 27/12 (người thứ hai) đã sửa trên việc dở:
+  - GỠ phần lấn phạm vi: điều kiện `!moi` ẩn nút QR giá bán ở đơn cách ghi sổ mới (không ai giao); nút «Đóng» của phiếu công nợ trả về chỉ Đối tác như 3.127.
+  - D1 theo lời chủ 27/12: Kế toán thuần (`keToanThuan`) giữ nút «Phiếu công nợ», tên hộp cũng giữ. Phải thêm MỘT mục vào `CHO_PHEP` của `src/giao-dien-hoi-bang-quyen.test.ts` (tệp `no-doi-tac-ke-toan.ts` nay được trang đơn import) — là nới một mục của hàng rào theo đúng thủ tục ghi trong bài; BÁO CHỦ.
+  - C5: `thieuTienChiCuaToi` dời từ `src/shared/pham-vi-so.ts` sang `src/modules/billing/index.ts` (chỉ máy chủ hỏi mã quyền); tài khoản lai Bán hàng + Đối tác giữ số gộp (bài «số lạ» bắt được lộ số nợ đại lý khác khi lọc).
+  - E1: `PARTNER_DISCOUNT_MESSAGE` bỏ vế nói hoa hồng. E5: `web/orders.ts` bỏ dòng «Tổng» với tài khoản Đối tác.
+  - F1: nút «Biên lai khách lẻ» (một nút, mọi vai), «Đóng» ở chân hộp cho mọi vai; ba tệp Hướng dẫn, bảng tham chiếu (gộp hai dòng thành một).
+  - Bài kiểm: thêm 10 bài C4–F1 vào `src/gon-giao-dien-theo-vai.test.ts` (quan sát đỏ bằng sửa cố ý cho C8, E5, F1; các bài khác viết sau mã của người trước); sửa các bài khoá cấu trúc cũ (CT-6, can-thu-khach «hỏi vai ở một chỗ» → hai chỗ, trang-don-doi-tac-bo-tri, ADR-0280 tiêu chí 9 tách Bán hàng thường). Trợ lý phụ đã sửa 6 tệp bài kiểm câu trần giảm giá (sổ vàng `golden/` không đụng; câu của Đối tác suy từ `cauTranDoiTac`).
+  - CÒN: e2e `tests/e2e/so-dai-ly-dot-2.mjs` (dòng 134, 402), `tests/e2e/nhap-tay-va-gia-doi-tac.mjs` (75, 216–228) khoá câu cũ cho Đối tác; chú thích `web/order-form.ts` 1900, 1916.
+  - Chữ MỚI do người soạn đặt, CHƯA có chủ duyệt: «Giảm tối đa X ₫ cho đơn này.», «Đơn này chưa giảm giá được.», «Đơn này không giảm giá được.», «Giảm giá được tới một mức tối đa của đơn; …», «Bạn trả Công ty (dự kiến)», «Tổng giá đại lý» (dòng khối tính thử), «QR khách trả», «Xem chi tiết» (mục gập phiếu), «Đang nợ trả sau … — đã nằm trong số …», bài Hướng dẫn «Xem số bạn trả Tour Đảo», nhóm «Tiền với Tour Đảo», «chưa có giá đại lý, tính theo giá bán lẻ».
 (ghi dần)
