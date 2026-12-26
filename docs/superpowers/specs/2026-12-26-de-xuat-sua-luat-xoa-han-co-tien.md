@@ -28,9 +28,9 @@ Bản 5.0.0 cho một lệnh xoá vĩnh viễn có tên, chỉ vai cao nhất ch
 
 đổi thành:
 
-> (5) Phần tiền của bản ghi (dòng sổ, bút toán, chứng từ) chỉ bị xoá khi thuộc riêng bản ghi đó, và người chạy lệnh xác nhận, trong từng lần chạy, rằng phần đó không thuộc nghĩa vụ lưu giữ theo pháp luật hoặc đã được lưu ở nơi khác; lời xác nhận đi vào sổ ghi việc xoá. Phần tiền còn dính với bản ghi khác không bị xoá thì lệnh từ chối.
+> (5) Phần tiền của bản ghi (dòng sổ, bút toán, chứng từ) chỉ bị xoá khi thuộc riêng bản ghi đó, và người chạy lệnh xác nhận, trong từng lần chạy, rằng phần đó không thuộc nghĩa vụ lưu giữ theo pháp luật hoặc đã được lưu ở nơi khác; lời xác nhận đi vào sổ ghi việc xoá. Phần tiền còn dính với bản ghi khác không bị xoá thì lệnh từ chối. Hồ sơ thuế và hợp đồng vẫn không bị xoá khi chưa hết thời hạn lưu giữ do người có chuyên môn xác nhận.
 
-**Hiến chương hệ thống, 5.5.** Ba câu đổi:
+**Hiến chương hệ thống, 5.5.** Bốn chỗ đổi:
 
 1. Hiện là «…, chỉ trên đối tượng không còn phần nào thuộc điều kiện (5) của phần đó.», đổi thành:
    > …, chỉ trên đối tượng thoả điều kiện (5) của phần đó.
@@ -38,6 +38,8 @@ Bản 5.0.0 cho một lệnh xoá vĩnh viễn có tên, chỉ vai cao nhất ch
    > xoá các dòng phụ thuộc thuộc riêng bản ghi, gồm cả dòng sổ và điều chỉnh của riêng nó, theo danh sách khai sẵn
 3. Hiện là «Lệnh đó không bao giờ chạm sổ, nhật ký, điều chỉnh hay sổ ghi việc xoá», đổi thành:
    > Lệnh đó không bao giờ chạm dòng sổ của bản ghi khác, nhật ký hay sổ ghi việc xoá
+4. Hiện là «Ngoại lệ có tên của hai câu trên, và của câu «không sửa và không xoá» ở 4.2a», đổi thành:
+   > Ngoại lệ có tên của hai câu trên, của câu «Sổ, nhật ký và điều chỉnh là chỉ-thêm» (chỉ cho sổ và điều chỉnh, không cho nhật ký), và của câu «không sửa và không xoá» ở 4.2a
 
 **Hiến chương hệ thống, 5.14.** Thêm vào cuối:
 
@@ -56,7 +58,8 @@ Thay đổi lớn, nới một điều cấm (9.3): Hiến pháp v5.0.0 lên v6.
 | Xoá nhầm chứng từ pháp luật buộc lưu | lời xác nhận từng lần, có tên người và nằm trong sổ xoá. **Chỉ là lời khai, máy không kiểm được** |
 | Dùng lệnh để che gian lận tiền | nhật ký và sổ ghi việc xoá không xoá được; phải qua bước đưa ra khỏi sử dụng trước |
 | Số liệu kỳ đã khoá, báo cáo đã in không còn khớp | sổ ghi việc xoá ghi kỳ bị chạm |
-| Thêm vai thì thêm tài khoản có thể bị chiếm | nhiều nhất một vai thêm; xác nhận lại danh tính mỗi lần |
+| Bỏ đòi hỏi «người có chuyên môn xác nhận» cho sổ và chứng từ kế toán | thuế và hợp đồng vẫn giữ đòi hỏi đó; phần sổ dựa vào lời người chạy, **đây là chỗ nới thật** |
+| Thêm vai thì thêm tài khoản có thể bị chiếm; luật giới hạn số vai, **không giới hạn số người** giữ vai đó | xác nhận lại danh tính mỗi lần; dự án tự quyết ai được cấp vai |
 | Sai số tiền của bản ghi khác | từ chối khi còn dính bản ghi khác |
 | Xói mòn: nới lần thứ hai trong một tháng cho cùng một lệnh | vẫn đúng một lệnh có tên; mọi đường khác vẫn cấm |
 
