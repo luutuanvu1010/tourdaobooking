@@ -234,3 +234,14 @@ Lời chủ và phạm vi: ADR-0290. Sửa ở `rules.ts` (`congTyTraDonCu`, `tr
 - **Rà nơi đọc số nợ:** đổi ở Phiếu (cả ảnh gửi đối tác), trang đơn, «Còn thu», thẻ «Đối tác nợ». Cửa mở vé, hạn mức, trần nộp, QR, nhắc hạn, cổng huỷ chỉ xét số dương: không đổi lúc trả xong, chỉ đúng hơn khi nợ tăng lại sau lần trả. «Hoàn thành», Sổ công nợ, khoá sổ tháng đọc sổ: không đổi.
 - **Không áp:** tiền trả ghi bằng yêu cầu điều chỉnh (câu còn mở của ADR-0290).
 - **Kết quả kiểm trên `dad0f50d5`:** typecheck 0 lỗi; `npm test` 13.223 bài, 13.219 đạt, 0 đỏ, 4 bài «để sau». Trên `905761fe5`: e2e 11 bộ xanh, kịch bản Chrome của thẻ 35/35, `so-cong-no-so-moi-smoke` 12/12; `so-cong-no-nop-truoc-smoke` hai lượt đầu đứt kết nối với máy chủ thử lúc dựng dữ liệu (cùng dòng 47), lượt ba 8/8. Lệnh `bang-don-cong-ty-tra` chạy được với `--db local`; chưa ai chạy trên bản chạy thật.
+
+## Lượt kiểm tiền thứ hai: KHÔNG ĐẠT, đã sửa (26/12/2026; nhánh `claude/the-doi-tac-no-3122`; người thi công ghi, CHƯA có người kiểm độc lập lại)
+
+Mục «Phiếu của đơn cách cũ trừ khoản «Công ty trả»» ở trên tả bản đầu; chỗ nào khác mục này thì mục này đúng.
+
+- **Lỗi nặng do bản đầu sinh ra:** đơn có điều chỉnh «Tiền chưa nộp về công ty» rồi trả lại đối tác thì Phiếu quay ra đòi đối tác đúng số vừa trả, kèm mã QR. Hàm `traChuaTinh` suy phần mất từ khoản nộp ròng với mốc 0, trong khi phần công thức thấy còn tuỳ tiền đối tác đang giữ. Phép thử ngẫu nhiên lúc đó chỉ điều chỉnh hoa hồng nên không gặp.
+- **Cách sửa:** bỏ `traChuaTinh`; `soCongThucKhongThay` đo thẳng hiệu giữa số dư sổ của bên đặt và phần công thức đã đưa vào. Gợi ý «tính công thức cũ trên tập dòng đã bỏ lần trả rồi cộng lại» đã xét trên giấy: đúng ca 1, 2 nhưng ca 3 (đã trả rồi điều chỉnh đối tác nợ thêm) vẫn mất phần điều chỉnh, nên không chọn.
+- **Chủ đồng ý thêm «sửa luôn»:** trả lại bằng yêu cầu điều chỉnh Quyết toán cũng được trừ (ADR-0290 mục 2).
+- **Bằng chứng:** ba ca của người kiểm và ca trả bằng điều chỉnh đỏ trước, xanh sau. Phép thử ngẫu nhiên thêm điều chỉnh mọi loại cả hai chiều và huỷ dòng điều chỉnh; mười hai hạt giống, mỗi hạt 288 đơn, Phiếu = sổ ở mọi đơn đã có lần trả; đơn chưa có lần trả nào và đơn cách mới y nguyên bản 3.120 (khoảng 2.300 lần so mỗi hạt).
+- **Ngoài lời duyệt, không sửa:** đơn chưa có lần trả nào mà điều chỉnh «Tiền chưa nộp về công ty», «Hoàn khách», «Giảm giá do bên đặt chịu» sau bước chốt thì Phiếu khác sổ từ 3.120. Có bài ghim; câu còn mở của ADR-0290.
+- **Giao diện lượt hai:** cột số có nhãn «Đối tác nợ» / «Cần trả lại»; lọc «Cần trả lại» hoặc đối tác không nợ gì thì số đậm là số cần trả; dòng phụ của ô «Quá hạn» hết đỏ; hai câu giải thích viết ngắn, đúng cho cả hai loại đơn.

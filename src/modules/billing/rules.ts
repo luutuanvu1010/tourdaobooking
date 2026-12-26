@@ -1123,28 +1123,37 @@ function diTungDongSo(lines: readonly DongSauChot[], benDat: string, congTyId: s
 }
 
 /**
- * ADR-0290 (chủ 26/12/2026): lần «Công ty trả» của đơn theo CÁCH CŨ. `null` = đơn không có lần nào (mọi số của Phiếu đi đúng đường cũ, không qua hàm này).
+ * ADR-0290 (chủ 26/12/2026 «ok», «sửa luôn»): tiền Tour Đảo đã trả lại bên đặt ở đơn theo CÁCH CŨ, ghi bằng lệnh «Công ty trả» hay bằng yêu cầu điều chỉnh loại «Quyết toán (nộp / trả)» chiều trả.
+ * `null` = đơn không có lần nào (mọi số của Phiếu đi đúng đường cũ, không qua hàm này).
  *  - `daTraLai`: phần của các lần trả (đã trừ lần bị huỷ) bù vào số Tour Đảo nợ lại trên Phiếu.
- *  - `dong`: dòng sổ để tính Phiếu, đã BỎ phần tiền trả không thuộc Phiếu (giá vốn của bên đặt kiêm nhà cung cấp, khoản phân định) — kẻo trả giá vốn xong Phiếu đòi đối tác lần nữa.
+ *  - `dong`: dòng sổ để tính Phiếu, đã BỎ phần quyết toán không thuộc Phiếu (giá vốn của bên đặt kiêm nhà cung cấp, khoản phân định) — kẻo trả giá vốn xong Phiếu đòi đối tác lần nữa.
  */
 export function congTyTraDonCu<T extends LineRow>(dong: readonly T[], postingKind: (id: string) => string, benDat: string, congTyId: string): { daTraLai: number; dong: T[] } | null {
-  const laLanTra = (l: LineRow): boolean => l.kind === "SETTLEMENT" && l.reversesLineId === null && postingKind(l.id) === "SETTLEMENT" && l.debtorPartyId === benDat && l.creditorPartyId === congTyId;
+  const laLanTra = (l: LineRow): boolean => l.kind === "SETTLEMENT" && l.reversesLineId === null && l.debtorPartyId === benDat && l.creditorPartyId === congTyId;
   if (!dong.some(laLanTra)) return null;
-  const { daTraLai, chia } = diTungDongSo(dong.map((l) => ({ ...l, postingKind: postingKind(l.id) })), benDat, congTyId, "de_ngoai");
+  const { chia } = diTungDongSo(dong.map((l) => ({ ...l, postingKind: postingKind(l.id) })), benDat, congTyId, "de_ngoai");
+  const vao = (l: LineRow): number => chia.get(l.id)?.vaoPhieu ?? 0;
+  const lanTra = new Set(dong.filter(laLanTra).map((l) => l.id));
   return {
-    daTraLai,
+    daTraLai: dong.reduce((s, l) => s + (lanTra.has(l.id) || (l.reversesLineId !== null && lanTra.has(l.reversesLineId)) ? vao(l) : 0), 0),
     dong: dong.flatMap((l) => {
-      const c = chia.get(l.id);
-      if (!c?.traTrucTiep || Math.abs(c.vaoPhieu) === l.amount) return [l];
-      return c.vaoPhieu === 0 ? [] : [{ ...l, amount: Math.abs(c.vaoPhieu) }];
+      if (l.kind !== "SETTLEMENT" || !chia.has(l.id) || Math.abs(vao(l)) === l.amount) return [l];
+      return vao(l) === 0 ? [] : [{ ...l, amount: Math.abs(vao(l)) }];
     }),
   };
 }
 /**
- * Phần của `daTraLai` mà công thức «Đã thu» không thấy (ADR-0290). Công thức đọc khoản nộp RÒNG (`daNop` = nộp − trả): trả trong phạm vi số từng nộp thì đã giảm đúng; phần vượt làm số ròng âm
- * và bị `nopVuotGiu`, `phiDaNop` chặn ở 0 nên mất. Trả về đúng phần mất do các lần trả này, không tính phần đã được tính (không cộng đôi).
+ * ADR-0290: phần số dư sổ của bên đặt (dòng tiền khách, quyết toán, hoàn) mà công thức «Đã thu» KHÔNG đưa vào Công nợ còn lại. Công thức chỉ thấy hai thứ của bên đặt: tiền họ còn giữ, tối đa
+ * bằng tổng khoản thu gắn với họ, và phần nộp vượt (`nopVuotBenDat` = `phiDaNop` + `nopVuotGiu`). Tour Đảo trả lại họ, hoặc điều chỉnh có duyệt, làm sổ đổi mà không có khoản thu nào nên bị
+ * mất. Đo thẳng hiệu «sổ − số công thức đã đưa vào» thay vì suy từ dấu của khoản nộp ròng: mốc bị mất tuỳ cả tiền họ đang giữ (lượt kiểm thứ hai 26/12/2026: suy theo mốc 0 làm Phiếu đòi thêm).
+ * CHỈ dùng cho đơn đã có lần trả lại (`congTyTraDonCu` khác null); đơn khác giữ cách tính cũ kể cả khi điều chỉnh làm Phiếu lệch sổ.
  */
-export const traChuaTinh = (i: { daNop: number; daTraLai: number }): number => Math.max(0, -i.daNop) - Math.max(0, -(i.daNop + i.daTraLai));
+export function soCongThucKhongThay(i: VaoChuaVeCongTy, nopVuotBenDat: number): number {
+  const k = khoanChuaVe(i);
+  const so = soDuCap(k.linesDaTru.filter((l) => l.kind !== "PHI_DUA_DON"), i.nguoiLapPartyId, i.congTyId);
+  const khoanThu = k.khoan.reduce((s, x) => s + (x.collectorPartyId === i.nguoiLapPartyId ? x.soTien : 0), 0);
+  return so - (Math.min(khoanThu, Math.max(0, so)) - nopVuotBenDat);
+}
 
 const tenDichVu = (ds: readonly string[], neuRong: string): string => (ds.length > 0 ? ds.join(", ") : neuRong);
 /**

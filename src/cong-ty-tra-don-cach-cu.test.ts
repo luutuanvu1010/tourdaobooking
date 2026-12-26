@@ -1,10 +1,10 @@
-// ADR-0290 (chủ 26/12/2026 «ok»): Phiếu công nợ của đơn theo CÁCH CŨ trừ khoản «Công ty trả» để khớp sổ. Qua ứng dụng thật (SQLite tạm). Đơn mẫu: 2 khách × 525.000 = 1.050.000 ₫, hoa hồng 5 %
+// ADR-0290 (chủ 26/12/2026 «ok»): Phiếu công nợ của đơn theo CÁCH CŨ trừ khoản Tour Đảo đã trả lại (lệnh «Công ty trả», điều chỉnh Quyết toán chiều trả) để khớp sổ. Qua ứng dụng thật (SQLite tạm). Đơn mẫu: 2 khách × 525.000 = 1.050.000 ₫, hoa hồng 5 %
 // ⇒ đối tác phải trả 997.500 ₫. Phần cuối là phép thử ngẫu nhiên có hạt giống cố định: sau bước chốt, Phiếu phải bằng số dư sổ của bên đặt. Tên là GIẢ.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 // tệp .mjs không có khai kiểu; typecheck không phủ *.test.ts
 import {
-  ADM, BEN, HDV, KT, KT2, NCC, capHanMuc, datMocSo, dauSo, dichVuDau, donB, dongSo, dung, dvCoPhi, dvMau, ghiThay, khoanCuoi, loi, manHanMuc, ngayVN, nopThang, phieuDu, phuTrach, suaSoKhach, thu, xacNhanNop,
+  ADM, BEN, HDV, KT, KT2, NCC, ORG, QL, capHanMuc, datMocSo, dauSo, dichVuDau, donB, donC, dongSo, dung, dvCoPhi, dvMau, ghiThay, khoanCuoi, loi, manHanMuc, ngayVN, nopThang, phieuDu, phuTrach, suaSoKhach, thu, xacNhanNop,
 } from "../tests/audit/cua-ve-han-muc-khung.mjs";
 import { benLaNhaCungCap, ghiTayMuc, goTrigger } from "../tests/audit/so-luong-a-chot-tay.mjs";
 import { hangCua, theKhopPhieu } from "../tests/audit/the-doi-tac-no-khop-phieu.mjs";
@@ -141,6 +141,57 @@ test("đơn Trả sau: Công ty trả lại rồi thì «Đang nợ» vẫn 0; �
   assert.deepEqual([await so4(w, moi), soDu(w, moi)], [[498_750, 997_500, 98_750, -400_000], -400_000]);
 });
 
+/** Yêu cầu điều chỉnh có người thứ hai duyệt. `no` = bên nợ thêm: "doi_tac" hoặc "cong_ty". */
+const dieuChinh = async (w: W, id: string, loaiDong: string, no: "doi_tac" | "cong_ty", so: number) => {
+  const [benNo, benDuocNo] = no === "doi_tac" ? [BEN, congTy(w)] : [congTy(w), BEN];
+  const y = await w.call("POST", "/api/ledger/adjustments", { as: KT, body: { loai: "dieu_chinh", orderId: id, benNo, benDuocNo, soTien: so, loaiDong, lyDo: "Điều chỉnh theo biên bản đối soát" } });
+  return y.status === 201 ? w.call("POST", `/api/ledger/adjustment-requests/${y.json.yeuCauId}/approve`, { as: KT2 }) : y;
+};
+
+test("lượt kiểm thứ hai, ca 1: Công ty thu đúng giá đại lý, điều chỉnh «Tiền chưa nộp về công ty» Công ty nợ thêm 100.000, Công ty trả 100.000 ⇒ Phiếu 0, không QR, không trần nộp", async () => {
+  const w = await dung();
+  const id = await donB(w, {}, [dvHomNay()]);
+  ok(await thu(w, id, KT, 997_500, "cong_ty"));
+  ok(await chot(w, id));
+  ok(await dieuChinh(w, id, "HELD", "cong_ty", 100_000));
+  assert.deepEqual([(await so4(w, id))[3], soDu(w, id)], [-100_000, -100_000]);
+  ok(await tra(w, id, 100_000));
+  const p = await phieuDu(w, id);
+  assert.deepEqual([(await so4(w, id))[3], soDu(w, id), p.nop.tran, p.qr], [0, 0, 0, null]);
+});
+
+test("lượt kiểm thứ hai, ca 2: hướng dẫn viên thu 1.050.000, chốt, điều chỉnh Công ty nợ thêm 50.000, trả 102.500 ⇒ Phiếu 0", async () => {
+  const { w, id } = await donNoLai();
+  ok(await dieuChinh(w, id, "HELD", "cong_ty", 50_000));
+  ok(await tra(w, id, 102_500));
+  assert.deepEqual([(await so4(w, id))[3], soDu(w, id)], [0, 0]);
+});
+
+test("lượt kiểm thứ hai, ca 3: đã trả lại rồi mới điều chỉnh đối tác nợ thêm 50.000 ⇒ Phiếu đòi đúng 50.000 như sổ", async () => {
+  const { w, id } = await donNoLai();
+  ok(await tra(w, id, 52_500));
+  ok(await dieuChinh(w, id, "HELD", "doi_tac", 50_000));
+  assert.deepEqual([(await so4(w, id))[3], soDu(w, id)], [50_000, 50_000]);
+});
+
+test("trả lại bằng yêu cầu điều chỉnh «Quyết toán (nộp / trả)» (chủ 26/12/2026 «sửa luôn»): Phiếu 0 như sổ, dòng «đã trả lại»; về sau đối tác nợ thêm rồi nộp bằng điều chỉnh thì vẫn bằng sổ", async () => {
+  const { w, id } = await donNoLai();
+  ok(await dieuChinh(w, id, "SETTLEMENT", "doi_tac", 52_500));
+  assert.deepEqual([await so4(w, id), soDu(w, id)], [[997_500, 1_050_000, 52_500, 0], 0]);
+  assert.equal((await dieuChinh(w, id, "SETTLEMENT", "doi_tac", 1)).status, 409, "trả quá số đang nợ: máy chủ từ chối");
+  ok(await dieuChinh(w, id, "HELD", "doi_tac", 30_000));
+  assert.deepEqual([(await so4(w, id))[3], soDu(w, id)], [30_000, 30_000]);
+  ok(await dieuChinh(w, id, "SETTLEMENT", "cong_ty", 30_000));
+  assert.deepEqual([await so4(w, id), soDu(w, id)], [[997_500, 1_050_000, 52_500, 0], 0]);
+});
+
+test("chỉ có điều chỉnh Quyết toán chiều NỘP, không lần trả nào: vẫn bằng sổ như trước", async () => {
+  const { w, id } = await donNoLai();
+  for (const so of [52_500, 30_000]) ok(await dieuChinh(w, id, "HOA_HONG", "doi_tac", so)); // bớt hoa hồng: sổ về 0 rồi đối tác nợ 30.000
+  ok(await dieuChinh(w, id, "SETTLEMENT", "cong_ty", 10_000));
+  assert.deepEqual([(await so4(w, id))[3], soDu(w, id), "daTraLai" in (await phieuDu(w, id))], [20_000, 20_000, false]);
+});
+
 test("trước bước chốt: tiền đối tác nộp trước không trả bằng «Công ty trả» được (ADR-0281) nên Phiếu không đổi; đơn huỷ: trả lại được, sổ về 0, đơn huỷ không có Phiếu và không có trong thẻ", async () => {
   const w = await dung();
   const id = await donB(w, {}, [dvHomNay()]);
@@ -154,6 +205,31 @@ test("trước bước chốt: tiền đối tác nộp trước không trả b�
   assert.equal(hangCua(await theKhopPhieu(w), BEN), undefined);
 });
 
+test("người của tổ chức đang giữ một phần tiền khách: họ nộp về rồi Tour Đảo trả lại ⇒ Phiếu của tổ chức 0 như sổ; Kế toán sửa khoản thu sau lần trả thì Phiếu vẫn theo sổ", async () => {
+  const w = await dung();
+  const id = await donC(w, QL);
+  goTrigger(w, ["order_service", "orders", "ord_transfer_leg"], () => w.sqlite.prepare("UPDATE order_service SET depart_date = ? WHERE order_id = ?").run(ngayVN(0), id));
+  phuTrach(w, id);
+  const so = () => dongSo(w, id).filter((d: any) => d.ben === ORG).reduce((s: number, d: any) => s + d.so, 0);
+  ok(await thu(w, id, QL, 100_000, "toi"));
+  ok(await thu(w, id, HDV, 950_000, "toi"));
+  assert.equal((await so4(w, id))[3], 47_500, "phần người của tổ chức giữ chưa tính là đã trả");
+  ok(await nopThang(w, id, 100_000, `pty-${QL}`));
+  ok(await chot(w, id));
+  assert.deepEqual([(await so4(w, id))[3], so()], [-52_500, -52_500]);
+  ok(await tra(w, id, 52_500, ORG));
+  assert.deepEqual([(await so4(w, id))[3], so()], [0, 0]);
+  const cu = String(w.q("SELECT id FROM bil_payment_receipt WHERE order_id = ? AND amount = 950000", id)[0].id);
+  ok(await w.call("POST", "/api/ledger/receipt-replacements", { as: KT, body: { orderId: id, cu: [cu], moi: [{ soTien: 950_000, hinhThuc: "CASH", nguoiThu: "cong_ty" }], lyDo: "Ghi lại khoản thu cho đúng người thu" } }));
+  assert.deepEqual([(await so4(w, id))[3], so()], [0, 0]);
+});
+
+test("GHIM, ngoài lời duyệt của ADR-0290: đơn chưa có lần trả nào mà điều chỉnh «Tiền chưa nộp về công ty» thì Phiếu vẫn như 3.120, dù khác sổ", async () => {
+  const { w, id } = await donNoLai();
+  ok(await dieuChinh(w, id, "HELD", "doi_tac", 30_000));
+  assert.deepEqual([(await so4(w, id))[3], soDu(w, id)], [-52_500, -22_500]);
+});
+
 test("lệnh chỉ đọc bang-don-cong-ty-tra: liệt kê đúng đơn cách cũ có «Công ty trả», số trước (công thức 3.120) và sau; không phát câu ghi nào; không tên người, số điện thoại", async () => {
   const { w, id } = await donNoLai();
   ok(await tra(w, id, 52_500));
@@ -163,6 +239,11 @@ test("lệnh chỉ đọc bang-don-cong-ty-tra: liệt kê đúng đơn cách c�
   ok(await thu(w, nopRoi, HDV, 1_050_000, "toi"));
   ok(await chot(w, nopRoi));
   ok(await tra(w, nopRoi, 100_000));
+  const bangDieuChinh = await donB(w, {}, [dvHomNay()]);
+  phuTrach(w, bangDieuChinh);
+  ok(await thu(w, bangDieuChinh, HDV, 1_050_000, "toi"));
+  ok(await chot(w, bangDieuChinh));
+  ok(await dieuChinh(w, bangDieuChinh, "SETTLEMENT", "doi_tac", 52_500));
   await donB(w, {}, [dvHomNay()]); // không có lần trả nào: không vào bảng
   await datMocSo(w); // đơn theo cách ghi sổ mới có «Công ty trả»: cũng không vào bảng
   const moi = await donB(w, {}, [dvHomNay()]);
@@ -174,11 +255,12 @@ test("lệnh chỉ đọc bang-don-cong-ty-tra: liệt kê đúng đơn cách c�
   const cau: string[] = [];
   const db = { prepare: (sql: string) => { cau.push(sql); return w.env.DB.prepare(sql); } };
   const b = await S.tinhBang(db, await napCongNo(new URL(".", import.meta.url).pathname));
-  assert.deepEqual(b.dong.map((d: any) => [d.daTraLai, d.truoc, d.sau]), [[52_500, -52_500, 0], [100_000, -52_500, -52_500]]);
-  assert.equal(b.doiSo.length, 1);
+  assert.deepEqual(b.dong.map((d: any) => [d.daTraLai, d.truoc, d.sau, d.so, d.lech]), [[52_500, -52_500, 0, 0, null], [100_000, -52_500, -52_500, -52_500, null], [52_500, -52_500, 0, 0, null]]);
+  assert.equal(b.dong.length, 3, "hai đơn trả bằng lệnh, một đơn trả bằng điều chỉnh");
+  assert.deepEqual([b.doiSo.length, b.lechLa.length], [2, 0]);
   assert.ok(cau.length > 0 && cau.every((c) => /^\s*(SELECT|WITH)\b/i.test(c)), "chỉ câu đọc");
   const chu = S.inBang(b);
-  assert.match(chu, /2 đơn — trong đó 1 đơn đổi/);
+  assert.match(chu, /3 đơn — trong đó 2 đơn đổi .*, 0 đơn Phiếu SAU vẫn khác sổ/);
   assert.doesNotMatch(chu, /Hưởng|0912345678|Khách Thử|@/);
 });
 
@@ -202,7 +284,7 @@ test("ngẫu nhiên: sau bước chốt Phiếu = sổ ở mọi bước; đơn 
   const soVong = Number(process.env.SO_VONG ?? 2);
   const banNay = await napCongNo(new URL(".", import.meta.url).pathname);
   const banCu = process.env.SO_BAN_CU ? await napCongNo(process.env.SO_BAN_CU) : null;
-  const dem = { donChot: 0, soSanh: 0, lanTra: 0, huyTra: 0, dieuChinh: 0, soHaiBan: 0, traVuotSoNop: 0, donMoi: 0, hoan_khach: 0, bot_khach: 0, quay: 0, ben_dat: 0 } as Record<string, number>;
+  const dem = { donChot: 0, soSanh: 0, lanTra: 0, huyTra: 0, dieuChinh: 0, soHaiBan: 0, traVuotSoNop: 0, donMoi: 0, hoan_khach: 0, bot_khach: 0, quay: 0, ben_dat: 0, lechSan: 0, dcTra: 0, dcNop: 0, dcHeld: 0, daoDieuChinh: 0 } as Record<string, number>;
   for (const [i, tuy] of Array.from({ length: soVong }, () => [{ tyLeBp: 500 }, { tyLeBp: 1000, phi: true }, { tyLeBp: 1000 }, { tyLeBp: 500, moi: true }]).flat().entries()) {
     const w = await dung({ tyLeBp: tuy.tyLeBp, ...(tuy.phi ? { phi: true } : {}) });
     if (tuy.moi) await datMocSo(w);
@@ -215,6 +297,7 @@ test("ngẫu nhiên: sau bước chốt Phiếu = sổ ở mọi bước; đơn 
       const ten = `hạt ${process.env.HAT_GIONG ?? 20261226}, thế giới ${i}, đơn ${j}`;
       const viec: string[] = [];
       let coTra = false;
+      let dieuChinhTien = false;
       const lam = async (nhan: string, r: Promise<any>) => { const x = await r; viec.push(`${nhan}:${x.status}`); if (x.status < 300 && nhan in dem) dem[nhan]!++; return x.status < 300; };
       const soat = async (daChot: boolean) => {
         const dau = { id, booker_party_id: BEN, status: "confirmed" };
@@ -224,7 +307,10 @@ test("ngẫu nhiên: sau bước chốt Phiếu = sổ ở mọi bước; đơn 
         const p = nay.phieu;
         assert.equal(p.tong - p.daThu + (p.daTraLai ?? 0), p.conLai, `${ten}: các dòng cộng đúng — ${viec.join(" ")}`);
         if (!daChot) return p;
-        assert.equal(p.conLai, soDu(w, id, ["ATTRIBUTION", "GIA_VON"]), `${ten}: Phiếu = sổ — ${viec.join(" ")}`);
+        const so = soDu(w, id, ["ATTRIBUTION", "GIA_VON"]);
+        // Đơn CHƯA có lần trả nào mà có điều chỉnh «Tiền chưa nộp về công ty», «Hoàn khách», «Giảm giá do bên đặt chịu»: Phiếu 3.120 vốn có thể lệch sổ; ngoài lời duyệt của ADR-0290 nên giữ y nguyên, chỉ đếm.
+        if (!coTra && dieuChinhTien) { if (p.conLai !== so) { dem.lechSan!++; if (process.env.IN_LECH) console.log(`LECH ${ten}: Phiếu ${p.conLai}, sổ ${so} — ${viec.join(" ")}`); } return p; }
+        assert.equal(p.conLai, so, `${ten}: Phiếu = sổ — ${viec.join(" ")}`);
         dem.soSanh!++;
         return p;
       };
@@ -252,9 +338,10 @@ test("ngẫu nhiên: sau bước chốt Phiếu = sổ ở mọi bước; đơn 
       if (tuy.moi) dem.donMoi!++;
       await soat(true);
       const daTra: number[] = [];
-      for (let k = nguyen(2, 6); k > 0; k--) {
+      const dongDaDieuChinh: string[] = [];
+      for (let k = nguyen(3, 9); k > 0; k--) {
         const no = soDu(w, id, []);
-        const cach = nguyen(0, 5);
+        const cach = nguyen(0, 8);
         if (cach <= 2 && no < 0) {
           const so = rnd() < 0.4 ? -no : tien(-no);
           const daNop = -dongSo(w, id).filter((d: any) => d.ben === BEN && d.loai === "SETTLEMENT").reduce((s: number, d: any) => s + d.so, 0);
@@ -263,15 +350,26 @@ test("ngẫu nhiên: sau bước chốt Phiếu = sổ ở mọi bước; đơn 
           const so = daTra.pop()!;
           if (await lam(`huy_tra ${so}`, huyLanTra(w, id, so))) dem.huyTra!++; // vẫn là đơn từng có «Công ty trả»: không so với bản trước
         } else if (cach === 4 && no > 0) await lam(`nop_thang ${no}`, nopThang(w, id, tien(no)));
-        else if (cach === 5) {
-          const [benNo, benDuocNo] = rnd() < 0.5 ? [ct, BEN] : [BEN, ct];
-          const y = await w.call("POST", "/api/ledger/adjustments", { as: KT, body: { loai: "dieu_chinh", orderId: id, benNo, benDuocNo, soTien: tien(30_000), loaiDong: tuy.moi ? "MUA_GIA_DAI_LY" : "HOA_HONG", lyDo: "Điều chỉnh theo biên bản đối soát" } });
-          if (y.status === 201 && (await lam("dieu_chinh", w.call("POST", `/api/ledger/adjustment-requests/${y.json.yeuCauId}/approve`, { as: KT2 })))) dem.dieuChinh!++;
+        else if (cach >= 5 && cach <= 7) {
+          // Điều chỉnh có duyệt, cả hai chiều. Quyết toán chỉ đi được theo chiều đang nợ (máy chủ chặn đổi dấu), các loại khác thì chiều nào cũng thử.
+          const loai = tuy.moi ? "MUA_GIA_DAI_LY" : ["HOA_HONG", "HELD", "SETTLEMENT", "SETTLEMENT", "REFUND", "GIAM_GIA_BEN_DAT"][nguyen(0, 5)]!;
+          const ben = loai === "SETTLEMENT" ? (no < 0 ? "doi_tac" : "cong_ty") : rnd() < 0.5 ? "doi_tac" : "cong_ty";
+          const tran = loai === "SETTLEMENT" ? Math.abs(no) : 120_000;
+          const so = rnd() < 0.3 && loai === "SETTLEMENT" ? tran : tien(Math.max(1_000, tran));
+          if (tran > 0 && (await lam(`dc_${loai}_${ben} ${so}`, dieuChinh(w, id, loai, ben, so)))) {
+            dem.dieuChinh!++;
+            if (loai === "SETTLEMENT") { if (ben === "doi_tac") { coTra = true; dem.dcTra!++; } else dem.dcNop!++; }
+            if (loai === "HELD" || loai === "REFUND" || loai === "GIAM_GIA_BEN_DAT") { dieuChinhTien = true; dem.dcHeld!++; }
+            dongDaDieuChinh.push(String(w.q("SELECT id FROM bil_debt_line WHERE order_id = ? ORDER BY rowid DESC LIMIT 1", id)[0].id));
+          }
+        } else if (cach === 8 && dongDaDieuChinh.length > 0) {
+          const dong = dongDaDieuChinh.splice(nguyen(0, dongDaDieuChinh.length - 1), 1)[0]!;
+          if (await lam("dao_dieu_chinh", w.call("POST", "/api/ledger/adjustments", { as: KT, body: { loai: "dao_dong", lineId: dong, lyDo: "Điều chỉnh nhầm dòng này" } }))) dem.daoDieuChinh!++;
         }
         await soat(true);
       }
     }
   }
   if (process.env.IN_DEM) console.log(JSON.stringify(dem));
-  assert.ok(dem.donChot! >= 20 && dem.lanTra! >= 20 && dem.traVuotSoNop! >= 5 && [dem.huyTra, dem.dieuChinh, dem.donMoi, dem.hoan_khach, dem.bot_khach, dem.quay, dem.ben_dat].every((n) => n! >= 2), `chống bài rỗng: ${JSON.stringify(dem)}`);
+  assert.ok(dem.donChot! >= 20 && dem.lanTra! >= 20 && dem.traVuotSoNop! >= 5 && [dem.huyTra, dem.dieuChinh, dem.donMoi, dem.hoan_khach, dem.bot_khach, dem.quay, dem.ben_dat, dem.dcTra, dem.dcHeld].every((n) => n! >= 2), `chống bài rỗng: ${JSON.stringify(dem)}`);
 });
