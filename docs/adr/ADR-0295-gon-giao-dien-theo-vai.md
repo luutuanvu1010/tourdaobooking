@@ -1,6 +1,6 @@
 # ADR-0295 — Gọn giao diện theo vai: hướng dẫn viên không nhận giá bán, đối tác không thấy hoa hồng, nút «Quét QR thanh toán», «Biên lai khách lẻ»
 
-- **Trạng thái:** **proposed 2026-12-27** — soạn theo lời chủ dự án gõ trong khung trò chuyện ngày 26/12/2026 và 27/12/2026 (nguyên văn ở mục «Lời chủ dự án»). Các mục có lời chủ thì thi công theo lời đó; phần đánh dấu **(người soạn)** là AI tự chọn, chờ chủ xem. Văn bản này chờ chủ duyệt.
+- **Trạng thái:** **accepted 2026-12-27 trong phạm vi các mục có lời chủ** (chủ gõ: «duyệt đề xuất, đồng thời đổi nút…», «xác nhận sáu điểm, đổi chữ trên mẫu giấy thật luôn», và «duyệt» cho năm ca sổ vàng đổi nhãn); các mục **(người soạn)**, danh sách «Chữ chờ chủ duyệt» và dòng «Người bán» CHƯA được duyệt, chủ bác được từng điểm. Người kiểm độc lập lượt hai (`4ac1fd3c4`): đạt có điều kiện. Bản đầu của dòng này ghi «proposed» — soạn theo lời chủ dự án gõ trong khung trò chuyện ngày 26/12/2026 và 27/12/2026 (nguyên văn ở mục «Lời chủ dự án»). Các mục có lời chủ thì thi công theo lời đó; phần đánh dấu **(người soạn)** là AI tự chọn, chờ chủ xem. Văn bản này chờ chủ duyệt.
 - **Loại:** hiển thị; hợp đồng API bớt trường với một vai (hướng dẫn viên), thêm ba cờ tuỳ chọn (`chiCanThu`, `cuaToi`, `phieuGiuTen`). **Cửa:** hai chiều; không migration, không đổi `permissions.ts`, không đổi công thức tiền.
 - **Số:** 0295 (27/12/2026: số lớn nhất ở `origin/main` và mọi nhánh trên máy là 0294).
 - **Quan hệ với quyết định cũ:**
@@ -127,5 +127,5 @@
 3. Đối tác giảm giá vượt trần: 400, cùng mã lỗi, cùng số trần, câu không có chữ «hoa hồng»; Bán hàng nhận câu cũ.
 4. Trang đơn: Đối tác, Bán hàng, Quản trị thấy «Quét QR thanh toán» khi còn nợ, «Xem phiếu công nợ» khi hết nợ; Kế toán thuần thấy «Phiếu công nợ» (theo cờ `phieuGiuTen` của máy chủ; `src/ben-dat-xem-don-route.test.ts`).
 5. Form có mã QR: một dòng «Số cần chuyển», mục «Xem chi tiết công nợ» đóng sẵn; khoản chờ Kế toán và câu «chuyển đúng số này» nằm ngoài mục gập.
-6. Mọi vai thấy nút «Biên lai khách lẻ»; hộp có nút «Đóng» ở chân.
+6. Mọi vai, trừ Hướng dẫn viên (lời chủ 27/12/2026), thấy nút «Biên lai khách lẻ»; hộp có nút «Đóng» ở chân.
 7. `src/gon-giao-dien-theo-vai.test.ts` xanh; kịch bản Chrome `docs/evidence/2026-12-26-gon-giao-dien/kich-ban/` chạy trên màn thật.
