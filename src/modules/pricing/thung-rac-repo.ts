@@ -93,7 +93,7 @@ export const cauKhoiPhucThungRacCap = (db: D1Database, v: { code: string; at: st
 export interface CapTrongThungRacRow { code: string; name: string; deleted_by: string; deleted_at: string; reason: string | null }
 const DANH_SACH_CAP = defineSql("pricing", "thung_rac_cap_danh_sach",
   `SELECT t.tier_code AS code, m.name, t.deleted_by, t.deleted_at, t.reason FROM prc_rate_tier_trash t JOIN prc_rate_tier m ON m.code = t.tier_code
-   WHERE t.restored_at IS NULL ORDER BY t.deleted_at DESC, t.tier_code`);
+   WHERE t.restored_at IS NULL AND m.purged_at IS NULL ORDER BY t.deleted_at DESC, t.tier_code`);
 export async function danhSachThungRacCap(db: D1Database): Promise<CapTrongThungRacRow[]> {
   return (await db.prepare(DANH_SACH_CAP).all<CapTrongThungRacRow>()).results;
 }
@@ -125,7 +125,7 @@ const DANH_SACH_MUC = defineSql("pricing", "thung_rac_muc_danh_sach",
   `SELECT t.rule_id AS id, r.target_role_code, r.target_tier_code, mt.name AS tier_name, r.target_party_id, r.scope, r.catalog_code, r.group_code, r.kind,
      r.rate_bp, r.per_pax_amount, r.valid_from_date, r.valid_to_date, r.voided_at, t.deleted_by, t.deleted_at, t.reason
    FROM prc_commission_rule_trash t JOIN prc_commission_rule r ON r.id = t.rule_id LEFT JOIN prc_rate_tier mt ON mt.code = r.target_tier_code
-   WHERE t.restored_at IS NULL ORDER BY t.deleted_at DESC, t.rule_id`);
+   WHERE t.restored_at IS NULL AND r.purged_at IS NULL ORDER BY t.deleted_at DESC, t.rule_id`);
 export async function danhSachThungRacMuc(db: D1Database): Promise<MucTrongThungRacRow[]> {
   return (await db.prepare(DANH_SACH_MUC).all<MucTrongThungRacRow>()).results;
 }

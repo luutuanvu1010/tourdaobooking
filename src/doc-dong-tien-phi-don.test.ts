@@ -63,6 +63,16 @@ const DA_RA: Record<string, { soCho: number; cach: Cach[]; lyDo: string }> = {
       "R-ORD-15 / R-ORD-15w (ba chỗ): tạm tính đã lưu = Σ MỌI dòng, gồm dòng phí (Ruling R1); R-ORD-PD-1: chỉ dòng phí (chặng cùng đơn, mức còn, thành tiền, PER_TRIP số lượng 1). " +
       "ADR-0251 (bản 4 Task 7): R-ORD-15 / 15w chỉ Σ dòng DỊCH VỤ ở đơn dấu 1 (cùng vế trigger 0224); R-ORD-PD-5: nháp — Σ dòng dịch vụ khi bên đặt hiện là đối tác, Σ mọi dòng khi không; R-BIL-PD-1: chỉ đọc dòng phí (dữ liệu thô cho phiHieuLuc); R-ORD-BD2 (bản 3, B3-R23): chỉ hỏi đơn CÓ dòng phí > 0 (lọc, không cộng tiền); R-BIL-LA4w (ADR-0283, lát L7): đọc dòng phí làm dữ liệu thô để tính số đối tác nợ TRƯỚC bước chốt bằng cùng hàm của Phiếu, nên phí TÍNH VÀO nợ.",
   },
+  "scripts/xoa-han/khai.mjs": {
+    soCho: 5,
+    cach: ["BO_QUA"],
+    lyDo: "ADR-0291: tên bảng, tên cột trong khai báo «còn đơn nào dùng không» của lệnh «Xoá hẳn» từng loại; chỉ hỏi có dòng hay không, không đọc số tiền.",
+  },
+  "src/modules/orders/xoa-han-loai-repo.ts": {
+    soCho: 6,
+    cach: ["BO_QUA"],
+    lyDo: "ADR-0291: câu đếm «còn đơn nào dùng dịch vụ, cấp, khu vực này không» (máy sinh); không đọc số tiền.",
+  },
   "scripts/cot-tien.mjs": {
     soCho: 3,
     cach: ["TINH_VAO"],

@@ -316,3 +316,5 @@ export const thongbaoModule: AppModule = {
     }),
   ],
 };
+// ADR-0291: phần của thongbao trong «Xoá hẳn» từng loại (dữ liệu của tài khoản); gốc lắp ráp ghép.
+export { xoaHanLoai as xoaHanLoaiThongBao } from "./xoa-han-loai-repo";

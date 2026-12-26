@@ -14,11 +14,12 @@ const HAM = /(?<!function )\b(soDuCap|soChuaVeCongTy|linesOfOrder|dongCuaCacDon|
 type Nhom = "TINH_PHI" | "BO_PHI" | "KHONG_LIEN_QUAN";
 const DA_XEP: Record<string, { goi: Record<string, number>; nhom: Nhom[]; lyDo: string }> = {
   "modules/billing/cong-no-dai-ly.ts": {
-    goi: { dongCuaCacDon: 1, soKhaiChuaNop: 1, soChuaVeCongTy: 1, soDuCap: 4 },
+    goi: { dongCuaCacDon: 1, soKhaiChuaNop: 1, soChuaVeCongTy: 1, soDuCap: 6 },
     nhom: ["BO_PHI", "TINH_PHI"],
     lyDo: "BỎ PHÍ: «còn giữ» của Công nợ đại lý lọc LOAI_DONG_NGOAI_GIU_HO (đơn đại lý) hoặc bỏ PHI_DUA_DON (đơn khác), «cọc còn giữ» qua soKhaiChuaNop (tự bỏ phí). " +
       "TÍNH PHÍ: phiDaNop đọc phí trên sổ (phiTrenSo) cùng giữ hộ gốc (HELD) và đã nộp (SETTLEMENT) — phần bên đặt nộp cho dòng phí; soDuCap HOA_HONG sửa sau «Đã giao» (không liên quan phí); " +
-      "ADR-0283 Đ5: `soLech` của bước chốt ở đơn theo luật sổ mới cộng MỌI dòng của Phiếu (dongCuaPhieu — gồm phí), vì Công nợ còn lại đem so cũng gồm phí.",
+      "ADR-0283 Đ5: `soLech` của bước chốt ở đơn theo luật sổ mới cộng MỌI dòng của Phiếu (dongCuaPhieu — gồm phí), vì Công nợ còn lại đem so cũng gồm phí. " +
+      "ADR-0290: điều chỉnh GIAM_GIA_BEN_DAT ở đơn cách cũ đã có lần trả lại (không liên quan phí); `soSach` của lệnh chỉ đọc bang-don-cong-ty-tra cộng MỌI dòng trừ phân định — gồm phí, vì đem so với Công nợ còn lại (cũng gồm phí).",
   },
   "modules/billing/tien-khach-tra.ts": {
     goi: { dongCuaCacDon: 1 },
@@ -31,9 +32,9 @@ const DA_XEP: Record<string, { goi: Record<string, number>; nhom: Nhom[]; lyDo: 
     lyDo: "Cổng mở vé (tienDonVe): soChuaVeCongTy nhận dòng đã lọc LOAI_DONG_NGOAI_GIU_HO; số khai chưa nộp qua soKhaiChuaNop (tự bỏ PHI_DUA_DON, giữ hoa hồng như cũ).",
   },
   "modules/billing/rules.ts": {
-    goi: { soDuCap: 7, soKhaiChuaNop: 3, soDuGiuHo: 2, soChuaVeCongTy: 2 },
+    goi: { soDuCap: 8, soKhaiChuaNop: 3, soDuGiuHo: 2, soChuaVeCongTy: 2 },
     nhom: ["BO_PHI", "TINH_PHI"],
-    lyDo: "soKhaiChuaNop bỏ PHI_DUA_DON trước soDuCap; soChuaVeCongTy gọi soKhaiChuaNop; phiaDoiTacDangGiu (bản vá L1, 25/12/2026 — phần người phía đối tác của đơn đang cầm chưa nộp, " +
+    lyDo: "soCongThucKhongThay (ADR-0290) bỏ PHI_DUA_DON trước soDuCap, vì phí đã nằm trong Tổng công nợ; soKhaiChuaNop bỏ PHI_DUA_DON trước soDuCap; soChuaVeCongTy gọi soKhaiChuaNop; phiaDoiTacDangGiu (bản vá L1, 25/12/2026 — phần người phía đối tác của đơn đang cầm chưa nộp, " +
       "cho trần khoản nộp) gọi soKhaiChuaNop lần thứ ba trên CÙNG danh sách khoản và cùng tập dòng với soChuaVeCongTy (nơi gọi duy nhất cong-no-dai-ly.ts đã lọc LOAI_DONG_NGOAI_GIU_HO — bỏ phí); tienQuayDaXacNhan (ADR-0280 Đ2 mục 1 — tiền quầy nhà cung cấp đã được Kế toán xác nhận) gọi soChuaVeCongTy hai lần " +
       "(có và bỏ khoản quầy) trên ĐÚNG tập dòng nơi gọi truyền, mà nơi gọi duy nhất (cong-no-dai-ly.ts) đã lọc LOAI_DONG_NGOAI_GIU_HO (bỏ phí); nopVuotGiu (ADR-0280 Đ3 mục 2) không đọc dòng, chỉ nhận ba số của phiDaNop; " +
       "tienBenDatCam (ADR-0272 Đ2 — tiền bên đặt đang cầm ở đơn nhân viên lập) gọi soKhaiChuaNop trên dòng đã lọc LOAI_DONG_NGOAI_GIU_HO (bỏ phí); soDuGiuHo chỉ HELD/SETTLEMENT/REFUND (phí không vào); soDaNopKhoanPhanDinh: SETTLEMENT + soDuGiuHo " +

@@ -653,3 +653,5 @@ export const catalogModule: AppModule = {
     }),
   ],
 };
+// ADR-0291: phần của catalog trong «Xoá hẳn» từng loại; gốc lắp ráp ghép (`lapRapXoaHanLoai`).
+export { xoaHanLoai as xoaHanLoaiCatalog } from "./xoa-han-loai-repo";

@@ -328,7 +328,7 @@ test("ADR-0247: trang «Dữ liệu đã xoá» — khối «Xe», «Giấy tờ
   assert.match(src, /duong: `\/api\/parties\/\$\{encodeURIComponent\(x\.hoSoId\)\}\/documents\/\$\{encodeURIComponent\(x\.id\)\}\/khoi-phuc`/);
   assert.match(src, /duong: `\/api\/locations\/\$\{encodeURIComponent\(x\.id\)\}\/khoi-phuc`/);
   for (const c of ["HAU_QUA_KHOI_PHUC_XE", "HAU_QUA_KHOI_PHUC_GIAY_TO_XE", "HAU_QUA_KHOI_PHUC_GIAY_TO_HO_SO", "HAU_QUA_KHOI_PHUC_DIA_DIEM"]) assert.match(src, new RegExp(`hauQua: ${c},`), c);
-  assert.match(src, /taiHet = \(\): Promise<unknown> => !duocKhoiPhuc \? taiDon\(\) : Promise\.all\(\[taiDon\(\), taiHoSo\(\), taiTaiKhoan\(\), taiDichVu\(\), taiHoaHong\(\), taiVanChuyen\(\), taiGiayToHoSo\(\), taiDiaDiem\(\), taiPhieu\(\)\]\)/);
+  assert.match(src, /taiHet = \(\): Promise<unknown> => Promise\.all\(\[taiDon\(\), taiHoSo\(\), \.\.\.\(duocKhoiPhuc \? \[taiTaiKhoan\(\)\] : \[\]\), taiDichVu\(\), taiHoaHong\(\), taiVanChuyen\(\), taiGiayToHoSo\(\), taiDiaDiem\(\), taiPhieu\(\)\]\)/);
   assert.doesNotMatch(src, /soGiayTo|documentNumber|noiCap|issuedPlace/, "trang không nhận, không hiện số giấy tờ hay nơi cấp");
   const hopDong = tho("src/shared/contracts.ts");
   const dto = hopDong.slice(hopDong.indexOf("export interface GiayToHoSoTrongThungRacDto"), hopDong.indexOf("export interface ThungRacGiayToHoSoResponse"));

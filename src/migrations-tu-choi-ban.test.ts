@@ -24,7 +24,7 @@ type Db = DatabaseSync;
 function openDb(o: { truocMigration?: boolean } = {}): Db {
   const db = new DatabaseSync(":memory:");
   db.exec("PRAGMA foreign_keys = ON");
-  for (const f of files) if (!(o.truocMigration && MATCHES.includes(f))) db.exec(sqlOf(f));
+  for (const f of files) if (!(o.truocMigration && (MATCHES.includes(f) || f.endsWith("_xoa_han_moi_loai_tiep.sql")))) /* 0245 dựng lại trigger của bảng mà migration này tạo */ db.exec(sqlOf(f));
   return db;
 }
 const run = (db: Db, sql: string, ...a: (string | number | null)[]) => db.prepare(sql).run(...a);

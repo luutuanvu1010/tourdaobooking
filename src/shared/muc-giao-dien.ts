@@ -154,7 +154,7 @@ export const TRANG = {
   // Điểm đến (ADR-0253 Đ1.4): chỉ Quản trị hệ thống (ô settings.ops). Đường gọi chính `GET /api/diem-den/quan` cổng `admin` rộng hơn ô — route tự trả 403 — nên trang tự chặn bằng `moTrang`.
   diemDen: { duong: "/diem-den", hien: veCaiDat, moTrang: veCaiDat },
   // Thùng rác (ADR-0238 Đ6): chỉ Toàn quyền (ô data.restore). Đường gọi chính cổng `office` rộng hơn ô — route tự trả 403 — nên trang tự chặn bằng `moTrang` (cùng hàm).
-  thungRac: { duong: "/thung-rac", hien: ve("order.purge"), moTrang: ve("order.purge") }, // ADR-0288 Đ1: Toàn quyền và Quản trị (Quản trị chỉ thấy khối đơn — trang tự hỏi data.restore)
+  thungRac: { duong: "/thung-rac", hien: ve("order.purge"), moTrang: ve("order.purge") }, // ADR-0288 Đ1: Toàn quyền và Quản trị (ADR-0291: Quản trị thấy mọi khối trừ Tài khoản — trang tự hỏi data.restore)
   // Trang đầu của tài khoản "chỉ tài xế" (ADR-0040 D3) — web/tai-xe.ts tự chuyển người khác về "/"; giấy tờ của tôi (đường gọi chính) mở cho mọi nhân viên nội bộ.
   trangTaiXe: { duong: TRANG_DAU_TAI_XE, hien: chiTaiXe, moTrang: chiTaiXe },
   // Q5: tài xế công ty. Đường gọi chính cho cả văn phòng (ô trip.view mọi chuyến) — web/cuoc.ts báo "Tài khoản này không có cuốc xe." với người không lái.

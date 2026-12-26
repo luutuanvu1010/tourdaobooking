@@ -324,7 +324,7 @@ test("khảo sát câu sửa hồ sơ / tài khoản: đúng danh sách CAU_SUA_
   const bang = [...new Set(cotTro(d).hoSo.map((k) => k.split(".")[0]!).filter((b) => b.startsWith("pty_") && b !== "pty_party_trash")), "pty_party", "staff"];
   const re = new RegExp(`\\bUPDATE\\s+(?:OR\\s+\\w+\\s+)?(${bang.join("|")})\\b`, "gi");
   const thay: Record<string, Record<string, number>> = {};
-  for (const f of maMayChu()) {
+  for (const f of maMayChu().filter((x) => !x.endsWith("/xoa-han-loai-repo.ts"))) { // ADR-0291: chính lệnh xoá hẳn, máy sinh, chỉ chạy khi có vé; bài riêng canh
     for (const m of boChuThichMa(readFileSync(f, "utf8")).matchAll(re)) {
       const k = f.slice(SRC.length);
       (thay[k] ??= {})[m[1]!] = (thay[k]?.[m[1]!] ?? 0) + 1;

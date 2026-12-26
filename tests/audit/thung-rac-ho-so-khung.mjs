@@ -360,6 +360,8 @@ const CONG_TY_CHU = "chỉ đọc hồ sơ công ty chủ (tên, liên hệ) —
 const TEP_PHIEU_DANG_KY =
   "ruling 24: tệp chỉ phục vụ khi phiếu CHỜ XÁC MINH — cùng luật hiển thị với phiếu cha (ruling 23, hàm banKhaiMoNoiDung; bài «(ruling 23)» của src/modules/dang-ky/xac-minh-route.test.ts), lúc đó chưa có tài khoản / hồ sơ sinh ra (staff_id, party_id chỉ có sau khi duyệt, đồ thị một chiều — bài quét mã «ruling 24 (bài ghim TEP_PHIEU_DANG_KY)» của src/thung-rac-ho-so.test.ts: chỉ câu duyệt gán hai cột đó), và phiếu chờ trỏ hồ sơ (bốn cột) chặn lệnh Xoá hồ sơ đó (điều kiện Task 2); lô duyệt CHUYỂN tệp sang hồ sơ (transferred_at) và từ đó route trả 403 «đã xử lý» cho mọi ghế, trước lẫn sau khi xoá tài khoản (bài «vòng sửa 2 (ruling 24 a)» của src/thung-rac-ho-so.test.ts); ảnh giấy tờ ấy nằm ở GET /api/parties/:id/documents/:did/tep/:tid — 410 mọi ghế (ruling 20). Phiếu chỉ KHỚP / khai trùng số với hồ sơ đã xoá thì tệp là ảnh của chính người đăng ký còn sống (vòng sửa 1 gieo thử: dấu đó ở S2 là dương tính giả của cách gieo)";
 export const KHONG_VOI_TOI_HO_SO = {
+  "GET /api/ledger/doi-tac-no":
+    "thẻ «Đối tác nợ» của Sổ công nợ (24/12/2026; đặc tả 2026-12-24-man-tong-no-doi-tac): chỉ nêu tên BÊN ĐẶT của đơn CHƯA XOÁ (đã xác nhận, chưa «Hoàn thành» — câu `doi_tac_no_orders` lọc `is_trashed = 0`); hồ sơ còn là bên đặt của một đơn chưa xoá thì lệnh Xoá bị chặn (DEM_DON_GAN_HO_SO — ADR-0164 Đ2, ruling 12) và đơn đã xoá không khôi phục được khi còn trỏ hồ sơ ở Thùng rác (ruling 10c), nên hồ sơ đã xoá không bao giờ có hàng ở thẻ này",
   "GET /api/dang-ky/thung-rac": "trang «Thùng rác» mục Phiếu đăng ký (ADR-0264 Đ2): chỉ Quản trị hệ thống (ô data.restore) — ghế khác 403 trước mọi câu đọc; thân chỉ mã phiếu, trạng thái, tên loại vai, mốc, tên NHÂN VIÊN đã xoá — không tên, liên hệ, giấy tờ của người đăng ký. Khung thử không gieo phiếu đã xoá nên Toàn quyền thấy danh sách rỗng",
   "GET /api/account/mfa": TU_THAN,
   "GET /api/account/sessions": TU_THAN,
@@ -1037,7 +1039,7 @@ export async function kiemPhanHoSo(phan) {
     const ten = `${g}${bien ? ` (${bien})` : ""}`;
     const vet1 = vetMoi(r1.text, goc);
     if (vet1.length || (r1.ganHoSo && la2xx(r1.status))) nhay.set(k, new Set([...(nhay.get(k) ?? []), ...(vet1.length ? vet1 : ["mở thẳng"])]));
-    const laTq = g === GHE_TOAN_QUYEN;
+    const laTq = g === GHE_TOAN_QUYEN || (g === "ADMIN" && k === "GET /api/parties/thung-rac"); // ADR-0291 Đ1: Quản trị xem trang «Dữ liệu đã xoá» để «Xoá hẳn» (không có khối tài khoản)
     if (laTq && (TQ_DUOC_THAY_HO_SO[k] || (r2.ganHoSo && CHI_TIET_MO_THANG_HO_SO[k]))) continue;
     // Toàn quyền mở thẳng route khác (sổ, hạn mức, mức của một hồ sơ): được tên, mã, khỏi phép (b) — SĐT, email, giấy tờ vẫn kiểm.
     const tqMoThang = laTq && r2.ganHoSo;
@@ -1125,7 +1127,7 @@ export async function kiemPhanHoSo(phan) {
         for (const r of [...l.values()].filter((x) => x.k === k)) {
           if (r.ghe === GHE_TOAN_QUYEN) {
             if (lt === "S2" && !vetMoi(r.text, s0.get(`${k}|${r.bien}|${r.ghe}`)?.text).includes("ten")) loiTrang.push(`${k}${r.bien ? ` (${r.bien})` : ""}: Toàn quyền không thấy bản ghi vừa xoá ở S2`);
-          } else if (r.status !== 403) loiTrang.push(`${k}: ${lt} ghế ${r.ghe} nhận ${r.status} (phải 403)`);
+          } else if (r.status !== (r.ghe === "ADMIN" && k !== "GET /api/staff/thung-rac" ? 200 : 403)) loiTrang.push(`${k}: ${lt} ghế ${r.ghe} nhận ${r.status} (phải 403; Quản trị 200 để «Xoá hẳn», ADR-0291)`);
         }
       }
     }

@@ -17,7 +17,7 @@ const rel = (p: string) => p.slice(p.indexOf("/src/") >= 0 ? p.indexOf("/src/") 
 
 test("bảng số gợi ý chỉ nhắc ở tầng SQL của billing", () => {
   const nhac = TAT_CA.filter((p) => readFileSync(p, "utf8").includes("bil_credit_tier_default")).map(rel);
-  assert.deepEqual(nhac, ["src/modules/billing/tra-sau-repo.ts"]);
+  assert.deepEqual(nhac, ["src/modules/billing/tra-sau-repo.ts", "src/modules/billing/xoa-han-loai-repo.ts" /* ADR-0291: xoá theo cấp xoá hẳn */]);
 });
 
 test("hàm đọc số gợi ý chỉ gọi ở đúng một route xem (GET /api/tra-sau/goi-y), không ở cổng hạn mức", () => {

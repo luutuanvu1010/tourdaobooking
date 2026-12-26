@@ -419,6 +419,8 @@ export const KHONG_CHAM_DON = {
   "PUT /api/staff/:id/permissions": TAI_KHOAN,
   "PUT /api/staff/:id/roles": TAI_KHOAN,
   "POST /api/orders": TAO_DON,
+  "POST /api/xoa-han/xem-truoc": CHI_DOC, // ADR-0291
+  "POST /api/xoa-han": HO_SO, // ADR-0291: xoá hẳn hồ sơ / cấu hình — còn đơn nào dùng thì từ chối, không sửa dòng nào của đơn
   "POST /api/orders/xoa-han/xem-truoc": CHI_DOC, // ADR-0288 Đ2
   "POST /api/account/thong-bao/:id/da-hieu": THONG_BAO,
   "POST /api/account/thong-bao/da-doc": THONG_BAO,

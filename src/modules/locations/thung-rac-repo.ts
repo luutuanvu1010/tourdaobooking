@@ -57,7 +57,7 @@ const DANH_SACH = defineSql(
   "thung_rac_dia_diem_danh_sach",
   `SELECT l.id, l.code, l.name, t.deleted_by, t.deleted_at, t.reason
    FROM loc_location_trash t JOIN loc_location l ON l.id = t.location_id
-   WHERE t.restored_at IS NULL
+   WHERE t.restored_at IS NULL AND l.purged_at IS NULL
    ORDER BY t.deleted_at DESC, l.code`,
 );
 export async function danhSachThungRacDiaDiem(db: D1Database): Promise<DiaDiemTrongThungRacRow[]> {
@@ -106,7 +106,7 @@ const DIEM_DEN_DANH_SACH = defineSql(
   "thung_rac_diem_den_danh_sach",
   `SELECT g.code AS ma, g.name AS ten, t.deleted_by, t.deleted_at, t.reason
    FROM loc_destination_trash t JOIN loc_destination g ON g.code = t.destination_code
-   WHERE t.restored_at IS NULL
+   WHERE t.restored_at IS NULL AND g.purged_at IS NULL
    ORDER BY t.deleted_at DESC, g.code`,
 );
 /** Khối của trang «Dữ liệu đã xoá»: bản ghi đang có dòng mở, mới xoá trước. `deleted_by` là mã tài khoản — route đổi ra tên qua `ctx.nhanNhanVien`. */
@@ -153,7 +153,7 @@ const KHU_VUC_DANH_SACH = defineSql(
   "thung_rac_khu_vuc_danh_sach",
   `SELECT g.code AS ma, g.name AS ten, t.deleted_by, t.deleted_at, t.reason
    FROM loc_zone_trash t JOIN loc_zone g ON g.code = t.zone_code
-   WHERE t.restored_at IS NULL
+   WHERE t.restored_at IS NULL AND g.purged_at IS NULL
    ORDER BY t.deleted_at DESC, g.code`,
 );
 /** Khối của trang «Dữ liệu đã xoá»: bản ghi đang có dòng mở, mới xoá trước. `deleted_by` là mã tài khoản — route đổi ra tên qua `ctx.nhanNhanVien`. */

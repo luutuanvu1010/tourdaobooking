@@ -979,6 +979,15 @@ export interface KetQuaXoaHanResponse {
   daXoa: { id: string; maDon: string }[];
   boQua: { id: string; maDon: string; lyDo: string }[];
 }
+/** ADR-0291: xem trước «Xoá hẳn» mục cùng loại — `vuong` là câu nói còn dữ liệu nào đang dùng mục đó (null = xoá được). Mục không còn ở «Dữ liệu đã xoá» thì vắng. */
+export interface XemTruocXoaHanLoaiResponse {
+  /** `matTenNhatKy`: người này có tài khoản, nhật ký cũ sẽ hiện nhãn chung — hộp xác nhận phải nêu. */
+  muc: { ma: string; coTien: boolean; vuong: string | null; matTenNhatKy: boolean }[];
+}
+export interface KetQuaXoaHanLoaiResponse {
+  daXoa: string[];
+  boQua: { ma: string; lyDo: string }[];
+}
 /**
  * ADR-0238 Phần 2 (Task 3), Đ6: trang «Thùng rác» — khối Hồ sơ (`GET /api/parties/thung-rac`) và khối Tài khoản (`GET /api/staff/thung-rac`), chỉ Toàn quyền. Tên hiển thị đủ, ai xoá, lúc nào,
  * lý do — `lyDo` null khi người xoá để trống (giao diện hiện `CHU_KHONG_NEU_LY_DO`). Không số điện thoại, email, giấy tờ. Hồ sơ của tài khoản đã xoá chỉ ở khối Tài khoản.
@@ -3271,6 +3280,44 @@ export interface SoCongNoBenResponse {
 export interface MocSoLuongADto { ngay: string | null; tuLuc: string | null }
 
 /**
+ * Một đơn của thẻ «Đối tác nợ» (màn Sổ công nợ — đặc tả docs/superpowers/specs/2026-12-24-man-tong-no-doi-tac.md). Ba số `tong`, `daThu`, `conLai` là ĐÚNG ba số của Phiếu
+ * công nợ (hàm «Công nợ đại lý» của billing — không cách tính thứ hai); `conLai` giữ dấu: âm = Tour Đảo cần trả lại đối tác. Đơn đang ở Thùng rác KHÔNG có trong thẻ (số tính
+ * từ đơn đi theo đơn — ADR-0165 Đ2, ADR-0238 Đ4). `hanTra` (ISO UTC) chỉ đơn Trả sau đã có hạn; `quaHan` = đã HẾT ÂN HẠN còn nợ (cùng hàm `quaHan` của màn Hạn mức trả sau —
+ * đơn Thanh toán ngay không bao giờ «quá hạn»). `choXacNhan` = phần «Công nợ còn lại» đang chờ Kế toán xác nhận: khoản nộp của đối tác, khoản «Công ty thu» chờ đối chiếu và tiền mặt nhân viên thu hộ (ADR-0287), không vượt số còn lại.
+ * `nguoiDoiTacGiu` = tiền khách người của đối tác đang giữ, chưa nộp về Công ty; chỉ có khi khác 0, KHÔNG kèm tên hay mã người giữ.
+ * `daTraLai` = «Tour Đảo đã trả lại đối tác», chỉ có khi khác 0 (đơn theo cách ghi sổ mới sau bước chốt, ADR-0283 Đ7; đơn cách cũ đã có «Công ty trả», ADR-0290): Công nợ còn lại = Tổng − Đã thu + số này.
+ * `thieuMuc`: có dòng dịch vụ chưa có mức hoa hồng, dòng đó tính theo giá bán lẻ.
+ */
+export interface DoiTacNoDonDto {
+  orderId: string; maDon: string; ngayDi: string | null;
+  tong: number; daThu: number; conLai: number; daTraLai?: number;
+  traSau: boolean; hanTra: string | null; quaHan: boolean; choXacNhan: number; nguoiDoiTacGiu?: number; thieuMuc: boolean;
+}
+/**
+ * Một bên đặt của thẻ «Đối tác nợ»: `no` = cộng «Công nợ còn lại» các đơn DƯƠNG; `canTraLai` = cộng phần các đơn ÂM, đứng riêng — không tự trừ giữa các đơn (đặc tả ví dụ 4).
+ * `traSau` + `thanhToanNgay` = `no`; `quaHan` nằm trong `traSau`. `ngayDiGanNhat` = ngày đi sớm nhất trong các đơn còn nợ chưa đi của hàng (mọi đơn còn nợ đều đã đi: ngày đi muộn nhất; không có: null). Mọi số do máy chủ cộng; trang chỉ định dạng, lọc, đếm.
+ */
+export interface DoiTacNoHangDto {
+  partyId: string; ten: string; soDon: number;
+  no: number; canTraLai: number; traSau: number; thanhToanNgay: number; quaHan: number; choXacNhan: number; nguoiDoiTacGiu: number;
+  ngayDiGanNhat: string | null; don: DoiTacNoDonDto[];
+}
+/**
+ * GET /api/ledger/doi-tac-no — ô `ledger.view` không ngữ cảnh (Kế toán, Quản trị hệ thống); tài khoản giữ quyền Đối tác (kể cả lai) 403. `doiTac` đã xếp theo thứ tự mặc định
+ * (có đơn quá hạn trước, rồi ngày đi gần nhất, rồi số nợ lớn). Bốn ô `tong` CHỈ cộng `doiTac`; bên đặt chỉ mang loại «Khách lẻ» nằm riêng ở `khachLe` với tổng riêng.
+ */
+export interface DoiTacNoResponse {
+  tong: DoiTacNoTongDto;
+  doiTac: DoiTacNoHangDto[];
+  khachLe: { no: number; tong: DoiTacNoTongDto; hang: DoiTacNoHangDto[] };
+}
+/** Bốn ô tổng của thẻ «Đối tác nợ». `cho` = phần của từng ô nợ đang chờ Kế toán xác nhận (nằm TRONG số của ô, không cộng thêm). */
+export interface DoiTacNoTongDto {
+  quaHan: number; traSauTrongHan: number; thanhToanNgay: number; canTraLai: number;
+  cho: { quaHan: number; traSauTrongHan: number; thanhToanNgay: number };
+}
+
+/**
  * Điều chỉnh công nợ CẦN NGƯỜI THỨ HAI DUYỆT (ADR-0115 đợt 1; migration 0094). `POST /api/ledger/adjustments` lệnh `dieu_chinh` không đổi số dư ngay: trả 201
  * `TaoYeuCauDieuChinhResponse` (yêu cầu CHỜ DUYỆT). Trạng thái tính LÚC ĐỌC: `het_han` = quá 7 ngày kể từ lúc tạo mà chưa có quyết định (không bao giờ tự duyệt).
  * `huong` = hướng đánh giá lúc tạo (tăng nợ tính vào trần cộng dồn; giảm nợ không đổi dấu). Không SĐT / email / MST; tên hai bên là tên hồ sơ.
@@ -3517,7 +3564,7 @@ export interface PhieuCongNoDto {
   dong: { ten: string; giaDaiLy: number; thieuMuc: boolean; mienPhi: boolean }[];
   tong: number;
   daThu: number;
-  /** ADR-0283 Đ7: Tour Đảo đã trả lại đối tác — chỉ ở đơn theo luật sổ mới đã qua bước «Đối tác đã trả đủ», khác 0. Khi đó `conLai` = `tong` − `daThu` + số này. */
+  /** Tour Đảo đã trả lại đối tác, chỉ có khi khác 0 — đơn theo luật sổ mới đã qua bước «Đối tác đã trả đủ» (ADR-0283 Đ7), đơn cách cũ đã có «Công ty trả» (ADR-0290). Khi đó `conLai` = `tong` − `daThu` + số này. */
   daTraLai?: number;
   conLai: number;
   hanTra: string | null;

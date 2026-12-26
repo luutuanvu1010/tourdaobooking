@@ -119,7 +119,7 @@ const dongO1 = hs.find((x) => x.id === O1.id);
 assert.ok(dongP1 && dongP1.tenHienThi === P1.displayName && dongP1.loai === "PERSON" && dongP1.lyDo === "Nhập trùng hồ sơ thử" && dongP1.nguoiXoa.includes(`Quản Trị Xoá Hồ Sơ ${tag}`), `dòng P1: ${JSON.stringify(dongP1)}`);
 assert.ok(dongO1 && dongO1.loai === "ORGANIZATION" && dongO1.lyDo === null, `dòng O1 (không lý do ⇒ null): ${JSON.stringify(dongO1)}`);
 for (const [ten, ck] of [["Quản trị có Quyền xoá", QT.cookie], ["Quản trị", ADMIN]]) {
-  for (const duong of ["/api/parties/thung-rac", "/api/staff/thung-rac"]) assert.equal((await call(ck, "GET", duong)).status, 403, `${ten} không đọc ${duong}`);
+  for (const [duong, ma] of [["/api/parties/thung-rac", 200], ["/api/staff/thung-rac", 403]]) assert.equal((await call(ck, "GET", duong)).status, ma, `${ten}: ${duong} (ADR-0291: Quản trị xem khối Hồ sơ, không xem khối Tài khoản)`);
 }
 r = await call(SUPER, "GET", `/api/parties/${P1.id}`);
 dung(r, 200, "Toàn quyền mở thẳng hồ sơ đã xoá");
@@ -132,7 +132,7 @@ assert.equal(r.body.error.code, "khong_o_thung_rac");
 dung(await call(SUPER, "POST", `/api/parties/${O1.id}/khoi-phuc`, { lyDo: "Xoá nhầm, lấy lại" }), 200, "khôi phục O1");
 dung(await call(QT.cookie, "GET", `/api/parties/${P1.id}`), 200, "người xoá mở lại hồ sơ đã khôi phục");
 assert.ok(await timThay(QT.cookie, P1.id, P1.displayName), "hồ sơ khôi phục hiện lại ở ô tìm");
-console.log("✓ (f) khối Hồ sơ: Toàn quyền đọc (tên, kiểu, người xoá, lý do / null); Quản trị có / không Quyền xoá → 403 cả hai khối; Toàn quyền mở thẳng (daXoa), khôi phục 200, lần hai 409");
+console.log("✓ (f) khối Hồ sơ: Toàn quyền đọc (tên, kiểu, người xoá, lý do / null); Quản trị đọc khối Hồ sơ, 403 khối Tài khoản; Toàn quyền mở thẳng (daXoa), khôi phục 200, lần hai 409");
 
 // ---- 4) (a) Còn vướng: hồ sơ là người đặt của một đơn chưa xoá ⇒ 409 con_vuong; câu gác thật của orders ném trên D1 với đúng dấu; gỡ vướng ⇒ xoá được -------------------------------
 const sdtP2 = randomPhone();

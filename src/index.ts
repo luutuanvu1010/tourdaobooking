@@ -23,7 +23,26 @@ import { xoaHanPhieuHoTro } from "./modules/feedback";
 import { xoaHanVanChuyen } from "./modules/van-chuyen";
 import { xoaHanVe } from "./modules/ve-dien-tu";
 import { error } from "./shared/http";
-import type { XoaHanCtx } from "./shared/router";
+// ADR-0291 («Xoá hẳn» từng loại): ghép ở `lapRapXoaHanLoai` bên dưới.
+import { xoaHanLoaiBilling } from "./modules/billing";
+import { xoaHanLoaiCatalog } from "./modules/catalog";
+import { xoaHanLoaiDangKy } from "./modules/dang-ky";
+import { xoaHanLoaiDispatch } from "./modules/dispatch";
+import { xoaHanLoaiLocations } from "./modules/locations";
+import { xoaHanLoaiOrders } from "./modules/orders";
+import { goTepHoSoTheoKhoa, xoaHanLoaiParties } from "./modules/parties";
+import { xoaHanLoaiPricing } from "./modules/pricing";
+import { xoaHanLoaiStaff } from "./modules/staff";
+import { xoaHanLoaiVanChuyen } from "./modules/van-chuyen";
+import { xoaHanLoaiVeDienTu } from "./modules/ve-dien-tu";
+import { goTepXoaHanLoai } from "./modules/audit";
+import type { PhanMotLoai, PhanLoaiXoaHan } from "./shared/xoa-han-loai-sql";
+import { xoaHanLoaiAuth } from "./modules/auth";
+import { xoaHanLoaiFeedback } from "./modules/feedback";
+import { xoaHanLoaiThongBao } from "./modules/thongbao";
+import { xoaHanLoaiTroLy } from "./modules/tro-ly";
+import { CAU_XOA_HAN_LOAI, XOA_HAN_NGUOI_CO_TAI_KHOAN, type LoaiXoaHan } from "./shared/xoa-han-loai";
+import type { XoaHanCtx, XoaHanLoaiCtx } from "./shared/router";
 import { CAU_XOA_HAN } from "./shared/xoa-han";
 import type { PhanXoaHan } from "./shared/xoa-han-sql";
 import { fetchBanDungThu, lamMoiNeuDenMoc } from "./ban-dung-thu.ts";
@@ -103,6 +122,7 @@ const PHAN_XOA_HAN: readonly PhanXoaHan[] = [xoaHanVanChuyen, xoaHanVe, xoaHanAn
 async function donTepXoaHan(env: Env): Promise<void> {
   await goTepXoaHanBienLai(env);
   await goTepXoaHanAnhBanGiao(env);
+  await goTepLoai(env);
 }
 
 const lapRapXoaHan = (env: Env, request: Request, soDienThoai: string): XoaHanCtx => ({
@@ -117,6 +137,30 @@ const lapRapXoaHan = (env: Env, request: Request, soDienThoai: string): XoaHanCt
     return kq.ok ? null : kq.response.status === 401 ? error(401, "invalid_pin", CAU_XOA_HAN.pin_sai) : kq.response;
   },
   donTep: () => donTepXoaHan(env),
+});
+
+/**
+ * «XOÁ HẲN» TỪNG LOẠI (ADR-0291): thứ tự module trong một lô = `THU_TU_MODULE` của scripts/xoa-han/khai.mjs (bên trỏ tới trước, bên được trỏ sau); module chủ của loại — phần có `doc` —
+ * luôn chạy cuối để dòng gốc ghi rỗng sau khi mọi dòng thuộc riêng đã mất.
+ */
+const PHAN_XOA_HAN_LOAI: readonly PhanLoaiXoaHan[] = [
+  xoaHanLoaiBilling, xoaHanLoaiOrders, xoaHanLoaiDispatch, xoaHanLoaiVanChuyen, xoaHanLoaiVeDienTu, xoaHanLoaiDangKy, xoaHanLoaiPricing, xoaHanLoaiCatalog, xoaHanLoaiParties,
+  xoaHanLoaiLocations, xoaHanLoaiAuth, xoaHanLoaiThongBao, xoaHanLoaiTroLy, xoaHanLoaiFeedback, xoaHanLoaiStaff,
+];
+export const phanCuaLoai = (loai: LoaiXoaHan): PhanMotLoai[] => {
+  const ds = PHAN_XOA_HAN_LOAI.flatMap((p) => { const x = p[loai]; return x ? [x] : []; });
+  return [...ds.filter((p) => !p.doc), ...ds.filter((p) => p.doc)];
+};
+const goTepLoai = (env: Env): Promise<void> => goTepXoaHanLoai(env.DB, { ho_so: (k) => goTepHoSoTheoKhoa(env, k) });
+/** `moNguoi` chỉ khung thử truyền (thử từng trạng thái); mã chạy thật luôn theo hằng số. */
+export const lapRapXoaHanLoai = (env: Env, request: Request, soDienThoai: string, moNguoi: boolean = XOA_HAN_NGUOI_CO_TAI_KHOAN): XoaHanLoaiCtx => ({
+  phan: phanCuaLoai,
+  moNguoi,
+  kiemPin: async (pin) => {
+    const kq = await verifyPinThrottled(request, env, soDienThoai, pin);
+    return kq.ok ? null : kq.response.status === 401 ? error(401, "invalid_pin", CAU_XOA_HAN_LOAI.pin_sai) : kq.response;
+  },
+  donTep: () => goTepLoai(env),
 });
 
 /** ADR-0278 Đ2 mục 4, 6: lượt Cron hỏi kho vé cho một đơn đang chờ hạn — còn thiếu không, ngày đi sớm nhất trong các dịch vụ còn thiếu. Đọc lỗi ⇒ null (bỏ qua lượt này). */
@@ -910,6 +954,7 @@ const APP_OPTIONS: AppOptions = {
     // THÙNG RÁC (ADR-0238 Đ3, Đ4; ADR-0164 Đ2): lệnh Xoá đơn của orders hỏi ba điều của module khác — orders không import billing / van-chuyen / ve-dien-tu (khuôn isAssigned).
     donDaCoTien: (env, id) => donDaCoDongTien(env.DB, id),
     xoaHan: lapRapXoaHan, // ADR-0288
+    xoaHanLoai: (e, r, sdt) => lapRapXoaHanLoai(e, r, sdt), // ADR-0291
     donConKhachTrenChuyenMo: (env, id) => soKhachTrenChuyenChuaXong(env.DB, id),
     donConVeMo: (env, id) => veDaCapChuaDongCuaDon(env.DB, id),
     donTrongThungRac: (env, id) => donTrongThungRac(env.DB, id), // cổng ghi đơn đã xoá (`chanGhiDonDaXoa` — ADR-0238 Đ1, ADR-0164 Đ4)

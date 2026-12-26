@@ -17,6 +17,29 @@ export interface ReleaseNote { readonly version: string; readonly date: string; 
 /** Mới nhất ở ĐẦU. */
 export const CHANGELOG: readonly ReleaseNote[] = [
   {
+    // ADR-0291 (chủ duyệt 26/12/2026): «Xoá hẳn» mọi loại trong «Dữ liệu đã xoá». CÓ hai migration (0244, 0245). Không phát hành trước khi luật gốc v5.0.0 có hiệu lực. Ngày TẠM.
+    version: "3.124",
+    date: "2026-12-26",
+    items: [
+      { kind: "moi", text: "«Dữ liệu đã xoá»: «Xoá hẳn» được mọi loại, như dịch vụ, hồ sơ, mức hoa hồng, xe, địa điểm, chuyến xe; chọn từng mục hoặc nhiều mục." },
+      { kind: "moi", text: "Mục còn được dùng thì chưa xoá hẳn được, máy nói rõ còn vướng gì, ví dụ «còn 1 đơn đang dùng». Người có tài khoản đăng nhập chưa xoá hẳn được." },
+      { kind: "doi", text: "Quản trị xem được mọi khối của trang «Dữ liệu đã xoá», trừ «Tài khoản»." },
+    ],
+  },
+  {
+    // Thẻ «Đối tác nợ» của Sổ công nợ — phần 1 của việc tách hai luồng tiền (đặc tả docs/superpowers/specs/2026-12-24-man-tong-no-doi-tac.md, chủ duyệt 24/12/2026). Chỉ thêm
+    // hiển thị: KHÔNG migration, không đổi ô quyền, không ghi dòng sổ nào. Công thức «Công nợ đại lý» chỉ đổi ở đơn cách cũ mà Tour Đảo đã trả lại đối tác (ADR-0290, chủ 26/12/2026 «ok», «sửa luôn»). Số 3.123 và ngày là TẠM: chỉnh nếu bản khác phát hành trước.
+    version: "3.123",
+    date: "2026-12-26",
+    items: [
+      { kind: "moi", text: "Sổ công nợ có thêm thẻ «Đối tác nợ»: mỗi đối tác còn phải trả Tour Đảo bao nhiêu, cộng từ Phiếu công nợ của từng đơn, kể cả đối tác chưa có dòng nào trong sổ." },
+      { kind: "moi", text: "Thẻ «Đối tác nợ» tách bốn ô tổng (quá hạn, trả sau trong hạn, thanh toán ngay chưa trả, Tour Đảo cần trả lại), có ô tìm, nút lọc và nút «Mở Phiếu» ở từng đơn." },
+      { kind: "moi", text: "Khoản đối tác đã bấm «Đã chuyển tiền» mà Kế toán chưa xác nhận được ghi ngay trên hàng của đối tác, để không ai gọi đòi người đã chuyển." },
+      { kind: "sua", text: "Đơn theo cách cũ mà Tour Đảo đã trả lại tiền cho đối tác: Phiếu công nợ nay trừ khoản đã trả, không còn báo nợ lại đối tác." },
+      { kind: "doi", text: "Phiếu công nợ của đơn theo cách cũ: dòng «Tour Đảo nợ đại lý» nay ghi «Tour Đảo cần trả lại đối tác»." },
+    ],
+  },
+  {
     // Nhập đợt 1 các PR của kho nhóm Tdbooking (PR 4, 14, một phần 5, 10, 11) và ADR-0289 (chủ 26/12/2026): trang đơn của Đối tác. KHÔNG migration. Số và ngày TẠM: chỉnh lúc phát hành.
     version: "3.122",
     date: "2026-12-26",

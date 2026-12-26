@@ -316,7 +316,7 @@ const NHOM_DANH_SACH = defineSql(
   "thung_rac_nhom_danh_sach",
   `SELECT g.code AS ma, g.name AS ten, t.deleted_by, t.deleted_at, t.reason
    FROM ctl_group_trash t JOIN ctl_group g ON g.code = t.group_code
-   WHERE t.restored_at IS NULL
+   WHERE t.restored_at IS NULL AND g.purged_at IS NULL
    ORDER BY t.deleted_at DESC, g.code`,
 );
 /** Khối của trang «Dữ liệu đã xoá»: bản ghi đang có dòng mở, mới xoá trước. `deleted_by` là mã tài khoản — route đổi ra tên qua `ctx.nhanNhanVien`. */

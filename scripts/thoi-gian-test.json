@@ -283,6 +283,9 @@
  "src/migrations-thung-rac-ban-mot.test.ts": 3.9,
  "src/migrations-xoa-han-don.test.ts": 3,
  "src/xoa-han-don.test.ts": 4,
+ "src/xoa-han-loai.test.ts": 12,
+ "src/xoa-han-loai-khai.test.ts": 2,
+ "src/migrations-xoa-han-moi-loai.test.ts": 4,
  "src/modules/billing/xoa-han-ghep.test.ts": 5,
  "src/migrations-thung-rac-cau-hinh.test.ts": 2.7,
  "src/migrations-thung-rac-don.test.ts": 72,
@@ -1291,5 +1294,9 @@
  "src/xoa-don-thu-lan-hai.test.ts": 6.1,
  "src/xoa-khong-so-thoi-han.test.ts": 0.3,
  "src/xoa-mot-lenh-co-ten.test.ts": 0.3,
- "src/xoa-nhieu-web.test.ts": 0.2
+ "src/xoa-nhieu-web.test.ts": 0.2,
+ "src/modules/billing/doi-tac-no-luat.test.ts": 0.2,
+ "src/modules/billing/doi-tac-no-repo.test.ts": 1.4,
+ "src/modules/billing/doi-tac-no-route.test.ts": 2.5,
+ "src/modules/billing/doi-tac-no-toc-do.test.ts": 4.3
 }

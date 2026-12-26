@@ -343,6 +343,7 @@ const SNAPSHOT: RouteSnapshot[] = sortRoutes([
   { method: "POST", path: "/api/orders/:id/khoan-nop/:nopId/xac-nhan", access: "office" }, // ADR-0182 Đ2 mục 8: dai-ly.nop.xac-nhan, không Đối tác
   { method: "POST", path: "/api/orders/:id/khoan-nop/:nopId/tu-choi", access: "office" }, // ADR-0182 Đ2 mục 8: dai-ly.nop.xac-nhan, không Đối tác
   { method: "GET", path: "/api/ledger/khoan-nop-cho", access: "office" }, // ADR-0182 Đ2 mục 4: dai-ly.nop.xem, không Đối tác
+  { method: "GET", path: "/api/ledger/doi-tac-no", access: "office" }, // thẻ «Đối tác nợ» của Sổ công nợ (đặc tả 2026-12-24-man-tong-no-doi-tac): ledger.view không ngữ cảnh, không Đối tác
   { method: "GET", path: "/api/orders/:id/nhap-ke-toan", access: "orders" }, // ADR-0060: order.view + accounting.entry.view phạm vi đơn
   { method: "POST", path: "/api/orders/:id/nhap-ke-toan", access: "office" }, // ADR-0060: accounting.entry.mark (Kế toán, Toàn quyền)
   { method: "POST", path: "/api/orders/:id/delivered", access: "orders" }, // order.handover { assigned } — HDV đang phụ trách, Quản trị, Toàn quyền
@@ -453,6 +454,8 @@ const SNAPSHOT: RouteSnapshot[] = sortRoutes([
   { method: "GET", path: "/api/orders/thung-rac", access: "office" },
   { method: "POST", path: "/api/orders/:id/xoa", access: "office" },
   { method: "POST", path: "/api/orders/:id/khoi-phuc", access: "office" },
+  { method: "POST", path: "/api/xoa-han", access: "office" }, // ADR-0291: ô data.purge trong thân
+  { method: "POST", path: "/api/xoa-han/xem-truoc", access: "office" }, // ADR-0291: chỉ đọc
   { method: "POST", path: "/api/orders/xoa-han", access: "office" }, // ADR-0288: ô order.purge trong thân
   { method: "POST", path: "/api/orders/xoa-han/xem-truoc", access: "office" }, // ADR-0288: chỉ đọc
   // ADR-0238 Phần 2 (Task 3): Thùng rác / Xoá / Khôi phục hồ sơ (parties) và tài khoản (accounts) — cổng văn phòng, thân hỏi data.trash + quyenXoaHoSo / quyenXoaTaiKhoan, data.restore.
@@ -1079,6 +1082,8 @@ test("mức truy cập của 560 route hiện có khớp ảnh chụp đã duy�
   // ADR-0284 Đ4 (25/12): + PUT /api/orders/:id/tien-khach, POST /api/orders/tinh-thu-ho (orders; orders) = 690.
   // ADR-0284 Đ6, Đ7 (25/12, lát L4a): + GET /api/orders/:id/tien-khach, POST /api/orders/can-thu (orders; receipt; chỉ đọc) = 692.
   // ADR-0288 (26/12): + POST /api/orders/xoa-han, POST /api/orders/xoa-han/xem-truoc (office; order.purge) = 694.
-  assert.equal(actual.length, 694, "số route thực tế lệch 694 — có route mới chưa vào SNAPSHOT hoặc route bị xoá còn sót trong SNAPSHOT");
-  assert.equal(SNAPSHOT.length, 694,"SNAPSHOT phải có đúng 694 dòng (khớp `grep -c 'route(' src/modules/*/index.ts` cộng lại)");
+  // Thẻ «Đối tác nợ» (bản 3.123, đặc tả 2026-12-24-man-tong-no-doi-tac): + GET /api/ledger/doi-tac-no (office; billing; thân hỏi ledger.view rồi chặn tài khoản giữ quyền Đối tác) = 695.
+  // ADR-0291 (26/12): + POST /api/xoa-han, POST /api/xoa-han/xem-truoc (office; data.purge) = 697.
+  assert.equal(actual.length, 697, "số route thực tế lệch 697 — có route mới chưa vào SNAPSHOT hoặc route bị xoá còn sót trong SNAPSHOT");
+  assert.equal(SNAPSHOT.length, 697, "SNAPSHOT phải có đúng 697 dòng (khớp `grep -c 'route(' src/modules/*/index.ts` cộng lại)");
 });

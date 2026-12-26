@@ -45,7 +45,7 @@ const NGOAI_LE_TEN: Record<string, string> = {
 };
 const N3_GHIM = [
   "abg_photo.content_hash", "abg_photo.hidden_reason", "abg_photo.purge_note", "abg_photo.thumb_key", "abg_photo.view_key", // ADR-0232: Ảnh bàn giao (mặt người, có thể lọt giấy tờ) — cùng hạng với bil_receipt_proof; lý do ẩn có thể nhắc giấy tờ
-  "abg_purge_file.storage_key", "bil_purge_file.storage_key", // ADR-0288: khoá tệp ảnh của đơn đã xoá hẳn, chờ gỡ khỏi kho — cùng hạng với ảnh gốc
+  "abg_purge_file.storage_key", "aud_purge_file.storage_key", "bil_purge_file.storage_key", // ADR-0288: khoá tệp ảnh của đơn đã xoá hẳn, chờ gỡ khỏi kho — cùng hạng với ảnh gốc
   "bil_receipt_proof.content_hash", "bil_receipt_proof.storage_key", // ADR-0196: ảnh biên lai có số tài khoản, tên người chuyển — cùng hạng với fbk_attachment
   "bil_remittance_proof.content_hash", "bil_remittance_proof.storage_key", // ADR-0182 phần B: ảnh biên lai khoản nộp — cùng hạng
   "dk_submission.document_number", "dk_submission.issued_place", "dk_submission.number_key", // ADR-0206 Đ3: bản khai đăng ký chép giấy tờ một–một sang pty_person_document — cùng hạng
@@ -58,7 +58,7 @@ const N3_GHIM = [
   "pty_organization_document.document_number", "pty_organization_document.issued_place", "pty_organization_document.number_key",
   "pty_person_document.document_number", "pty_person_document.issued_place", "pty_person_document.number_key",
   "pty_registration_attachment.content_hash", "pty_registration_attachment.storage_key", // ADR-0208 Đ1: tệp chờ của phiếu đăng ký — ảnh giấy tờ, cùng hạng với pty_attachment
-  "pty_self_submission.document_number", "pty_self_submission.issued_place", "pty_self_submission.number_key",
+  "pty_self_submission.document_number", "pty_self_submission.issued_place", "pty_self_submission.number_key", "v_aud_purge_file.storage_key" /* ADR-0291: view hẹp cho câu xoá dòng ảnh của parties, không route nào trả */,
 ];
 const N4_GHIM = ["aut_login_email_code.code_hash", "aut_mfa_email_code.code_hash", "aut_mfa_factor.secret_enc", "aut_mfa_recovery_code.code_hash", "aut_pin_reset_code.code_hash", "aut_trusted_device.token_hash", "dk_email_code.code_hash", "pty_org_invite.code_hash", "staff.pin_hash"]; // + pty_org_invite.code_hash: ADR-0213 Đ7.2 — bản băm mã vào tổ chức (bí mật hạng N4); + aut_login_email_code.code_hash: ADR-0259 Đ2 — băm mã email đăng nhập (siết, không nới); + aut_pin_reset_code.code_hash: ADR-0263 Đ2 — băm mã «Quên mã PIN» (siết)
 

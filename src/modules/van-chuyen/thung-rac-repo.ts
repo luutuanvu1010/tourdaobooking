@@ -74,7 +74,7 @@ const DANH_SACH_XE = defineSql(
   "thung_rac_xe_danh_sach",
   `SELECT v.id, v.plate_number, v.name, t.deleted_by, t.deleted_at, t.reason
    FROM vc_vehicle_trash t JOIN vc_vehicle v ON v.id = t.vehicle_id
-   WHERE t.restored_at IS NULL
+   WHERE t.restored_at IS NULL AND v.purged_at IS NULL
    ORDER BY t.deleted_at DESC, v.plate_key, v.id`,
 );
 /** Khối «Xe» của trang «Dữ liệu đã xoá»: xe đang có dòng mở, mới xoá trước. `deleted_by` là mã tài khoản — route đổi ra tên qua `ctx.nhanNhanVien`. */
@@ -110,7 +110,7 @@ const DANH_SACH_GIAY_TO = defineSql(
   `SELECT d.id, d.vehicle_id, v.plate_number, k.name AS type_name, d.expiry_date, t.deleted_by, t.deleted_at, t.reason
    FROM vc_vehicle_document_trash t JOIN vc_vehicle_document d ON d.id = t.vehicle_document_id JOIN vc_vehicle v ON v.id = d.vehicle_id
      JOIN vc_vehicle_document_type k ON k.code = d.document_type_code
-   WHERE t.restored_at IS NULL AND NOT EXISTS (SELECT 1 FROM vc_vehicle_trash x WHERE x.vehicle_id = d.vehicle_id AND x.restored_at IS NULL)
+   WHERE t.restored_at IS NULL AND d.purged_at IS NULL AND NOT EXISTS (SELECT 1 FROM vc_vehicle_trash x WHERE x.vehicle_id = d.vehicle_id AND x.restored_at IS NULL)
    ORDER BY t.deleted_at DESC, v.plate_key, d.id`,
 );
 /**
@@ -210,7 +210,7 @@ const CHUYEN_DANH_SACH = defineSql(
   "thung_rac_chuyen_danh_sach",
   `SELECT c.id, c.code, c.service_date, v.plate_number, c.status, t.deleted_by, t.deleted_at, t.reason
    FROM vc_trip_trash t JOIN vc_trip c ON c.id = t.trip_id JOIN vc_vehicle v ON v.id = c.vehicle_id
-   WHERE t.restored_at IS NULL
+   WHERE t.restored_at IS NULL AND c.purged_at IS NULL
    ORDER BY t.deleted_at DESC, c.service_date DESC, c.code`,
 );
 /** Khối «Chuyến xe» của trang «Dữ liệu đã xoá». Biển số đọc theo mã xe, không lọc xe đã xoá (lịch sử giữ tên). */

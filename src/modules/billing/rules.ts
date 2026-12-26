@@ -1079,8 +1079,19 @@ export const dongCuaPhieu = <T extends { kind: DebtKind }>(lines: readonly T[]):
  * Tổng = nghĩa vụ ròng + phí; «đã trả lại» = phần vào Phiếu của các lần Công ty trả ghi TRỰC TIẾP; Đã thu là phần còn lại của phép cộng nên ba số LUÔN cộng đúng bằng Công nợ còn lại.
  */
 export function soSauChot(lines: readonly DongSauChot[], benDat: string, congTyId: string): { tong: number; daThu: number; daTraLai: number; conLai: number } {
+  const { p, daTraLai } = diTungDongSo(lines, benDat, congTyId, "vao_phieu");
+  const tong = soDuCap(boNoPhanDinh(lines).filter((l) => l.kind === "MUA_GIA_DAI_LY" || l.kind === "PHI_DUA_DON"), benDat, congTyId);
+  return { tong, daThu: tong + daTraLai - p, daTraLai, conLai: p };
+}
+
+interface PhanDong { vaoPhieu: number; vaoGiaVon: number; traTrucTiep: boolean }
+/**
+ * Phép đi từng dòng của `soSauChot`, dùng chung cho đơn cách cũ (`congTyTraDonCu`): `p`, `v`, `chia` như mô tả ở trên. `phanDu` = phần tiền trả không khớp số âm nào của Phiếu hay giá vốn:
+ * đơn theo luật sổ mới cho vào Phiếu; đơn cách cũ để ngoài (có thể là trả khoản phân định — không được thành nợ của đối tác).
+ */
+function diTungDongSo(lines: readonly DongSauChot[], benDat: string, congTyId: string, phanDu: "vao_phieu" | "de_ngoai"): { p: number; daTraLai: number; chia: ReadonlyMap<string, PhanDong> } {
   let [p, v, daTraGiaVon, daTraLai] = [0, 0, 0, 0];
-  const chia = new Map<string, { vaoPhieu: number; vaoGiaVon: number; traTrucTiep: boolean }>();
+  const chia = new Map<string, PhanDong>();
   const ds = boNoPhanDinh(lines);
   for (const l of ds) {
     const so = soDuCap([l], benDat, congTyId);
@@ -1095,7 +1106,7 @@ export function soSauChot(lines: readonly DongSauChot[], benDat: string, congTyI
     } else if (l.kind === "SETTLEMENT" && so > 0) {
       const buPhieu = Math.min(so, Math.max(0, -p));
       vaoGiaVon = Math.min(so - buPhieu, Math.max(0, -v));
-      vaoPhieu = so - vaoGiaVon;
+      vaoPhieu = phanDu === "vao_phieu" ? so - vaoGiaVon : buPhieu;
     } else if (l.kind === "SETTLEMENT") {
       const nop = -so;
       const truNo = Math.min(nop, Math.max(0, p));
@@ -1108,8 +1119,40 @@ export function soSauChot(lines: readonly DongSauChot[], benDat: string, congTyI
     v += vaoGiaVon;
     chia.set(l.id, { vaoPhieu, vaoGiaVon, traTrucTiep });
   }
-  const tong = soDuCap(ds.filter((l) => l.kind === "MUA_GIA_DAI_LY" || l.kind === "PHI_DUA_DON"), benDat, congTyId);
-  return { tong, daThu: tong + daTraLai - p, daTraLai, conLai: p };
+  return { p, daTraLai, chia };
+}
+
+/**
+ * ADR-0290 (chủ 26/12/2026 «ok», «sửa luôn»): tiền Tour Đảo đã trả lại bên đặt ở đơn theo CÁCH CŨ, ghi bằng lệnh «Công ty trả» hay bằng yêu cầu điều chỉnh loại «Quyết toán (nộp / trả)» chiều trả.
+ * `null` = đơn không có lần nào (mọi số của Phiếu đi đúng đường cũ, không qua hàm này).
+ *  - `daTraLai`: phần của các lần trả (đã trừ lần bị huỷ) bù vào số Tour Đảo nợ lại trên Phiếu.
+ *  - `dong`: dòng sổ để tính Phiếu, đã BỎ phần quyết toán không thuộc Phiếu (giá vốn của bên đặt kiêm nhà cung cấp, khoản phân định) — kẻo trả giá vốn xong Phiếu đòi đối tác lần nữa.
+ */
+export function congTyTraDonCu<T extends LineRow>(dong: readonly T[], postingKind: (id: string) => string, benDat: string, congTyId: string): { daTraLai: number; dong: T[] } | null {
+  const laLanTra = (l: LineRow): boolean => l.kind === "SETTLEMENT" && l.reversesLineId === null && l.debtorPartyId === benDat && l.creditorPartyId === congTyId;
+  if (!dong.some(laLanTra)) return null;
+  const { chia } = diTungDongSo(dong.map((l) => ({ ...l, postingKind: postingKind(l.id) })), benDat, congTyId, "de_ngoai");
+  const vao = (l: LineRow): number => chia.get(l.id)?.vaoPhieu ?? 0;
+  const lanTra = new Set(dong.filter(laLanTra).map((l) => l.id));
+  return {
+    daTraLai: dong.reduce((s, l) => s + (lanTra.has(l.id) || (l.reversesLineId !== null && lanTra.has(l.reversesLineId)) ? vao(l) : 0), 0),
+    dong: dong.flatMap((l) => {
+      if (l.kind !== "SETTLEMENT" || !chia.has(l.id) || Math.abs(vao(l)) === l.amount) return [l];
+      return vao(l) === 0 ? [] : [{ ...l, amount: Math.abs(vao(l)) }];
+    }),
+  };
+}
+/**
+ * ADR-0290: phần số dư sổ của bên đặt (dòng tiền khách, quyết toán, hoàn) mà công thức «Đã thu» KHÔNG đưa vào Công nợ còn lại. Công thức chỉ thấy hai thứ của bên đặt: tiền họ còn giữ, tối đa
+ * bằng tổng khoản thu gắn với họ, và phần nộp vượt (`nopVuotBenDat` = `phiDaNop` + `nopVuotGiu`). Tour Đảo trả lại họ, hoặc điều chỉnh có duyệt, làm sổ đổi mà không có khoản thu nào nên bị
+ * mất. Đo thẳng hiệu «sổ − số công thức đã đưa vào» thay vì suy từ dấu của khoản nộp ròng: mốc bị mất tuỳ cả tiền họ đang giữ (lượt kiểm thứ hai 26/12/2026: suy theo mốc 0 làm Phiếu đòi thêm).
+ * CHỈ dùng cho đơn đã có lần trả lại (`congTyTraDonCu` khác null); đơn khác giữ cách tính cũ kể cả khi điều chỉnh làm Phiếu lệch sổ.
+ */
+export function soCongThucKhongThay(i: VaoChuaVeCongTy, nopVuotBenDat: number): number {
+  const k = khoanChuaVe(i);
+  const so = soDuCap(k.linesDaTru.filter((l) => l.kind !== "PHI_DUA_DON"), i.nguoiLapPartyId, i.congTyId);
+  const khoanThu = k.khoan.reduce((s, x) => s + (x.collectorPartyId === i.nguoiLapPartyId ? x.soTien : 0), 0);
+  return so - (Math.min(khoanThu, Math.max(0, so)) - nopVuotBenDat);
 }
 
 const tenDichVu = (ds: readonly string[], neuRong: string): string => (ds.length > 0 ? ds.join(", ") : neuRong);

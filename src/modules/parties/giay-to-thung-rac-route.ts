@@ -49,7 +49,7 @@ const ACTION = { nguoi: { xoa: "party_document_trashed", khoiPhuc: "party_docume
 export const giayToThungRacRoutes = (): Route[] => [
   // Trang «Dữ liệu đã xoá» — khối «Giấy tờ của hồ sơ» (người và tổ chức chung): chỉ người giữ ô `data.restore`. Không số giấy tờ, không nơi cấp; tên người xoá qua `ctx.nhanNhanVien`.
   route("GET", "/api/parties/documents/thung-rac", "office", async ({ env, staff, nhanNhanVien }) => {
-    if (!can(staff, "data.restore")) return CHI_TOAN_QUYEN();
+    if (!can(staff, "data.restore") && !can(staff, "data.purge")) return CHI_TOAN_QUYEN(); // ADR-0291 Đ1: Quản trị xem để «Xoá hẳn»
     const rows = await danhSachThungRacGiayToHoSo(env.DB);
     const nhan = await nhanNhanVien([...new Set(rows.map((r) => r.deleted_by))]);
     if (nhan === null) return CHUA_DOC_DUOC_NGUOI_XOA();

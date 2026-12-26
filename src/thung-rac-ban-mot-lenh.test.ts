@@ -115,7 +115,8 @@ for (const l of BON) {
     assert.equal(nhatKy(w, l.hanhDong[0]), 1);
     assert.equal(ma(await ok(goi(w, l.aiXoaDuoc, "POST", l.xoa, {}), 409, "xoá lần hai")), "da_xoa");
     // Khối ở «Dữ liệu đã xoá»: chỉ Quản trị hệ thống.
-    await ok(goi(w, QT, "GET", l.danhSach), 403, "Quản trị không xem được dữ liệu đã xoá");
+    await ok(goi(w, QT, "GET", l.danhSach), 200, "Quản trị xem để «Xoá hẳn» (ADR-0291)");
+    await ok(goi(w, KT, "GET", l.danhSach), 403, "ghế khác không xem được dữ liệu đã xoá");
     const khoi = (await ok(goi(w, SUP, "GET", l.danhSach), 200, "khối")).json[l.khoi] as { ma: string; ten: string; nguoiXoa: string; lyDo: string | null }[];
     assert.equal(khoi.length, 1);
     assert.equal(khoi[0]!.ma, l.khoa);

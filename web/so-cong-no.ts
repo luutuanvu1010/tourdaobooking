@@ -4,12 +4,17 @@
 //   GET /api/ledger/ben/:partyId    → SoCongNoBenResponse: từng đơn chia hai nhóm, X − Y, cờ lệch (máy chủ tính).
 // Trang KHÔNG cộng trừ tiền — chỉ định dạng, lọc, xếp, đếm. Ẩn/hiện hỏi `can(staff, "ledger.view")` — cùng ô máy chủ hỏi. Chữ ở src/shared/so-cong-no-hien-thi.ts (có bài kiểm).
 // Máy tính rộng: danh sách trái + ngăn chi tiết phải; điện thoại / máy tính bảng: chi tiết là «trang con» (thay danh sách, nút Quay lại, nút Back của trình duyệt cũng về).
+// HAI THẺ (đặc tả docs/superpowers/specs/2026-12-24-man-tong-no-doi-tac.md, chủ duyệt 24/12/2026): «Tiền đang giữ» là toàn bộ nội dung mô tả ở trên — đọc sổ, mở trước, không đổi;
+// «Đối tác nợ» đọc Phiếu công nợ từng đơn, nằm ở web/so-cong-no-the-no.ts, tải riêng lần đầu được mở. Tệp này chỉ lo dải thẻ: chọn thẻ, bàn phím, địa chỉ `#doi-tac-no`.
+// Tài khoản giữ quyền Đối tác (kể cả lai) không có thẻ «Đối tác nợ» — cùng cổng với máy chủ — nên không thấy dải thẻ, màn như trước.
 import { ApiError, api, type Api } from "./api";
 import { can, holdsPartner } from "../src/shared/permissions";
 import { CAU_CHUA_CO_DONG, NHAN_CAN_SOAT, NUT_DA_SOAT, cauTrangThaiSoat } from "../src/shared/tach-nhiem-vu";
 import {
-  BEN_MOI_LAN, CAU_LECH, DON_MOI_LAN, NHAN_LOC, NHAN_XEP, TEN_NO_THEO_SO, TEN_NOP_TRUOC, TEN_NOP_TRUOC_NGAN, cauSoDuCuaBen, cauSoDuRong, khoanSoDuCuaBen, khopTen, qua, xepBen, type LocSoCongNo, type XepSoCongNo,
+  BEN_MOI_LAN, CAU_DAN_THE, CAU_KHAC_THE, CAU_LECH, DON_MOI_LAN, NHAN_LOC, NHAN_XEP, TEN_NO_THEO_SO, TEN_NOP_TRUOC, TEN_NOP_TRUOC_NGAN, TEN_THE, cauSoDuCuaBen, cauSoDuRong, khoanSoDuCuaBen, khopTen, qua, xepBen,
+  type LocSoCongNo, type TheSoCongNo, type XepSoCongNo,
 } from "../src/shared/so-cong-no-hien-thi";
+import { benTuHash, ganTheNo, hashTheNo, laHashTheNo } from "./so-cong-no-the-no";
 import { ngayDayDu } from "../src/shared/vn-date";
 import { TEN_KHOAN_NOP } from "../src/shared/cong-no-dai-ly";
 import { nutCongTyTra } from "./cong-ty-tra";
@@ -35,6 +40,10 @@ const dsEl = byId("scn-ds");
 const locEl = byId("scn-loc");
 const timEl = byId<HTMLInputElement>("scn-tim");
 const xepEl = byId<HTMLSelectElement>("scn-xep");
+const theEl = byId("scn-the");
+const THE: readonly TheSoCongNo[] = ["giu", "no"];
+const tabEl = { giu: byId<HTMLButtonElement>("scn-tab-giu"), no: byId<HTMLButtonElement>("scn-tab-no") };
+const panelEl = { giu: byId("scn-the-giu"), no: byId("scn-the-no") };
 
 const staff = await initShell();
 ganDaiTrangAnhEm("/so-cong-no", staff); // mục gộp «Sổ công nợ & khoá sổ» (25/10): dải chuyển nhanh hai trang
@@ -52,6 +61,43 @@ if (!can(staff, "ledger.view")) {
   trangThaiToanTrang("403", { cau: "Trang Sổ công nợ chỉ Kế toán và Quản trị hệ thống xem được.", trangDau: homeRedirect(staff) ?? "/" });
 } else {
   noiDungEl.hidden = false;
+  // ---- Hai thẻ. Thẻ «Đối tác nợ» cùng cổng với máy chủ: ô ledger.view (đã hỏi ở trên) và không tài khoản giữ quyền Đối tác. ----
+  const coTheNo = !holdsPartner(staff);
+  for (const k of THE) tabEl[k].textContent = TEN_THE[k];
+  byId("scn-dan-giu").textContent = CAU_DAN_THE.giu;
+  byId("scn-dan-no").textContent = CAU_DAN_THE.no;
+  if (coTheNo) byId("scn-khac-giu").textContent = CAU_KHAC_THE.giu; // không có thẻ kia thì không nhắc tới nó
+  byId("scn-khac-no").textContent = CAU_KHAC_THE.no;
+  theEl.hidden = !coTheNo;
+  const theNo = coTheNo ? ganTheNo() : null;
+  let theDangMo: TheSoCongNo = "giu";
+  /** Hiện một thẻ (không đụng địa chỉ). Thẻ «Đối tác nợ» nhận mã hồ sơ đang mở từ địa chỉ; lần đầu được mở thì tự tải. */
+  function hienThe(t: TheSoCongNo, lay = false): void {
+    theDangMo = t;
+    for (const k of THE) {
+      const on = k === t;
+      tabEl[k].setAttribute("aria-selected", String(on));
+      tabEl[k].tabIndex = on ? 0 : -1;
+      panelEl[k].hidden = !on;
+    }
+    if (t === "no") theNo?.mo(benTuHash(location.hash));
+    if (lay) tabEl[t].focus();
+  }
+  /** Người dùng chọn thẻ: thay địa chỉ tại chỗ (không thêm bước lịch sử cho việc đổi thẻ). Quay lại thẻ «Đối tác nợ» thì mở đúng đối tác đang xem dở; bấm thẻ lúc đang ở chi tiết của chính nó thì về danh sách. Về «Tiền đang giữ» thì bỏ `#…` của thẻ kia; bên đang mở ở thẻ này giữ nguyên. */
+  function chonThe(t: TheSoCongNo, lay = false): void {
+    if (t === theDangMo && !(t === "no" && benTuHash(location.hash))) { if (lay) tabEl[t].focus(); return; }
+    history.replaceState(null, "", t === "no" ? hashTheNo(t === theDangMo ? null : theNo?.dangMo() ?? null) : dangChon ? `#ben=${encodeURIComponent(dangChon)}` : location.pathname + location.search);
+    hienThe(t, lay);
+  }
+  THE.forEach((k, i) => {
+    tabEl[k].addEventListener("click", () => chonThe(k));
+    tabEl[k].addEventListener("keydown", (e) => {
+      const toi = e.key === "ArrowRight" ? (i + 1) % THE.length : e.key === "ArrowLeft" ? (i - 1 + THE.length) % THE.length : e.key === "Home" ? 0 : e.key === "End" ? THE.length - 1 : -1;
+      if (toi < 0) return;
+      e.preventDefault();
+      chonThe(THE[toi]!, true);
+    });
+  });
   let so: Api.SoCongNoResponse | null = null;
   let loc: LocSoCongNo = "tat_ca";
   let xep: XepSoCongNo = "so_tien";
@@ -287,6 +333,7 @@ if (!can(staff, "ledger.view")) {
   /** Sau khi ghi «Công ty trả»: đọc lại cả danh sách lẫn chi tiết (bên hết số dư thì rời danh sách). Lỗi đọc lại không che câu «đã ghi». */
   async function taiLai(): Promise<void> {
     const ben = dangChon;
+    theNo?.boSoCu(); // thẻ «Đối tác nợ» đọc lại ở lần mở tới
     try {
       so = await api<Api.SoCongNoResponse>("/api/ledger");
       veCanhBao(so); veTong(so); veLoc(so); veDanhSach();
@@ -302,6 +349,9 @@ if (!can(staff, "ledger.view")) {
     return m ? decodeURIComponent(m[1]!) : null;
   };
   window.addEventListener("popstate", () => {
+    // Địa chỉ của thẻ «Đối tác nợ» (`#doi-tac-no`, `#doi-tac-no=<mã>`): chỉ đổi thẻ, không đụng trạng thái của thẻ này.
+    if (coTheNo && laHashTheNo(location.hash)) { hienThe("no"); return; }
+    if (theDangMo !== "giu") hienThe("giu");
     if (soatDuoc && location.hash === "#tu-ghi") { cheDoSoat = true; if (so) veLoc(so); veDanhSach(); return; }
     const p = tuHash();
     if (p) void chon(p, true);
@@ -317,6 +367,8 @@ if (!can(staff, "ledger.view")) {
     veBo();
   }).observe(mainEl);
 
+  // Mở thẳng thẻ «Đối tác nợ» bằng địa chỉ: hiện thẻ đó NGAY (nó tự tải), không chờ thẻ «Tiền đang giữ» tải xong — hai thẻ tải độc lập.
+  if (coTheNo && laHashTheNo(location.hash)) hienThe("no");
   replaceChildren(dsEl, trangThaiHeThong("dang-tai", { khuon: "danh-sach" }));
   try {
     so = await api<Api.SoCongNoResponse>("/api/ledger");

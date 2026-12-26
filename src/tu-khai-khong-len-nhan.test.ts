@@ -56,7 +56,7 @@ function tepTs(dir: string): string[] {
 
 test("(1) tên bảng chỉ ở parties/repository.ts; không view nào đọc bảng phiếu", () => {
   const co = tepTs(SRC).filter((p) => readFileSync(p, "utf8").includes(BANG)).map((p) => p.slice(SRC.length));
-  assert.deepEqual(co, ["modules/parties/repository.ts"]);
+  assert.deepEqual(co, ["modules/parties/repository.ts", "modules/parties/xoa-han-loai-repo.ts"]); // tệp sau: chỉ xoá theo hồ sơ xoá hẳn (ADR-0291)
   const mig = new URL("../migrations/", import.meta.url);
   for (const f of readdirSync(mig).filter((x) => x.endsWith(".sql"))) {
     for (const v of readFileSync(new URL(f, mig), "utf8").split(/;\s*\n/).filter((c) => /CREATE\s+VIEW/i.test(c))) assert.ok(!v.includes(BANG), `${f}: view đọc ${BANG}`);

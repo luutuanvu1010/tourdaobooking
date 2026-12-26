@@ -270,7 +270,7 @@ const DAC_DIEM_DANH_SACH = defineSql(
   "thung_rac_dac_diem_danh_sach",
   `SELECT g.code AS ma, g.name AS ten, t.deleted_by, t.deleted_at, t.reason
    FROM ctl_attribute_trash t JOIN ctl_attribute g ON g.code = t.attribute_code
-   WHERE t.restored_at IS NULL
+   WHERE t.restored_at IS NULL AND g.purged_at IS NULL
    ORDER BY t.deleted_at DESC, g.code`,
 );
 /** Khối của trang «Dữ liệu đã xoá»: bản ghi đang có dòng mở, mới xoá trước. `deleted_by` là mã tài khoản — route đổi ra tên qua `ctx.nhanNhanVien`. */

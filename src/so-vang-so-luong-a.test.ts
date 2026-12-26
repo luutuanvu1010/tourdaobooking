@@ -6,6 +6,7 @@ import { readFileSync } from "node:fs";
 // tệp .mjs không có khai kiểu; typecheck không phủ *.test.ts
 import { ADM, BEN, HDV, KT, NCC, datMocSo, dichVuDau, donB, dongSo, dung, dvCoPhi, dvMau, ghiThay, huyKhoanThu, khoanCuoi, ngayVN, nopThang, phieuDu, phuTrach, suaSoKhach, thu, veMo, xacNhanNop, xacNhanTienMat } from "../tests/audit/cua-ve-han-muc-khung.mjs";
 import { benLaNhaCungCap, ghiTayMuc } from "../tests/audit/so-luong-a-chot-tay.mjs";
+import { theKhopPhieu } from "../tests/audit/the-doi-tac-no-khop-phieu.mjs";
 
 const cases = (JSON.parse(readFileSync(new URL("../golden/so-luong-a.json", import.meta.url), "utf8")) as { cac_ca: any[] }).cac_ca;
 
@@ -82,6 +83,7 @@ for (const c of cases) {
         if (d.con_nop_duoc !== undefined) assert.deepEqual([p.nop.tran, p.qr?.soTien ?? 0], [d.con_nop_duoc, d.con_nop_duoc], `${cho}: số còn được nộp và số trên QR`);
       }
       if (d.ve_mo !== undefined) assert.equal(await veMo(w, id), d.ve_mo, `${cho}: vé`);
+      await theKhopPhieu(w, `${cho}: thẻ «Đối tác nợ»`);
     }
   });
 }

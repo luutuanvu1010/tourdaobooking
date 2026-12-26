@@ -419,6 +419,24 @@
       "note": "Hàng chờ gỡ ảnh bàn giao của đơn đã xoá hẳn khỏi kho ANH_BAN_GIAO (ADR-0288 Đ3 mục 5, HC 5.16; migration 0243): mỗi khoá tệp một dòng, r2_deleted_at đóng dấu một lần sau khi gỡ."
     },
     {
+      "name": "aud_purge_ticket",
+      "module": "audit",
+      "kind": "table",
+      "note": "Vé xoá của lệnh «Xoá hẳn» từng loại (ADR-0291; migration 0244): khoá (loại, mã), chèn ở ĐẦU lô, rút ở CUỐI cùng lô; trigger chặn xoá / chặn sửa của mọi module chỉ nhường khi dòng thuộc bản ghi đang có vé. Không cấp khi đã có dòng aud_purge_log, không rút khi chưa ghi sổ. Ngoài lô luôn rỗng (R-XH-1). Module khác đọc qua v_aud_purge_ticket."
+    },
+    {
+      "name": "aud_purge_log",
+      "module": "audit",
+      "kind": "table",
+      "note": "Sổ xoá của lệnh «Xoá hẳn» từng loại (ADR-0291 Đ5; Hiến pháp N5 điều kiện (3); migration 0244), CHỈ-THÊM: loại, mã, ai, lúc nào, lý do, có tiền hay không, lời xác nhận về chứng từ, số dòng đã xoá theo bảng (JSON). KHÔNG tên, KHÔNG số tiền. purged_by là id tài khoản (tham chiếu logic). Đơn hàng ghi ở ord_purge_log."
+    },
+    {
+      "name": "aud_purge_file",
+      "module": "audit",
+      "kind": "table",
+      "note": "Hàng chờ gỡ tệp của bản ghi đã xoá hẳn khỏi kho (ADR-0291 Đ5, HC 5.16; migration 0244): kho (ho_so: tệp hồ sơ, giấy tờ) và khoá tệp, r2_deleted_at đóng dấu một lần sau khi gỡ."
+    },
+    {
       "name": "ord_order_trash",
       "module": "orders",
       "kind": "table",
@@ -2178,6 +2196,29 @@
       "columns": ["leg_id", "order_id"]
     },
     {
+      "name": "v_aud_purge_ticket",
+      "module": "audit",
+      "columns": [
+        "kind",
+        "code"
+      ]
+    },
+    {
+      "name": "v_aud_purge_file",
+      "module": "audit",
+      "columns": [
+        "bucket",
+        "storage_key"
+      ]
+    },
+    {
+      "name": "v_stf_purge_account",
+      "module": "staff",
+      "columns": [
+        "staff_id"
+      ]
+    },
+    {
       "name": "v_ord_order_purged",
       "module": "orders",
       "columns": ["order_id", "purged_at"]
@@ -2710,14 +2751,14 @@
     },
     "bil_receipt_recon": { "id": "N1", "receipt_id": "N1", "kind_code": "N1", "occurred_date": "N1", "created_at": "N1", "created_by": "N1", "updated_at": "N1", "updated_by": "N1" },
     "bil_receipt_stage": { "code": "N1", "name": "N1", "sort_order": "N1", "active": "N1" },
-    "catalog_item": { "code": "N1", "name": "N1", "unit": "N1", "price_adult": "N1", "price_child": "N1", "price_senior": "N1", "price_infant": "N1", "note_child": "N1", "note_senior": "N1", "note_infant": "N1", "sheet_row": "N1", "in_sheet": "N1", "first_seen_at": "N1", "updated_at": "N1" },
+    "catalog_item": { "code": "N1", "name": "N1", "unit": "N1", "price_adult": "N1", "price_child": "N1", "price_senior": "N1", "price_infant": "N1", "note_child": "N1", "note_senior": "N1", "note_infant": "N1", "sheet_row": "N1", "in_sheet": "N1", "first_seen_at": "N1", "updated_at": "N1", "purged_at": "N1" },
     "catalog_override": { "code": "N1", "hidden": "N1", "prices_json": "N1", "base_json": "N1", "updated_by": "N1", "updated_at": "N1" },
     "catalog_sync": { "id": "N1", "last_attempt_at": "N1", "last_success_at": "N1", "last_error_code": "N1", "last_error": "N1", "item_count": "N1", "problems_json": "N1" },
     "company_profile": { "id": "N1", "company_name": "N1", "tax_code": "N1", "address": "N1", "hotline": "N1", "zalo_number": "N1", "email": "N1", "logo_url": "N1", "updated_at": "N1", "updated_by": "N1" },
-    "ctl_group": { "code": "N1", "name": "N1", "sort_order": "N1", "active": "N1", "created_at": "N1", "created_by": "N1", "updated_at": "N1", "updated_by": "N1" , "transfer_enabled": "N1", "destination_code": "N1", "is_vehicle_rental": "N1"},
+    "ctl_group": { "code": "N1", "name": "N1", "sort_order": "N1", "active": "N1", "created_at": "N1", "created_by": "N1", "updated_at": "N1", "updated_by": "N1" , "transfer_enabled": "N1", "destination_code": "N1", "is_vehicle_rental": "N1", "purged_at": "N1" },
     "ctl_service_group": { "id": "N1", "service_code": "N1", "group_code": "N1", "seq": "N1", "valid_from_at": "N1", "created_at": "N1", "created_by": "N1", "updated_at": "N1", "updated_by": "N1" },
     "ctl_service_transfer_rule": { "id": "N1", "service_code": "N1", "mode": "N1", "valid_from_at": "N1", "valid_to_at": "N1", "created_at": "N1", "created_by": "N1", "updated_at": "N1", "updated_by": "N1" },
-    "ctl_attribute": { "code": "N1", "name": "N1", "sort_order": "N1", "active": "N1", "created_at": "N1", "created_by": "N1", "updated_at": "N1", "updated_by": "N1" },
+    "ctl_attribute": { "code": "N1", "name": "N1", "sort_order": "N1", "active": "N1", "created_at": "N1", "created_by": "N1", "updated_at": "N1", "updated_by": "N1", "purged_at": "N1" },
     "ctl_attribute_value": { "code": "N1", "attribute_code": "N1", "name": "N1", "sort_order": "N1", "active": "N1", "created_at": "N1", "created_by": "N1", "updated_at": "N1", "updated_by": "N1" },
     "ctl_attribute_assignment": { "id": "N1", "service_code": "N1", "group_code": "N1", "attribute_code": "N1", "value_code": "N1", "valid_from_at": "N1", "valid_to_at": "N1", "created_at": "N1", "created_by": "N1", "updated_at": "N1", "updated_by": "N1" },
     "dsp_assignment": { "id": "N1", "order_id": "N1", "order_service_id": "N1", "task_kind_code": "N1", "party_id": "N1", "role_type_code": "N1", "location_id": "N1", "place_text": "N2", "scheduled_date": "N1", "scheduled_time": "N1", "status_code": "N1", "done_at": "N1", "valid_from_at": "N1", "valid_to_at": "N1", "created_at": "N1", "created_by": "N1", "updated_at": "N1", "updated_by": "N1" },
@@ -2746,10 +2787,10 @@
     "ky_period_close": { "period": "N1", "closed_at": "N1", "closed_by": "N1", "note": "N2", "created_at": "N1", "created_by": "N1", "updated_at": "N1", "updated_by": "N1" },
     "lg_chinh_sach_giu": { "id": "N1", "so_ngay": "N1", "valid_from_at": "N1", "created_at": "N1", "created_by": "N1", "updated_at": "N1", "updated_by": "N1" },
     "lg_lan_gui": { "staff_id": "N1", "khoa": "N1", "van_tay": "N1", "duong": "N1", "ma_tra": "N1", "ma_loi": "N1", "ket_qua": "N1", "so_lan_lap": "N1", "created_at": "N1", "created_by": "N1", "updated_at": "N1", "updated_by": "N1" },
-    "loc_location": { "id": "N1", "code": "N1", "name": "N1", "location_type_code": "N1", "address": "N1", "sort_order": "N1", "active": "N1", "created_at": "N1", "created_by": "N1", "updated_at": "N1", "updated_by": "N1" , "quick_pick_order": "N1", "zone_code": "N1", "destination_code": "N1"},
+    "loc_location": { "id": "N1", "code": "N1", "name": "N1", "location_type_code": "N1", "address": "N1", "sort_order": "N1", "active": "N1", "created_at": "N1", "created_by": "N1", "updated_at": "N1", "updated_by": "N1" , "quick_pick_order": "N1", "zone_code": "N1", "destination_code": "N1", "purged_at": "N1" },
     "loc_location_type": { "code": "N1", "name": "N1", "sort_order": "N1", "active": "N1" },
-    "loc_zone": { "code": "N1", "name": "N1", "sort_order": "N1", "active": "N1", "created_at": "N1", "created_by": "N1", "updated_at": "N1", "updated_by": "N1" },
-    "loc_destination": { "code": "N1", "name": "N1", "sort_order": "N1", "active": "N1", "is_default": "N1", "brand_line": "N1", "tagline": "N1", "created_at": "N1", "created_by": "N1", "updated_at": "N1", "updated_by": "N1" },
+    "loc_zone": { "code": "N1", "name": "N1", "sort_order": "N1", "active": "N1", "created_at": "N1", "created_by": "N1", "updated_at": "N1", "updated_by": "N1", "purged_at": "N1" },
+    "loc_destination": { "code": "N1", "name": "N1", "sort_order": "N1", "active": "N1", "is_default": "N1", "brand_line": "N1", "tagline": "N1", "created_at": "N1", "created_by": "N1", "updated_at": "N1", "updated_by": "N1", "purged_at": "N1" },
     "login_attempt": { "id": "N1", "key": "N2", "at": "N1" },
     "mnt_setting": { "id": "N1", "enabled": "N1", "ends_at": "N1", "allowed_phones": "N2", "content_json": "N2", "created_at": "N1", "created_by": "N1", "updated_at": "N1", "updated_by": "N1" },
     "ntf_ack": { "notice_id": "N1", "staff_id": "N1", "created_at": "N1", "created_by": "N1", "updated_at": "N1", "updated_by": "N1" },
@@ -2769,6 +2810,12 @@
     "abg_purge_file": { "id": "N1", "storage_key": "N3", "r2_deleted_at": "N1", "created_at": "N1", "created_by": "N1", "updated_at": "N1", "updated_by": "N1" },
     "v_ord_purge_ticket": { "order_id": "N1" },
     "v_ord_purge_leg": { "leg_id": "N1", "order_id": "N1" },
+    "aud_purge_ticket": { "kind": "N1", "code": "N1", "created_at": "N1", "created_by": "N1", "updated_at": "N1", "updated_by": "N1" },
+    "aud_purge_log": { "id": "N1", "kind": "N1", "code": "N1", "purged_at": "N1", "purged_by": "N1", "reason": "N2", "had_money": "N1", "document_confirmed": "N1", "row_counts": "N1", "created_at": "N1", "created_by": "N1", "updated_at": "N1", "updated_by": "N1" },
+    "aud_purge_file": { "id": "N1", "bucket": "N1", "storage_key": "N3", "r2_deleted_at": "N1", "created_at": "N1", "created_by": "N1", "updated_at": "N1", "updated_by": "N1" },
+    "v_stf_purge_account": { "staff_id": "N1" },
+    "v_aud_purge_file": { "bucket": "N1", "storage_key": "N3" },
+    "v_aud_purge_ticket": { "kind": "N1", "code": "N1" },
     "v_ord_order_purged": { "order_id": "N1", "purged_at": "N1" },
     "ord_order_trash": { "id": "N1", "order_id": "N1", "deleted_at": "N1", "deleted_by": "N1", "reason": "N2", "restored_at": "N1", "restored_by": "N1", "restore_reason": "N2", "created_at": "N1", "created_by": "N1", "updated_at": "N1", "updated_by": "N1" },
     "ord_member_submit": { "id": "N1", "order_id": "N1", "member_staff_id": "N1", "org_party_id": "N1", "status": "N1", "reason_code": "N1", "opened_at": "N1", "closed_at": "N1", "closed_by": "N1", "created_at": "N1", "created_by": "N1", "updated_at": "N1", "updated_by": "N1" },
@@ -2811,9 +2858,9 @@
     "order_service": { "id": "N1", "order_id": "N1", "sort_order": "N1", "catalog_code": "N1", "name": "N1", "unit": "N1", "pax_adult": "N1", "pax_child": "N1", "pax_senior": "N1", "pax_infant": "N1", "depart_date": "N1", "depart_time": "N1", "pickup_time": "N1", "pickup_place": "N2", "checkin_date": "N1", "checkin_time": "N1", "checkin_place": "N2", "note": "N2", "pickup_choice": "N1" },
     "orders": { "id": "N1", "order_code": "N1", "staff_id": "N1", "status": "N1", "customer_name": "N2", "customer_phone": "N2", "customer_email": "N2", "customer_note": "N2", "subtotal": "N1", "discount": "N1", "total": "N1", "declared_deposit": "N1", "deposit_amount": "N1", "deposit_method": "N1", "remaining_amount": "N1", "payment_note": "N2", "created_at": "N1", "updated_at": "N1", "confirmed_at": "N1", "booker_party_id": "N1", "delivered_at": "N1", "delivered_by": "N1", "completed_at": "N1", "completed_by": "N1", "manifest_exempt": "N1", "sales_invitee_party_id": "N1", "payment_term": "N1", "credit_due_date": "N1", "credit_due_at": "N1", "credit_grace_until": "N1", "company_collects_snapshot": "N1", "acting_party_id": "N1", "acting_link_kind": "N1", "partner_cash_only": "N1", "credit_basis": "N1", "destination_code": "N1", "transfer_fee_on_booker": "N1", "booker_partner_snapshot": "N1", "agent_ledger_basis": "N1", "collect_on_behalf_amount": "N1", "collect_on_behalf_reviewed": "N1", "purged_at": "N1" },
     "prc_beneficiary_role": { "role_type_code": "N1", "active": "N1", "created_at": "N1", "created_by": "N1", "updated_at": "N1", "updated_by": "N1" },
-    "prc_commission_rule": { "id": "N1", "target_party_id": "N1", "target_role_code": "N1", "scope": "N1", "catalog_code": "N1", "group_code": "N1", "kind": "N1", "rate_bp": "N1", "per_pax_amount": "N1", "valid_from_date": "N1", "valid_to_date": "N1", "note": "N2", "created_at": "N1", "created_by": "N1", "updated_at": "N1", "updated_by": "N1", "target_tier_code": "N1", "voided_at": "N1", "voided_by": "N1", "replaces_id": "N1", "change_reason": "N2" },
+    "prc_commission_rule": { "id": "N1", "target_party_id": "N1", "target_role_code": "N1", "scope": "N1", "catalog_code": "N1", "group_code": "N1", "kind": "N1", "rate_bp": "N1", "per_pax_amount": "N1", "valid_from_date": "N1", "valid_to_date": "N1", "note": "N2", "created_at": "N1", "created_by": "N1", "updated_at": "N1", "updated_by": "N1", "target_tier_code": "N1", "voided_at": "N1", "voided_by": "N1", "replaces_id": "N1", "change_reason": "N2", "purged_at": "N1" },
     "prc_commission_rule_pax": { "rule_id": "N1", "adult_amount": "N1", "child_amount": "N1", "senior_amount": "N1", "created_at": "N1", "created_by": "N1", "updated_at": "N1", "updated_by": "N1" },
-    "prc_rate_tier": { "code": "N1", "name": "N1", "name_key": "N1", "active": "N1", "created_at": "N1", "created_by": "N1", "updated_at": "N1", "updated_by": "N1", "note": "N1" },
+    "prc_rate_tier": { "code": "N1", "name": "N1", "name_key": "N1", "active": "N1", "created_at": "N1", "created_by": "N1", "updated_at": "N1", "updated_by": "N1", "note": "N1", "purged_at": "N1" },
     "prc_transfer_fee_key": { "code": "N1", "name": "N1", "sort_order": "N1", "active": "N1", "created_at": "N1", "created_by": "N1", "updated_at": "N1", "updated_by": "N1" },
     "prc_transfer_fee_rule": { "id": "N1", "kind": "N1", "amount": "N1", "valid_from_date": "N1", "valid_to_date": "N1", "condition_sig": "N1", "note": "N2", "created_at": "N1", "created_by": "N1", "updated_at": "N1", "updated_by": "N1" },
     "prc_transfer_fee_condition": { "rule_id": "N1", "key_code": "N1", "value": "N1", "created_at": "N1", "created_by": "N1", "updated_at": "N1", "updated_by": "N1" },
@@ -2830,7 +2877,7 @@
     "pty_contact_point": { "id": "N1", "party_id": "N1", "contact_kind_code": "N1", "value": "N2", "value_normalized": "N2", "label": "N1", "is_primary": "N1", "valid_from_date": "N1", "valid_to_date": "N1", "created_at": "N1", "created_by": "N1", "updated_at": "N1", "updated_by": "N1" },
     "pty_license_class": { "code": "N1", "name": "N1", "sort_order": "N1", "active": "N1", "created_at": "N1", "created_by": "N1", "updated_at": "N1", "updated_by": "N1" },
     "pty_organization": { "party_id": "N1", "legal_name": "N2", "tax_code": "N3", "address": "N2", "invoice_email": "N2", "created_at": "N1", "created_by": "N1", "updated_at": "N1", "updated_by": "N1" },
-    "pty_party": { "id": "N1", "party_kind": "N1", "display_name": "N2", "active": "N1", "created_at": "N1", "created_by": "N1", "updated_at": "N1", "updated_by": "N1", "merged_into_id": "N1", "merged_at": "N1" },
+    "pty_party": { "id": "N1", "party_kind": "N1", "display_name": "N2", "active": "N1", "created_at": "N1", "created_by": "N1", "updated_at": "N1", "updated_by": "N1", "merged_into_id": "N1", "merged_at": "N1", "purged_at": "N1" },
     "pty_party_relationship": { "id": "N1", "from_party_id": "N1", "to_party_id": "N1", "relationship_type_code": "N1", "valid_from_date": "N1", "valid_to_date": "N1", "created_at": "N1", "created_by": "N1", "updated_at": "N1", "updated_by": "N1", "replaced_by_id": "N1", "notice_state": "N1" },
     "pty_party_role": { "id": "N1", "party_id": "N1", "role_type_code": "N1", "location_id": "N1", "valid_from_date": "N1", "valid_to_date": "N1", "created_at": "N1", "created_by": "N1", "updated_at": "N1", "updated_by": "N1" },
     "ctl_service_trash": { "id": "N1", "catalog_code": "N1", "deleted_at": "N1", "deleted_by": "N1", "reason": "N2", "restored_at": "N1", "restored_by": "N1", "restore_reason": "N2", "created_at": "N1", "created_by": "N1", "updated_at": "N1", "updated_by": "N1" },
@@ -2850,7 +2897,7 @@
     "pty_post_review_mark": { "id": "N1", "party_id": "N1", "kind": "N1", "clears_id": "N1", "created_at": "N1", "created_by": "N1", "updated_at": "N1", "updated_by": "N1" },
     "pty_party_trash": { "id": "N1", "party_id": "N1", "nguon": "N1", "deleted_at": "N1", "deleted_by": "N1", "reason": "N2", "restored_at": "N1", "restored_by": "N1", "restore_reason": "N2", "created_at": "N1", "created_by": "N1", "updated_at": "N1", "updated_by": "N1" },
     "pty_person": { "party_id": "N1", "family_name": "N2", "middle_name": "N2", "given_name": "N2", "created_at": "N1", "created_by": "N1", "updated_at": "N1", "updated_by": "N1", "gender": "N2", "birth_date": "N2" },
-    "pty_person_document": { "id": "N1", "party_id": "N1", "document_type_code": "N1", "document_number": "N3", "number_key": "N3", "license_class_code": "N1", "issued_date": "N1", "issued_place": "N3", "expiry_date": "N1", "previous_id": "N1", "voided_at": "N1", "created_at": "N1", "created_by": "N1", "updated_at": "N1", "updated_by": "N1", "erased_at": "N1" },
+    "pty_person_document": { "id": "N1", "party_id": "N1", "document_type_code": "N1", "document_number": "N3", "number_key": "N3", "license_class_code": "N1", "issued_date": "N1", "issued_place": "N3", "expiry_date": "N1", "previous_id": "N1", "voided_at": "N1", "created_at": "N1", "created_by": "N1", "updated_at": "N1", "updated_by": "N1", "erased_at": "N1", "purged_at": "N1" },
     "pty_erasure_request": {
       "id": "N1", "party_id": "N1", "policy_id": "N1", "due_at": "N1", "status": "N1", "decided_at": "N1", "decided_by": "N1", "reason_code": "N1", "name_kept": "N1",
       "retained_codes": "N1", "offsite_at": "N1", "created_at": "N1", "created_by": "N1", "updated_at": "N1", "updated_by": "N1"
@@ -2873,7 +2920,7 @@
       "attachment_id": "N1", "target_kind": "N1", "target_id": "N1", "created_at": "N1", "created_by": "N1", "updated_at": "N1", "updated_by": "N1"
     },
     "pty_consent": { "id": "N1", "party_id": "N1", "policy_id": "N1", "decision": "N1", "created_at": "N1", "created_by": "N1", "updated_at": "N1", "updated_by": "N1" },
-    "pty_organization_document": { "id": "N1", "party_id": "N1", "document_type_code": "N1", "document_number": "N3", "number_key": "N3", "issued_date": "N1", "issued_place": "N3", "expiry_date": "N1", "previous_id": "N1", "voided_at": "N1", "created_at": "N1", "created_by": "N1", "updated_at": "N1", "updated_by": "N1" },
+    "pty_organization_document": { "id": "N1", "party_id": "N1", "document_type_code": "N1", "document_number": "N3", "number_key": "N3", "issued_date": "N1", "issued_place": "N3", "expiry_date": "N1", "previous_id": "N1", "voided_at": "N1", "created_at": "N1", "created_by": "N1", "updated_at": "N1", "updated_by": "N1", "purged_at": "N1" },
     "pty_organization_document_type": { "code": "N1", "name": "N1", "has_expiry": "N1", "sort_order": "N1", "active": "N1", "created_at": "N1", "created_by": "N1", "updated_at": "N1", "updated_by": "N1" },
     "pty_privacy_policy": { "id": "N1", "version": "N1", "purposes": "N1", "body": "N1", "valid_from_at": "N1", "created_at": "N1", "created_by": "N1", "updated_at": "N1", "updated_by": "N1", "erasure_days": "N1", "session_retention_days": "N1", "covers_org_data": "N1", "covers_other_files": "N1", "photo_retention_years": "N1" },
     "pty_verification_attribute": { "code": "N1", "name": "N1", "applies_to": "N1", "sort_order": "N1", "active": "N1", "created_at": "N1", "created_by": "N1", "updated_at": "N1", "updated_by": "N1" },
@@ -2885,8 +2932,8 @@
     "pty_org_invite_policy": { "id": "N1", "per_org_per_day": "N1", "open_per_org": "N1", "per_phone_per_day": "N1", "code_days": "N1", "wrong_per_hour": "N1", "valid_from_at": "N1", "created_at": "N1", "created_by": "N1", "updated_at": "N1", "updated_by": "N1" },
     "pty_org_transfer_request": { "id": "N1", "org_party_id": "N1", "requested_by_staff_id": "N1", "proposed_person_party_id": "N1", "status": "N1", "created_at": "N1", "created_by": "N1", "updated_at": "N1", "updated_by": "N1", "closed_at": "N1", "closed_by": "N1" },
     "pty_relationship_type": { "code": "N1", "name": "N1", "sort_order": "N1", "active": "N1" },
-    "pty_role_type": { "code": "N1", "name": "N1", "sort_order": "N1", "active": "N1", "role_group": "N1", "is_partner_label": "N1", "note": "N1", "created_at": "N1", "created_by": "N1", "updated_at": "N1", "updated_by": "N1" },
-    "staff": { "id": "N1", "full_name": "N2", "phone": "N2", "pin_hash": "N4", "role": "N1", "active": "N1", "created_at": "N1", "credentials_changed_at": "N1", "party_id": "N1", "last_login_at": "N1", "mfa_grace_until": "N1", "mfa_enroll_until": "N1", "login_email": "N2" },
+    "pty_role_type": { "code": "N1", "name": "N1", "sort_order": "N1", "active": "N1", "role_group": "N1", "is_partner_label": "N1", "note": "N1", "created_at": "N1", "created_by": "N1", "updated_at": "N1", "updated_by": "N1", "purged_at": "N1" },
+    "staff": { "id": "N1", "full_name": "N2", "phone": "N2", "pin_hash": "N4", "role": "N1", "active": "N1", "created_at": "N1", "credentials_changed_at": "N1", "party_id": "N1", "last_login_at": "N1", "mfa_grace_until": "N1", "mfa_enroll_until": "N1", "login_email": "N2", "purged_at": "N1" },
     "stf_permission": { "id": "N1", "staff_id": "N1", "permission_type_code": "N1", "valid_from_at": "N1", "valid_to_at": "N1", "created_at": "N1", "created_by": "N1", "updated_at": "N1", "updated_by": "N1" },
     "stf_permission_adjustment": { "id": "N1", "staff_id": "N1", "permission_type_code": "N1", "direction": "N1", "reason": "N2", "valid_from_at": "N1", "valid_to_at": "N1", "created_at": "N1", "created_by": "N1", "updated_at": "N1", "updated_by": "N1" },
     "stf_role_grant_policy": { "id": "N1", "root_permission_code": "N1", "granted_permission_code": "N1", "enabled": "N1", "valid_from_at": "N1", "created_at": "N1", "created_by": "N1", "updated_at": "N1", "updated_by": "N1" },
@@ -3017,7 +3064,7 @@
     "vc_transfer_check": { "id": "N1", "transfer_id": "N1", "cmd_id": "N1", "rule_code": "N1", "rule_tier": "N1", "ket_qua": "N1", "gia_tri": "N1", "gioi_han": "N1", "policy_row_id": "N1", "checked_at": "N1", "created_at": "N1", "created_by": "N1", "updated_at": "N1", "updated_by": "N1" },
     "vc_transfer_request": { "id": "N1", "from_trip_id": "N1", "to_trip_id": "N1", "scope": "N1", "from_stop_id": "N1", "meet_location_id": "N1", "meet_place_text": "N2", "pax_count": "N1", "proposed_by_party_id": "N1", "proposed_by_staff_id": "N1", "proposed_at": "N1", "status": "N1", "decided_mode": "N1", "decided_by": "N1", "decided_at": "N1", "decided_cmd_id": "N1", "decided_by_party_id": "N1", "closed_cmd_id": "N1", "policy_id": "N1", "decline_reason_code": "N1", "override_reason_code": "N1", "reject_reason_code": "N1", "request_id": "N1", "created_at": "N1", "created_by": "N1", "updated_at": "N1", "updated_by": "N1" },
     "vc_transfer_rule": { "code": "N1", "label": "N1", "tier": "N1", "sort_order": "N1", "active": "N1", "created_at": "N1" },
-    "vc_trip": { "id": "N1", "code": "N1", "vehicle_id": "N1", "carrier_party_id": "N1", "service_date": "N1", "planned_start_ms": "N1", "planned_end_ms": "N1", "earliest_start_ms": "N1", "rest_minutes_snapshot": "N1", "rest_override_reason_code": "N1", "status": "N1", "departed_at": "N1", "departed_ms": "N1", "ended_at": "N1", "ended_ms": "N1", "cancel_reason_code": "N1", "end_reason_code": "N1", "version": "N1", "last_cmd_id": "N1", "created_at": "N1", "created_by": "N1", "updated_at": "N1", "updated_by": "N1", "rented": "N1", "route_code": "N1", "commitment_override_reason_code": "N1", "commitment_override_key": "N1", "destination_code": "N1" },
+    "vc_trip": { "id": "N1", "code": "N1", "vehicle_id": "N1", "carrier_party_id": "N1", "service_date": "N1", "planned_start_ms": "N1", "planned_end_ms": "N1", "earliest_start_ms": "N1", "rest_minutes_snapshot": "N1", "rest_override_reason_code": "N1", "status": "N1", "departed_at": "N1", "departed_ms": "N1", "ended_at": "N1", "ended_ms": "N1", "cancel_reason_code": "N1", "end_reason_code": "N1", "version": "N1", "last_cmd_id": "N1", "created_at": "N1", "created_by": "N1", "updated_at": "N1", "updated_by": "N1", "rented": "N1", "route_code": "N1", "commitment_override_reason_code": "N1", "commitment_override_key": "N1", "destination_code": "N1", "purged_at": "N1" },
     "vc_trip_allocation": { "id": "N1", "trip_id": "N1", "kind": "N1", "leg_id": "N1", "passenger_key": "N2", "crew_party_id": "N1", "board_stop_id": "N1", "alight_stop_id": "N1", "status": "N1", "valid_from_at": "N1", "valid_to_at": "N1", "close_reason": "N1", "closed_by": "N1", "added_after_departure": "N1", "created_at": "N1", "created_by": "N1", "updated_at": "N1", "updated_by": "N1", "opened_cmd_id": "N1", "closed_cmd_id": "N1", "office_cancel_at": "N1", "office_cancel_by": "N1", "office_cancel_reason_code": "N1", "corrects_allocation_id": "N1", "transfer_id": "N1", "closed_transfer_id": "N1" },
     "vc_trip_cost_line": { "id": "N1", "trip_id": "N1", "carrier_party_id": "N1", "kind": "N1", "amount": "N1", "rate_id": "N1", "route_code_snapshot": "N1", "vehicle_size_code_snapshot": "N1", "passenger_capacity_snapshot": "N1", "unit_amount_snapshot": "N1", "reason_code": "N1", "note": "N2", "reverses_id": "N1", "occurred_date": "N1", "cmd_id": "N1", "created_at": "N1", "created_by": "N1", "updated_at": "N1", "updated_by": "N1" },
     "vc_trip_departure_check": { "id": "N1", "trip_id": "N1", "cmd_id": "N1", "policy_id": "N1", "ket_qua": "N1", "vehicle_id": "N1", "plate_number": "N1", "passenger_capacity": "N1", "owner_party_id": "N1", "driver_party_id": "N1", "rest_minutes_used": "N1", "checked_at": "N1", "created_at": "N1", "created_by": "N1", "updated_at": "N1", "updated_by": "N1" },
@@ -3028,8 +3075,8 @@
     "vc_trip_manifest": { "id": "N1", "trip_id": "N1", "check_id": "N1", "allocation_id": "N1", "passenger_row_id": "N1", "crew_party_id": "N1", "added_after_departure": "N1", "created_at": "N1", "created_by": "N1", "updated_at": "N1", "updated_by": "N1" },
     "vc_trip_stop": { "id": "N1", "trip_id": "N1", "seq": "N1", "kind": "N1", "location_id": "N1", "place_text": "N2", "place_key": "N1", "planned_date": "N1", "planned_time": "N1", "status": "N1", "arrived_at": "N1", "done_at": "N1", "skip_reason_code": "N1", "created_at": "N1", "created_by": "N1", "updated_at": "N1", "updated_by": "N1", "added_while_running": "N1" },
     "vc_unavailability": { "id": "N1", "subject": "N1", "vehicle_id": "N1", "driver_party_id": "N1", "start_ms": "N1", "end_ms": "N1", "start_at": "N1", "end_at": "N1", "reason_code": "N1", "withdrawn_at": "N1", "withdrawn_by": "N1", "version": "N1", "created_at": "N1", "created_by": "N1", "updated_at": "N1", "updated_by": "N1" },
-    "vc_vehicle": { "id": "N1", "plate_number": "N1", "plate_key": "N1", "chassis_number": "N1", "chassis_key": "N1", "name": "N1", "model_year": "N1", "passenger_capacity": "N1", "owner_party_id": "N1", "status": "N1", "valid_from_date": "N1", "valid_to_date": "N1", "created_at": "N1", "created_by": "N1", "updated_at": "N1", "updated_by": "N1" },
-    "vc_vehicle_document": { "id": "N1", "vehicle_id": "N1", "document_type_code": "N1", "document_number": "N1", "issued_date": "N1", "expiry_date": "N1", "previous_id": "N1", "voided_at": "N1", "created_at": "N1", "created_by": "N1", "updated_at": "N1", "updated_by": "N1" },
+    "vc_vehicle": { "id": "N1", "plate_number": "N1", "plate_key": "N1", "chassis_number": "N1", "chassis_key": "N1", "name": "N1", "model_year": "N1", "passenger_capacity": "N1", "owner_party_id": "N1", "status": "N1", "valid_from_date": "N1", "valid_to_date": "N1", "created_at": "N1", "created_by": "N1", "updated_at": "N1", "updated_by": "N1", "purged_at": "N1" },
+    "vc_vehicle_document": { "id": "N1", "vehicle_id": "N1", "document_type_code": "N1", "document_number": "N1", "issued_date": "N1", "expiry_date": "N1", "previous_id": "N1", "voided_at": "N1", "created_at": "N1", "created_by": "N1", "updated_at": "N1", "updated_by": "N1", "purged_at": "N1" },
     "vc_vehicle_document_type": { "code": "N1", "name": "N1", "has_expiry": "N1", "sort_order": "N1", "active": "N1", "created_at": "N1", "created_by": "N1", "updated_at": "N1", "updated_by": "N1" },
     "vc_vehicle_size": { "code": "N1", "label": "N1", "min_passengers": "N1", "max_passengers": "N1", "active": "N1", "sort_order": "N1", "created_at": "N1", "created_by": "N1", "updated_at": "N1", "updated_by": "N1" },
     "vdt_allocation": { "id": "N1", "ticket_id": "N1", "order_id": "N1", "order_service_id": "N1", "pax_group": "N1", "slot_no": "N1", "allocated_at": "N1", "allocated_by": "N1", "revealed_at": "N1", "released_at": "N1", "release_reason": "N1", "created_at": "N1", "created_by": "N1", "updated_at": "N1", "updated_by": "N1" },
@@ -3045,7 +3092,7 @@
     "dk_intro_content": { "id": "N1", "title_before": "N1", "title_after": "N1", "description": "N1", "highlight_1": "N1", "highlight_2": "N1", "highlight_3": "N1", "discount_max_percent": "N1", "stat_1_value": "N1", "stat_1_label": "N1", "stat_2_value": "N1", "stat_2_label": "N1", "stat_3_label": "N1", "stat_4_value": "N1", "stat_4_label": "N1", "valid_from_at": "N1", "created_at": "N1", "created_by": "N1", "updated_at": "N1", "updated_by": "N1" },
     "dk_policy": { "id": "N1", "registration_open": "N1", "open_role_codes": "N1", "code_digits": "N1", "code_ttl_minutes": "N1", "code_max_attempts": "N1", "ask_per_mailbox": "N1", "ask_per_network": "N1", "ask_window_minutes": "N1", "ask_global_per_hour": "N1", "session_idle_minutes": "N1", "session_max_hours": "N1", "draft_expire_days": "N1", "supplement_expire_days": "N1", "activation_days": "N1", "activation_grace_days": "N1", "photo_max_mb": "N1", "photo_max_count": "N1", "anonymize_days": "N1", "files_per_network_hour": "N1", "phieu_required_items": "N1", "form_required_fields": "N1", "auto_open": "N1", "valid_from_at": "N1", "created_at": "N1", "created_by": "N1", "updated_at": "N1", "updated_by": "N1" },
     "dk_role_slot": { "id": "N1", "part": "N1", "role_code": "N1", "slot": "N1", "mode": "N1", "sort_order": "N1", "valid_from_at": "N1", "created_at": "N1", "created_by": "N1", "updated_at": "N1", "updated_by": "N1" },
-    "dk_registration": { "id": "N1", "kind": "N1", "status": "N1", "role_code": "N1", "current_version": "N1", "reason_code": "N1", "match_kind": "N1", "match_party_id": "N1", "referrer_party_id": "N1", "verified_by": "N1", "verified_version": "N1", "verified_at": "N1", "party_id": "N1", "staff_id": "N1", "submitted_at": "N1", "decided_at": "N1", "activated_at": "N1", "expires_at": "N1", "activation_deadline_at": "N1", "erased_at": "N1", "created_at": "N1", "created_by": "N1", "updated_at": "N1", "updated_by": "N1", "org_role_code": "N1", "org_match_kind": "N1", "org_match_party_id": "N1", "invite_id": "N1" },
+    "dk_registration": { "id": "N1", "kind": "N1", "status": "N1", "role_code": "N1", "current_version": "N1", "reason_code": "N1", "match_kind": "N1", "match_party_id": "N1", "referrer_party_id": "N1", "verified_by": "N1", "verified_version": "N1", "verified_at": "N1", "party_id": "N1", "staff_id": "N1", "submitted_at": "N1", "decided_at": "N1", "activated_at": "N1", "expires_at": "N1", "activation_deadline_at": "N1", "erased_at": "N1", "created_at": "N1", "created_by": "N1", "updated_at": "N1", "updated_by": "N1", "org_role_code": "N1", "org_match_kind": "N1", "org_match_party_id": "N1", "invite_id": "N1", "purged_at": "N1" },
     "dk_registration_trash": { "id": "N1", "registration_id": "N1", "identity_id": "N1", "deleted_at": "N1", "deleted_by": "N1", "reason": "N2", "restored_at": "N1", "restored_by": "N1", "restore_reason": "N2", "created_at": "N1", "created_by": "N1", "updated_at": "N1", "updated_by": "N1" },
     "dk_identity": { "id": "N1", "registration_id": "N1", "provider": "N1", "subject": "N2", "contact_email": "N2", "is_open": "N1", "erased_at": "N1", "created_at": "N1", "created_by": "N1", "updated_at": "N1", "updated_by": "N1" },
     "dk_submission": { "id": "N1", "registration_id": "N1", "version": "N1", "family_name": "N2", "middle_name": "N2", "given_name": "N2", "gender": "N2", "birth_date": "N2", "address_value": "N2", "phone_value": "N2", "phone_key": "N2", "document_type_code": "N1", "document_number": "N3", "number_key": "N3", "license_class_code": "N1", "issued_date": "N1", "issued_place": "N3", "expiry_date": "N1", "referrer_text": "N2", "policy_id": "N1", "consented_at": "N1", "erased_at": "N1", "created_at": "N1", "created_by": "N1", "updated_at": "N1", "updated_by": "N1" },

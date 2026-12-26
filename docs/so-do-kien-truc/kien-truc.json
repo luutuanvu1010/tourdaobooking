@@ -15,7 +15,7 @@
       "ten_viet": "Nhật ký thao tác",
       "muc_dich": "Ghi lại ai đã làm việc gì vào lúc nào để sau này truy được, chỉ thêm dòng, không sửa không xoá.",
       "ai_dung": ["he_thong"],
-      "tien_to_bang": ["audit_log"],
+      "tien_to_bang": ["audit_log", "aud_"],
       "khong_lam": ["Không ghi số điện thoại, email, mã số thuế, số giấy tờ vào nhật ký", "Không quyết định ai được làm gì"],
       "doc_chi_tiet": ["docs/SYSTEM-DESIGN.md", "docs/ARCHITECTURE.md"]
     },

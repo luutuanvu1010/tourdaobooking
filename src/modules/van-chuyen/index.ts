@@ -2699,3 +2699,5 @@ export const vanChuyenModule: AppModule = {
 };
 // ADR-0288: phần «Xoá hẳn» đơn của module — CHỈ gốc lắp ráp gọi (`lapRapXoaHan` ở src/index.ts).
 export { xoaHanVanChuyen } from "./xoa-han-repo";
+// ADR-0291: phần của van-chuyen trong «Xoá hẳn» từng loại; gốc lắp ráp ghép (`lapRapXoaHanLoai`).
+export { xoaHanLoai as xoaHanLoaiVanChuyen } from "./xoa-han-loai-repo";

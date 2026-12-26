@@ -119,7 +119,8 @@ test("tiêu chí 1: chỉ Toàn quyền và Quản trị; Quản trị xem đư�
     assert.equal((await w.call("POST", "/api/orders/xoa-han/xem-truoc", { as, body: { ids: [x.id] } })).status, 403, as);
   }
   assert.equal((await ok(w.call("GET", "/api/orders/thung-rac", { as: ADM }), 200, "Quản trị xem khối đơn")).json.don.length, 1);
-  assert.equal((await w.call("GET", "/api/parties/thung-rac", { as: ADM })).status, 403);
+  assert.equal((await w.call("GET", "/api/parties/thung-rac", { as: ADM })).status, 200, "ADR-0291: Quản trị xem mọi khối");
+  assert.equal((await w.call("GET", "/api/staff/thung-rac", { as: ADM })).status, 403, "trừ khối tài khoản");
   assert.equal((await w.call("POST", `/api/orders/${x.id}/khoi-phuc`, { as: ADM, body: { lyDo: "Thử khôi phục" } })).status, 403);
   assert.equal((await ok(xoaHan(w, [x.id], ADM), 200, "Quản trị xoá hẳn")).json.daXoa.length, 1);
 });
@@ -153,4 +154,21 @@ test("tiêu chí 2, 4: xoá nhiều đơn một lượt; tổng đã thu giảm 
   const moi = await donThu(w);
   assert.ok(![giu.ma, x.ma, y.ma].includes(moi.ma) && moi.ma > y.ma, `${moi.ma} phải sau ${y.ma}`);
   assert.deepEqual(viPham(w), []);
+});
+
+test("R-VH-XOA-8 không đếm dòng rỗng của đơn đã xoá hẳn, dù điểm đến gán lại đang ở «Dữ liệu đã xoá» (bản chạy thật 26/12/2026: 91 cảnh báo giả)", async () => {
+  const w = dung();
+  // Điểm đến có mã đứng đầu bảng chữ, đã tắt và đã xoá: đúng dòng mà lô xoá hẳn gán cho đơn rỗng.
+  const cot = w.q("SELECT * FROM loc_destination LIMIT 1")[0] as Record<string, unknown>;
+  const moi = { ...cot, code: "DD_AAAAAAAA", name: "Điểm cũ", active: 0, ...("is_default" in cot ? { is_default: 0 } : {}) };
+  w.sqlite.prepare(`INSERT INTO loc_destination (${Object.keys(moi).join(",")}) VALUES (${Object.keys(moi).map(() => "?").join(",")})`).run(...(Object.values(moi) as any[]));
+  w.sqlite.prepare("INSERT INTO loc_destination_trash (id, destination_code, deleted_at, deleted_by, created_at, updated_at) VALUES ('dau-cu', 'DD_AAAAAAAA', '2026-01-01T00:00:00.000Z', ?, '2026-01-01T00:00:00.000Z', '2026-01-01T00:00:00.000Z')").run(SUP);
+  const c = CHECKS.find((k: any) => k.code === "R-VH-XOA-8") as any;
+  const dem = () => demViPham(c, w.sqlite.prepare(c.sql.replace(/\s+/g, " ").trim()).all());
+  const x = await donThu(w);
+  await xoa(w, x.id);
+  assert.equal(dem(), 0, "đối chứng");
+  await ok(xoaHan(w, [x.id]), 200, "xoá hẳn");
+  assert.equal(w.q("SELECT destination_code FROM orders WHERE id = ?", x.id)[0].destination_code, "DD_AAAAAAAA", "chống bài rỗng: đúng tình huống");
+  assert.equal(dem(), 0);
 });

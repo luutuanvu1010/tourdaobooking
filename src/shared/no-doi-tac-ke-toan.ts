@@ -1,6 +1,7 @@
 // ADR-0226 (Việc 6, chủ duyệt 21/11/2026): Kế toán thuần xem đơn ĐỐI TÁC theo số nợ với Tour Đảo, không theo giá đối tác bán cho khách. MỘT luật thuần dùng chung máy chủ
 // (`GET /api/orders`, `GET /api/orders/dashboard`, `POST /api/ledger/balances` bỏ số bán lẻ của đơn đối tác) và giao diện (chọn nhãn). Đây là luật HIỂN THỊ (siết bớt số được gửi),
 // không cho thêm quyền: người không thuộc luật vẫn đi đúng đường cũ.
+import { nhanNoDoiTac } from "./nhan-no-doi-tac.ts";
 import type { PermissionHolder } from "./permissions.ts";
 
 /**
@@ -29,10 +30,8 @@ export function duongSoDonDaiLy(who: Pick<PermissionHolder, "permissions">): Duo
   return who.permissions.every((p) => p === "PARTNER") ? "doi-tac" : "cu";
 }
 
-/** Nhãn của số nợ (giữ dấu, từ phiếu công nợ): âm ⇒ Tour Đảo nợ đối tác, hiện số dương với nhãn đảo chiều. */
-export function nhanNoDoiTac(no: number): { nhan: string; soTien: number } {
-  return no < 0 ? { nhan: "Tour Đảo cần trả lại đối tác", soTien: -no } : { nhan: "Đối tác nợ Tour Đảo", soTien: no };
-}
+// Nhãn của số nợ nằm ở tệp chỉ-có-chữ `nhan-no-doi-tac.ts` (giao diện nhập thẳng tệp đó, không kéo luật quyền ở đây vào trang); xuất lại cho nơi gọi cũ.
+export { nhanNoDoiTac };
 
 export const NHAN_THU_HO_TIEN_MAT = "Tour Đảo đã thu hộ tiền mặt";
 
