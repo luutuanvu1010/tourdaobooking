@@ -2111,7 +2111,8 @@ export interface FeedbackMyOrdersResponse { orders: { id: string; orderCode: str
 // "doi_sau_xac_nhan": đơn đã xác nhận đổi giờ / nơi đón / số khách / chặng (ADR-0062);
 // "moi_ban_hang" / "ban_hang_nhan" / "ban_hang_tu_choi" / "doi_ban_hang" / "hoan_thanh": Bán hàng phụ trách đơn (ADR-0142 Đ7)
 // "dieu_chinh": yêu cầu điều chỉnh công nợ — có yêu cầu mới / đã duyệt / bị từ chối / được rút / số dư của bạn đổi (ADR-0115)
-export type LoaiTin = "thu_cong" | "lap" | "cho_nhan" | "nhan" | "giao" | "xac_nhan" | "huy" | "chuyen" | "tai_khoan" | "doi_sau_xac_nhan" | "dieu_chinh" | "cho_xac_nhan" | "duyet_hoan" | "moi_ban_hang" | "ban_hang_nhan" | "ban_hang_tu_choi" | "doi_ban_hang" | "hoan_thanh";
+// "phieu_dang_ky": có phiếu đăng ký đối tác mới gửi — Quản lý bán hàng, Quản trị hệ thống nhận (ADR-0292).
+export type LoaiTin = "thu_cong" | "lap" | "cho_nhan" | "nhan" | "giao" | "xac_nhan" | "huy" | "chuyen" | "tai_khoan" | "doi_sau_xac_nhan" | "dieu_chinh" | "cho_xac_nhan" | "duyet_hoan" | "moi_ban_hang" | "ban_hang_nhan" | "ban_hang_tu_choi" | "doi_ban_hang" | "hoan_thanh" | "phieu_dang_ky";
 export interface TinDto {
   id: string;
   loai: LoaiTin;

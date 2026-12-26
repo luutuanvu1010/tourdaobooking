@@ -85,6 +85,11 @@ export interface DongTaiKhoan {
 export interface DongDieuChinh {
   id: string; maDon: string; action: string; mucLoai: string; mucId: string; actorId: string | null; tenNguoiLam: string | null; luc: string;
 }
+/** Một phiếu đăng ký đối tác vừa gửi LẦN ĐẦU (dang-ky cấp qua hàm tiêm `ctx.phieuDangKyMoi`): chỉ mã phiếu, tên vai xin, lúc gửi — không tên, không liên hệ. */
+export interface DongPhieuDangKy { id: string; maPhieu: string; tenVai: string | null; luc: string }
+/** ADR-0292 Đ2: tin phiếu đăng ký mới chỉ tới người XÁC MINH được phiếu (Quản lý bán hàng, Quản trị hệ thống), hỏi bằng bảng quyền; không tài khoản giữ quyền Đối tác. */
+export const nhanTinPhieuDangKy = (staff: PermissionHolder): boolean =>
+  !holdsPartner(staff) && can(staff, "registration.verify") && can(staff, "party.view");
 /**
  * ADR-0131 đ3: tên người làm trong tin về đơn chỉ hiện cho người có `audit.view` (chỉ Toàn quyền) và KHÔNG giữ quyền Đối tác — cùng luật với lịch sử đơn.
  * MỘT hàm cho mọi tin có tên (tin đơn, tin đổi, tin điều chỉnh); hộp thư và câu màn hình khoá (đẩy) đều đi qua locHopThongBao nên không lệch nhau.
@@ -114,7 +119,7 @@ export const CAU_DIEU_CHINH: Record<string, { coTen: (ten: string, ma: string) =
   attribution_responded: { coTen: (t, m) => `${t} đã phản hồi khoản phải chịu trên đơn ${m}`, khongTen: (m) => `Có phản hồi khoản phải chịu trên đơn ${m}` },
   ledger_receipt_collector_changed: { coTen: (_t, m) => `Khoản thu có bạn là người thu tiền trên đơn ${m} vừa được sửa`, khongTen: (m) => `Khoản thu có bạn là người thu tiền trên đơn ${m} vừa được sửa` },
 };
-type LoaiTinDon = Exclude<LoaiTin, "thu_cong" | "chuyen" | "tai_khoan" | "dieu_chinh">;
+type LoaiTinDon = Exclude<LoaiTin, "thu_cong" | "chuyen" | "tai_khoan" | "dieu_chinh" | "phieu_dang_ky">;
 /** Phần đổi của một dòng đổi (ADR-0062 Đ2) — null = dòng không thành tin (không qua bộ lọc nguồn / không có đoạn nhận ra). */
 export const phanDoiCuaDong = (d: DongDon): PhanDoiTin | null => phanDoiCuaTin(d.action, d.detail ?? null, laDoiSoKhach(d.action));
 const phanCua = phanDoiCuaDong;
@@ -231,6 +236,8 @@ export function locHopThongBao(
     don: DongDon[]; thuCong: DongThuCong[]; chuyen?: DongChuyen[]; taiKhoan?: DongTaiKhoan[]; dieuChinh?: DongDieuChinh[]; docDenLuc: string; now: string; ngan: "cua-toi" | "tat-ca";
     /** ADR-0213 Đ8.6 (Task 16): tin đích danh — luật nhận: đúng `targetId`, không phải người làm. */
     dichDanh?: DongDichDanh[];
+    /** Phiếu đăng ký đối tác mới gửi — luật nhận: `nhanTinPhieuDangKy`. */
+    phieuDangKy?: readonly DongPhieuDangKy[];
     /** ADR-0062 Đ1 mốc bắt đầu của dòng đổi — vắng = MOC_TIN_DOI (bài kiểm truyền mốc riêng). */
     mocTinDoi?: string;
   },
@@ -440,6 +447,16 @@ export function locHopThongBao(
       id: d.id, loai: t.loai, cau: t.cau(d.maDon), maDon: d.maDon, noiDung: null, nguoiGui: null, nhomNhan: null, quanTrong: false, daHieuLuc: null,
       lienKet: `/order?id=${d.orderId}`, luc: d.luc, cuaToi: true, chuaDoc: d.luc > vao.docDenLuc, mo: false,
     });
+  }
+  // Phiếu đăng ký đối tác mới: luôn «Của tôi». Câu không tên, không số điện thoại (hiện cả ở màn hình khoá).
+  if (nhanTinPhieuDangKy(staff)) {
+    for (const d of vao.phieuDangKy ?? []) {
+      if (d.luc < moc) continue;
+      tat.push({
+        id: d.id, loai: "phieu_dang_ky", cau: `Có phiếu đăng ký đối tác mới: ${d.maPhieu}${d.tenVai ? ` (${d.tenVai})` : ""}`, maDon: null, noiDung: null, nguoiGui: null, nhomNhan: null,
+        quanTrong: false, daHieuLuc: null, lienKet: can(staff, "registration.queue.view") ? "/phieu-dang-ky" : null, luc: d.luc, cuaToi: true, chuaDoc: d.luc > vao.docDenLuc, mo: false,
+      });
+    }
   }
   for (const t of vao.thuCong) {
     if (t.thuHoi || t.nguoiGuiId === staff.id || !nhanThayTinThuCong(staff, t.nhan)) continue;

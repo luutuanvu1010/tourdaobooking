@@ -165,6 +165,7 @@ export const PHAI_NHAY_CAU_HINH = [
   "GET /api/tra-sau/goi-y", "GET /api/ve/lo", "GET /api/ve/lo/:id/ve-trong-lo",
   // Vòng sửa 1: gieo tới (phiếu đăng ký, giá mùa vụ / ngừng bán theo ngày sắp áp, sổ vé).
   "GET /api/dang-ky/hang-cho", "GET /api/dang-ky/phieu/:id", "GET /api/dang-ky/phieu/:id/xem-duyet", "GET /api/catalog/gia-mua-vu", "GET /api/catalog/ngung-ban-ngay",
+  "GET /api/thong-bao", "GET /api/thong-bao/moi-nhat", // tin phiếu đăng ký mới nêu vai đã xin
   "GET /api/ve/kho", "GET /api/ve/lo-da-huy", "GET /api/ve/tim",
 ];
 /** Route ĐỌC cấu hình mà gieo CHƯA tới (thấy dấu ở S1). Chỉ co lại. Mỗi dòng: cần gieo gì. */
@@ -186,6 +187,7 @@ export const KHONG_DOC_CAU_HINH = {
   "GET /api/staff": "đọc bảng loại vai để dựng vai TÀI KHOẢN (nhóm nội bộ) — vai trò (loại đối tác, nhóm OTHER) không vào thân: S1 không thấy dấu dù LD đang sống",
   "GET /api/ve/lo/:id/xem-truoc-huy": "chỉ đếm vé của lô — không tên / mã dịch vụ",
   "GET /api/account/passkeys": "khoá Face ID của chính người gọi (khung thử tắt Face ID ⇒ 503)",
+  "GET /api/thong-bao/tom-tat": "chỉ số tin chưa đọc và tiêu đề tin thủ công quan trọng — tin phiếu đăng ký chỉ được đếm, không trả câu",
   "GET /api/bang-tin": "kênh WebSocket Bảng tin (khung thử không mở được — 426)",
   "GET /api/sessions/policy/preview": "xem trước chính sách phiên đăng nhập (thiếu tham số ⇒ 400) — không đọc cấu hình",
   "GET /api/staff/quyen-xoa-theo-vai/xem-truoc": "xem trước công tắc «Quyền xoá» theo vai (thiếu tham số ⇒ 400) — chỉ số đếm tài khoản",
@@ -515,6 +517,8 @@ export async function gieoCauHinhSeXoa(w, cookie, nen) {
       .run(`sub-${id}`, id, `0648 352 92${so}`, `064835292${so}`, `099 285 937 46${so}`, `09928593746${so}`, AT, AT, AT);
     w.sqlite.prepare("UPDATE dk_registration SET current_version = 1, submitted_at = ? WHERE id = ?").run(AT, id);
     w.sqlite.prepare("UPDATE dk_registration SET status = 'CHO_XAC_MINH' WHERE id = ?").run(id);
+    const luc = new Date().toISOString(); // lệnh gửi lần đầu — nguồn tin «có phiếu đăng ký đối tác mới»
+    w.sqlite.prepare("INSERT INTO dk_event (id, registration_id, actor_kind, actor_ref, command, at, created_at, updated_at) VALUES (?, ?, 'REGISTRANT', ?, 'GUI', ?, ?, ?)").run(`gui-${id}`, id, `ident-${id}`, luc, luc, luc);
     await goi(w, "POST", `/api/dang-ky/phieu/${id}/${lenh}`, cookie.SALES_MANAGER, { phienBan: 1, lyDo }, [200], `phiếu ${lenh}`);
   }
   // Vòng sửa 1 — giá mùa vụ và ngừng bán theo ngày SẮP ÁP qua lệnh thật (màn chỉ hiện dòng còn hiệu lực / sắp áp); kết thúc bằng lệnh thật trước khi xoá.

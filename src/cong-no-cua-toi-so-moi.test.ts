@@ -1,4 +1,4 @@
-// Mục «Công nợ với Tour Đảo» của đối tác trên nền cách ghi sổ mới (bản 3.125; ADR-0282, 0283, 0287, 0288). `theKhopPhieu` đã so mục với thẻ và Phiếu ở mọi bước của mọi bài dùng nó; bài này
+// Mục «Công nợ với Tour Đảo» của đối tác trên nền cách ghi sổ mới (bản 3.126; ADR-0282, 0283, 0287, 0288). `theKhopPhieu` đã so mục với thẻ và Phiếu ở mọi bước của mọi bài dùng nó; bài này
 // khoá số cứng (đáp án tính tay) cho đối tác lẫn đơn cũ và đơn mới, từng loại khoản chờ, người của tổ chức đang giữ tiền và đơn đã xoá hẳn. Qua ứng dụng thật (SQLite tạm).
 // Đơn mẫu: 2 khách × 525.000 = 1.050.000 ₫, hoa hồng 5 % ⇒ đối tác phải trả 997.500 ₫. Tên là GIẢ.
 import { test } from "node:test";

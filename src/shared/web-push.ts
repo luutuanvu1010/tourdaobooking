@@ -2,7 +2,7 @@
 // một lô (Task 2). Không dependency runtime — chỉ Web Crypto (`crypto.subtle`, có ở Worker lẫn Node 22 → test thuần chạy được).
 import type { ThayDoiDon } from "./bang-tin.ts";
 import type { PermissionHolder } from "./permissions.ts";
-import { locHopThongBao, type DongDon, type DongThuCong } from "./thong-bao.ts";
+import { locHopThongBao, type DongDon, type DongPhieuDangKy, type DongThuCong } from "./thong-bao.ts";
 import type { DongChuyen } from "./tin-chuyen.ts";
 import { vnHour } from "./vn-date.ts";
 
@@ -84,15 +84,16 @@ export function hanhDongCuaThayDoi(t: ThayDoiDon): string | null {
  */
 export function nguoiNhanDay(
   taiKhoan: (PermissionHolder & { readonly partyId?: string | null })[],
-  tin: { don: DongDon } | { loDoi: readonly DongDon[] } | { thuCong: DongThuCong } | { chuyen: DongChuyen },
+  tin: { don: DongDon } | { loDoi: readonly DongDon[] } | { thuCong: DongThuCong } | { chuyen: DongChuyen } | { phieuDangKy: DongPhieuDangKy },
   now: string,
 ): string[] {
   // `loDoi` (G17): một LÔ dòng đổi của cùng lệnh (cùng đơn + người làm + mốc) — locHopThongBao gom lô, mỗi tài khoản tối đa một tin.
   const don = "don" in tin ? [tin.don] : "loDoi" in tin ? [...tin.loDoi] : [];
   const thuCong = "thuCong" in tin ? [tin.thuCong] : [];
   const chuyen = "chuyen" in tin ? [tin.chuyen] : []; // ADR-0052 D6.2: tin chuyến — cùng hàm người nhận (tinChuyenCho) qua locHopThongBao
+  const phieuDangKy = "phieuDangKy" in tin ? [tin.phieuDangKy] : [];
   return taiKhoan
-    .filter((tk) => locHopThongBao(tk, { don, thuCong, chuyen, docDenLuc: now, now, ngan: "cua-toi" }).tin.length > 0)
+    .filter((tk) => locHopThongBao(tk, { don, thuCong, chuyen, phieuDangKy, docDenLuc: now, now, ngan: "cua-toi" }).tin.length > 0)
     .map((tk) => tk.id);
 }
 

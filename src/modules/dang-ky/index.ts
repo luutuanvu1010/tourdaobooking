@@ -31,6 +31,8 @@ export { cauAnDanhBanKhai, cauAnDanhBanKhaiToChuc, cauChotDuyet, cauDuyetPhieu, 
 export { TRANG_THAI, TRANG_THAI_KET_THUC, chuyenHopLe, daKetThuc, type TrangThai } from "./rules";
 
 export { donPhieuDangKy, type KetQuaDonPhieu } from "./don-phieu";
+// Tin «có phiếu đăng ký mới» — CHỈ gốc lắp ráp gọi (hộp thông báo, màn hình khoá).
+export { phieuDangKyMoi } from "./tin-phieu-moi";
 
 /** Tác nhân tự động dọn phiếu đăng ký (ADR-0208 Đ8, khuôn ADR-0186 Đ1): chỉ Cron dùng; giữ đúng ô `registration.agent.purge`, không có nút hay route nào cho người. */
 const DON_PHIEU_DANG_KY = tacNhan("DON_PHIEU_DANG_KY");

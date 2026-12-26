@@ -18,14 +18,24 @@ export interface ReleaseNote { readonly version: string; readonly date: string; 
 export const CHANGELOG: readonly ReleaseNote[] = [
   {
     // Mục «Công nợ với Tour Đảo» của đối tác — phần 1b của việc tách hai luồng tiền (đặc tả docs/superpowers/specs/2026-12-24-doi-tac-xem-tong-phai-tra.md, chủ duyệt 24/12/2026). Chỉ thêm
-    // hiển thị: KHÔNG migration, không đổi ô quyền, không đổi công thức nào; đơn «Hoàn thành» còn nợ nay được tính ở thẻ và ở mục (chủ 26/12/2026 «đồng ý»). Số 3.125 và ngày là TẠM: chỉnh nếu bản khác phát hành trước.
-    version: "3.125",
+    // hiển thị: KHÔNG migration, không đổi ô quyền, không đổi công thức nào; đơn «Hoàn thành» còn nợ nay được tính ở thẻ và ở mục (chủ 26/12/2026 «đồng ý»). Số 3.126 và ngày là TẠM: chỉnh nếu bản khác phát hành trước.
+    version: "3.126",
     date: "2026-12-26",
     items: [
       { kind: "moi", text: "Đối tác mở trang Tôi thấy mục «Công nợ với Tour Đảo»: tổng còn phải trả và từng đơn còn nợ; bấm đơn thì mở thẳng Phiếu công nợ." },
       { kind: "moi", text: "Mục này ghi riêng phần quá hạn, phần chờ Kế toán xác nhận và phần Tour Đảo cần trả lại. Người của tổ chức thấy thêm nhóm mang tên tổ chức." },
       { kind: "doi", text: "Mục «Trả sau của tôi» chỉ còn thời hạn trả và số đang nợ; danh sách đơn còn nợ chuyển sang mục «Công nợ với Tour Đảo»." },
       { kind: "doi", text: "Thẻ «Đối tác nợ» của Sổ công nợ nay tính cả đơn đã Hoàn thành mà đối tác còn nợ, ví dụ đơn được điều chỉnh sau khi đóng sổ." },
+    ],
+  },
+  {
+    // ADR-0292 (chủ 26/12/2026): nhập PR 6, 7 của kho nhóm Tdbooking (có sửa). KHÔNG migration. Số và ngày TẠM: chỉnh lúc phát hành.
+    version: "3.125",
+    date: "2026-12-26",
+    items: [
+      { kind: "moi", text: "Có đối tác gửi phiếu đăng ký mới thì Quản lý bán hàng và Quản trị hệ thống nhận tin ở chuông và màn hình khoá." },
+      { kind: "doi", text: "Danh sách Phiếu đăng ký đối tác hiện họ tên và số điện thoại ở phiếu bạn xử lý được; mở phiếu thì thấy thêm email." },
+      { kind: "sua", text: "Trên điện thoại, khung mở phiếu đăng ký không còn tràn ngang làm mất chữ cuối dòng." },
     ],
   },
   {

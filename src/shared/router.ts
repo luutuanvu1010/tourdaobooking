@@ -25,6 +25,7 @@ import type { DonDuVe, KetQuaKiemDuyet } from "./duyet-tra-sau.ts";
 import type { NguonVe } from "./nguon-ve.ts";
 import { dongBoDiThang, type DongBoTheoDon, type VaoDongBoTheoDon } from "./dong-bo-chuyen.ts";
 import type { ChuyenChoTin, HoiChuyenChoTin } from "./tin-chuyen.ts";
+import type { DongPhieuDangKy } from "./thong-bao.ts";
 import type { KetQuaLoiMoi, KhungGioHanhChinh } from "./ban-hang-phu-trach.ts";
 import { canAccessOrders, isOffice, passesAccountsGate, passesAdminGate, type PermissionCode } from "./permissions.ts";
 import { quyenThat } from "./xem-nhu-vai.ts";
@@ -650,6 +651,10 @@ export interface Ctx<A extends Access = Access> {
    * ⇒ không có tin chuyến. `legIds` (MQ-07, ADR-0052 D6.2): thêm suất khách của các chặng đó + dữ kiện chuyến của chúng.
    */
   chuyenChoTin: (q: HoiChuyenChoTin) => Promise<ChuyenChoTin | null>;
+  /** Phiếu đăng ký đối tác gửi lần đầu từ mốc `tu` — do gốc lắp ráp tiêm (`dang-ky.phieuDangKyMoi`; thongbao không import dang-ky). Môi trường không tiêm ⇒ rỗng. */
+  phieuDangKyMoi: (tu: string) => Promise<DongPhieuDangKy[]>;
+  /** Gõ cửa màn hình khoá «có phiếu đăng ký mới», gọi SAU lô gửi thắng. Bắn-và-quên (router bọc waitUntil + bắt lỗi); route công khai, không cần người đăng nhập. */
+  baoPhieuDangKyMoi: (maPhieu: string) => void;
 }
 
 export interface Route {
@@ -926,6 +931,9 @@ export interface AppOptions {
     demDonTrongKhoangNgay: (env: Env, q: { codes: readonly string[]; tuNgay: string; denNgay: string }) => Promise<number>;
     /** TIN CHUYẾN (ADR-0052 D6.3). BẮT BUỘC trong mã chạy thật (`src/index.ts`: `chuyenChoTinTheoId` của van-chuyen); thiếu (khung thử cố ý) → router trả `null`. */
     chuyenChoTin: (env: Env, q: HoiChuyenChoTin) => Promise<ChuyenChoTin>;
+    /** Tin phiếu đăng ký mới. BẮT BUỘC trong mã chạy thật (`src/index.ts`: `phieuDangKyMoi` của dang-ky + `dayGoCua` của thongbao); thiếu (khung thử cố ý) → không có tin. */
+    phieuDangKyMoi: (env: Env, tu: string) => Promise<DongPhieuDangKy[]>;
+    baoPhieuDangKyMoi: (env: Env, maPhieu: string) => Promise<void>;
     /**
      * LỚP CHỐNG GHI TRÙNG (ADR-0094 đ2) — phần của module `lan-gui` (gốc lắp ráp tiêm; router không import module). BẮT BUỘC: thiếu ⇒ MỌI route ghi có
      * đăng nhập trả 500 `server_misconfigured` (T18) — không bao giờ lặng lẽ tắt lớp.
@@ -972,8 +980,8 @@ function dungCauGac(viec: string, dung: () => D1PreparedStatement | undefined): 
   }
 }
 
-/** Log lỗi phát tin (DP-3): KHÔNG ghi SĐT/email/tên/nội dung lỗi — chỉ mã lỗi (`name`) và việc nào (`bao` báo thay đổi đơn, `bao_chuyen` báo thay đổi chuyến, `dong` đóng kết nối). */
-function ghiLoiBangTin(viec: "bao" | "dong" | "bao_chuyen", e: unknown): void {
+/** Log lỗi phát tin (DP-3): KHÔNG ghi SĐT/email/tên/nội dung lỗi — chỉ mã lỗi (`name`) và việc nào (`bao` báo thay đổi đơn, `bao_chuyen` báo thay đổi chuyến, `bao_phieu_dang_ky` báo phiếu đăng ký mới, `dong` đóng kết nối). */
+function ghiLoiBangTin(viec: "bao" | "dong" | "bao_chuyen" | "bao_phieu_dang_ky", e: unknown): void {
   const name = e instanceof Error ? e.name : "unknown";
   console.error(JSON.stringify({ level: "error", event: "bang_tin_loi", viec, name }));
 }
@@ -1090,6 +1098,12 @@ export function createApp(opts: AppOptions) {
         if (!who || typeof opts.injected.baoThayDoiChuyen !== "function") return;
         exec.waitUntil(Promise.resolve().then(() => opts.injected.baoThayDoiChuyen(env, who, e)).catch((err) => ghiLoiBangTin("bao_chuyen", err)));
       },
+      baoPhieuDangKyMoi: (maPhieu) => {
+        if (typeof opts.injected.baoPhieuDangKyMoi !== "function") return;
+        exec.waitUntil(Promise.resolve().then(() => opts.injected.baoPhieuDangKyMoi(env, maPhieu)).catch((err) => ghiLoiBangTin("bao_phieu_dang_ky", err)));
+      },
+      // ADR-0292 Đ3: đọc phiếu lỗi thì hộp thông báo chỉ thiếu tin phiếu, không hỏng cả hộp.
+      phieuDangKyMoi: async (tu) => { if (typeof opts.injected.phieuDangKyMoi !== "function") return []; try { return await opts.injected.phieuDangKyMoi(envH, tu); } catch (e) { console.error("phieu_dang_ky_moi_loi", e instanceof Error ? e.name : "loi"); return []; } },
       dongBangTin: (muc) => {
         exec.waitUntil(Promise.resolve().then(() => opts.injected.dongBangTin(env, muc)).catch((err) => ghiLoiBangTin("dong", err)));
       },

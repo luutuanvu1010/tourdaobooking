@@ -77,6 +77,7 @@ export async function xemDeDuyet({ env, staff, params }: Ctx<"accounts">): Promi
     guiLuc: p.submitted_at,
     hoTen: [bk.family_name, bk.middle_name, bk.given_name].filter((x): x is string => !!x).join(" "),
     soDienThoai: bk.phone_value,
+    email: await emailLienLacCuaPhieu(env.DB, p.id),
     ...tachMuc(dsMuc(batBuoc, kl)),
     // Kiểu kết luận Danh bạ; tên hồ sơ đích CHỈ khi người xem được xem Danh bạ (ADR-0207 Đ4).
     ketLuanDanhBa: p.match_kind ? { kieu: p.match_kind, ...(dich ? { tenHoSo: dich.displayName } : {}) } : null,

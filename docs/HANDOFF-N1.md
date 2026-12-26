@@ -2,7 +2,18 @@
 
 Đặc tả: `docs/superpowers/specs/2026-09-20-n1-nen-danh-tinh-data-model.md` (đã duyệt 2026-09-20). ADR: `docs/adr/ADR-0001…0008`. Kế hoạch: `docs/superpowers/plans/2026-09-20-n1-a-nen-du-lieu.md` và `…-n1-b-chuyen-quyen.md`.
 
-## TRẠNG THÁI TRIỂN KHAI — Phiên bản 3.121 ĐÃ LÊN PRODUCTION (ADR-0288: «Xoá hẳn» đơn từ «Dữ liệu đã xoá»; một migration `0243_xoa_han_don`)
+## TRẠNG THÁI TRIỂN KHAI — Phiên bản 3.124 ĐÃ LÊN PRODUCTION (ADR-0291: «Xoá hẳn» 15 loại trong «Dữ liệu đã xoá»; hai migration 0244, 0245)
+
+Chủ tự chạy `day-len` rồi `npm run trien-khai` tối 26/12/2026. Kiểm bằng lệnh chỉ đọc sau khi phát hành.
+
+- Ngày giờ: 2026-12-26 21:13 (giờ Việt Nam; `wrangler deployments list`, 14:13:37Z), phiên bản Worker `7fb563da-f199-4d23-8bb0-d6095086dee2`. Ngay trước (3.123): `3242486c-f72a-48a1-833c-54220931d0b1`, 13:38:51Z.
+- Commit: 163a7f4b7 (`origin/main`). Kiểm đủ bộ (GitHub): XANH — https://github.com/luutuanvu1010/tourdaobooking/actions/runs/51957203243
+- Migration: «No migrations to apply!». GET công khai: bản 3.124; bảo trì còn BẬT lúc 21:14, hẹn tới 21:19.
+- «Xoá hẳn» trên bản chạy thật: chủ báo «ok đã xoá được» (tối 26/12). CHƯA xác nhận: `audit-invariants --db remote` sau khi xoá; iPhone thật.
+- Việc còn lại của phiên này: (1) xoá hẳn người có tài khoản, chờ chủ chọn A tự đóng vai, quyền trong lô (kế hoạch ADR-0291, nhật ký); (2) R-PD-1: 2 dòng nhật ký nghi chứa dữ liệu hạng N3, chưa tra; (3) nâng ghim bộ luật lên v5.0.0, cần bản chạy thử; (4) chủ chọn loại cần thêm nút «Xoá» ở `docs/superpowers/specs/2026-12-26-bang-ke-du-lieu-chua-co-nut-xoa.md`; (5) kiểm độc lập phần sửa sau f4e986837.
+- Giới hạn: người có tài khoản đăng nhập chưa xoá hẳn được; phần sửa sau f4e986837 chưa qua người kiểm độc lập.
+
+## TRẠNG THÁI TRIỂN KHAI (cũ) — Phiên bản 3.121 ĐÃ LÊN PRODUCTION (ADR-0288: «Xoá hẳn» đơn từ «Dữ liệu đã xoá»; một migration `0243_xoa_han_don`)
 
 Chủ tự chạy `day-len` rồi `npm run trien-khai` ngày 26/12/2026. Các dòng dưới do phiên thi công kiểm bằng lệnh chỉ đọc sau khi phát hành.
 
@@ -30,9 +41,9 @@ Chủ tự chạy `day-len` rồi `npm run trien-khai` chiều 25/12/2026. Các 
 - Lỗ còn mở, định vá ở bản sau: gỡ loại đối tác của hồ sơ còn nợ thì đơn về luật cũ (vé có thể mở sớm, sửa số khách có thể vượt hạn mức); Kế toán sửa tay hoa hồng của đơn trả sau có thể làm nợ vượt hạn mức.
 - Hoàn tác: phát hành lại 3.118 là về luật cũ, không có dữ liệu phải lùi.
 
-## RUNBOOK — Phiên bản 3.125, CHƯA PHÁT HÀNH (mục «Công nợ với Tour Đảo» ở trang Tôi của đối tác) — không migration
+## RUNBOOK — Phiên bản 3.126, CHƯA PHÁT HÀNH (mục «Công nợ với Tour Đảo» ở trang Tôi của đối tác) — không migration
 
-Soạn 26/12/2026. Nền: 3.124 («Xoá hẳn» mọi loại) đang chạy, `origin/main` ở `163a7f4b7`. Nhánh `claude/cong-no-voi-tour-dao`. Số và ngày trong nhật ký thay đổi là tạm: có bản khác phát hành trước thì chỉnh.
+Soạn 26/12/2026. Nền: 3.125 (nhập kho nhóm đợt 2a, ADR-0292) trên bản chính. Nhánh `claude/cong-no-voi-tour-dao`. Số và ngày trong nhật ký thay đổi là tạm: có bản khác phát hành trước thì chỉnh.
 
 - **Trước khi phát hành:** không có lệnh nào phải chạy trên bản chạy thật. Bản này chỉ đổi hiển thị, không ghi dòng nào, không đổi công thức.
 - **Phát hành:** `npm run day-len -- claude/cong-no-voi-tour-dao`, chờ GitHub kiểm xong, rồi `npm run trien-khai`. Lệnh hỏi áp migration thì DỪNG.
@@ -41,11 +52,20 @@ Soạn 26/12/2026. Nền: 3.124 («Xoá hẳn» mọi loại) đang chạy, `ori
   2. Người quản lý một tổ chức đối tác thấy nhóm mang tên tổ chức; thành viên thấy chữ «chỉ gồm đơn bạn lập».
   3. Tài khoản Bán hàng, Kế toán mở trang Tôi: không có mục này.
   4. «Trả sau của tôi» (đối tác đang được trả sau) chỉ còn hai câu.
-- **Lùi bản:** lùi về mã 3.124 bất cứ lúc nào, không đụng dữ liệu. Chỉ muốn trả lại danh sách đơn ở «Trả sau của tôi» thì hoàn nguyên một lần lưu «Trả sau của tôi» giữ hai câu.
-- **Đổi cho Kế toán:** thẻ «Đối tác nợ» nay có cả đơn đã «Hoàn thành» còn nợ, nên tổng có thể tăng so với 3.124.
+- **Lùi bản:** lùi về mã 3.125 bất cứ lúc nào, không đụng dữ liệu. Chỉ muốn trả lại danh sách đơn ở «Trả sau của tôi» thì hoàn nguyên một lần lưu «Trả sau của tôi» giữ hai câu.
+- **Đổi cho Kế toán:** thẻ «Đối tác nợ» nay có cả đơn đã «Hoàn thành» còn nợ, nên tổng có thể tăng so với 3.125.
 - **Còn mở:** đơn đã «Hoàn thành» mà Tour Đảo cần trả lại đối tác vẫn không có ở thẻ và ở mục (chủ chưa được hỏi); xem thẻ «Tiền đang giữ».
 
-## RUNBOOK — Phiên bản 3.124, CHƯA PHÁT HÀNH (ADR-0291: «Xoá hẳn» mọi loại; hai migration `0244_xoa_han_moi_loai`, `0245_xoa_han_moi_loai_tiep`)
+## RUNBOOK — Phiên bản 3.125 (số tạm), CHƯA PHÁT HÀNH (đợt 2a nhập kho nhóm Tdbooking: PR 6, 7; ADR-0292) — không migration
+
+Soạn 26/12/2026, nền 3.124. Nhánh `nhap-kho-nhom-dot-2`. Nhánh `claude/cong-no-voi-tour-dao` cũng đang mang số 3.125: bản nhập sau phải đổi số.
+
+- **Phát hành:** `npm run day-len -- nhap-kho-nhom-dot-2`, chọn `c` (ADR-0269 Đ3), rồi `npm run trien-khai`.
+- **Bấm thử:** Quản lý bán hàng mở Phiếu đăng ký đối tác (danh sách có tên, số điện thoại, không email; mở phiếu có email); gửi một phiếu thử thì chuông có tin, Bán hàng không có.
+- **Lùi bản:** lùi mã về 3.124, không đụng dữ liệu.
+- **Còn nợ (nhỏ):** ô tìm phiếu không khớp khi số lưu và số gõ khác dấu cách; câu gợi ý ô tìm và câu dẫn ngăn «Của tôi» chưa nhắc số điện thoại, phiếu đăng ký (chờ chủ chọn chữ).
+
+## RUNBOOK — Phiên bản 3.124, ĐÃ PHÁT HÀNH 26/12/2026 (ADR-0291: «Xoá hẳn» mọi loại; hai migration `0244_xoa_han_moi_loai`, `0245_xoa_han_moi_loai_tiep`)
 
 Soạn 26/12/2026, nền 3.123 trên bản chính. Nhánh `worktree-xoa-han-don-ghi-chep`.
 
@@ -71,8 +91,6 @@ Nền: 3.123 đang chạy (đọc `/api/auth/config` tối 26/12). `npm run day-
 - **0244 đã áp mà 0245 hỏng:** không triển khai mã mới; mã cũ chạy bình thường (chỉ thêm bảng, cột, vế nhường khi có vé). Báo phiên thi công.
 - **Chưa xoá hẳn mục nào:** lùi mã được, để nguyên hai migration. Người kiểm độc lập đã chạy bài của mã cũ trên cơ sở dữ liệu có 0244, 0245: 300/301 xanh, bài đỏ là bài quét câu ghi ở migration, không phải hành vi.
 - **Đã xoá hẳn:** mã cũ hiện lại dòng rỗng tên «—» ở «Dữ liệu đã xoá», «Khôi phục» bị cơ sở dữ liệu từ chối. Mục đã xoá hẳn không lấy lại riêng được.
-
-## RUNBOOK — Phiên bản 3.122, ĐÃ PHÁT HÀNH 26/12/2026 (bản chạy thật trả 3.122; giờ và mã bản chưa ghi ở đây) (nhập đợt 1 các PR của kho nhóm Tdbooking; ADR-0289: trang đơn của Đối tác) — không migration
 
 ## RUNBOOK — Phiên bản 3.123, ĐÃ PHÁT HÀNH 26/12/2026 (thẻ «Đối tác nợ» của Sổ công nợ; ADR-0290: Phiếu đơn cách cũ trừ tiền Tour Đảo đã trả lại) — không migration
 
@@ -110,10 +128,12 @@ Lùi về mã 3.122 bất cứ lúc nào, không đụng dữ liệu: bản này
 - Đơn đã «Hoàn thành» mà điều chỉnh làm đối tác nợ thêm: chỉ thấy ở thẻ «Tiền đang giữ».
 - Bài Hướng dẫn Kế toán chưa có mục về hai thẻ (chủ chọn «Để làm sau»).
 
-## RUNBOOK — Phiên bản 3.122, CHƯA PHÁT HÀNH (nhập đợt 1 các PR của kho nhóm Tdbooking; ADR-0289: trang đơn của Đối tác) — không migration
+## RUNBOOK — Phiên bản 3.122, ĐANG CHẠY từ 26/12/2026 14:38 giờ Việt Nam (nhập đợt 1 các PR của kho nhóm Tdbooking; ADR-0289: trang đơn của Đối tác) — không migration
 
 Soạn 26/12/2026. Nền: 3.121 đang chạy (đọc `/api/auth/config` 26/12, bảo trì tắt). Nhánh `worktree-nhap-kho-nhom-dot-1`.
 
+- **Đã kiểm sau phát hành (lệnh chỉ đọc, 26/12):** `/api/auth/config` trả 3.122, bảo trì tắt; `/`, `/orders`, `/order`, `/order-form` trả 200; mã mới có trên trang; Worker `bc6c351a-335f-4fda-81f0-8baec44b0e0d`; `d1 migrations list --remote` «No migrations to apply!»; `origin/main` = 26fff3731, lượt kiểm GitHub XANH (runs/51915710717). CHƯA xác nhận: `audit-invariants --db remote`, bấm thử bằng tài khoản thật, iPhone.
+- **Đợt 2 (đề xuất thứ tự, mỗi lượt tối đa ba quyết định):** 2a phiếu đăng ký đối tác: PR 6, 7. 2b form lập đơn: PR 8, 9. 2c trang đơn: PR 1, phần ảnh gửi khách của PR 11, tên nút phía văn phòng. PR 3 không còn cần: nút của Đối tác đã đổi tên và chỗ đứng theo ADR-0289. Thử ghép lại trên 26fff3731: PR 6, 7, 8 sạch; PR 9 vướng một tệp khung thử; PR 11 vướng ba tệp.
 - **Gồm:** PR 4, 14; một phần PR 5, 10, 11; ADR-0289 Đ1–Đ7. **Đã rút, chờ chủ quyết ở đợt 2:** PR 1 (làm đỏ sổ vàng «đơn dấu 0» và trái ADR-0222), PR 3 (hai nút nền đặc, ADR-0234), phần ẩn «Người phụ trách» của PR 5 (ADR-0142), đổi tên nút phía văn phòng, phần ảnh gửi khách của PR 11, PR 6, 7, 8, 9. **Không nhập:** PR 2, 12; PR 13 để riêng.
 - **Phát hành:** `npm run day-len -- worktree-nhap-kho-nhom-dot-1`, chọn `c` (mã từ kho nhóm phải kiểm trước, nhập sau: ADR-0269 Đ3), rồi `npm run trien-khai`.
 - **Bấm thử sau khi phát hành:** tài khoản Đối tác mở một đơn nháp, một đơn còn nợ (bấm «Quét QR thanh toán», phiếu có mã QR), một đơn hết nợ («Xem phiếu công nợ»); Bán hàng lập đơn mới, hộp «Ảnh gửi khách» không tự mở; Kế toán mở đơn đối tác, bố cục như trước.

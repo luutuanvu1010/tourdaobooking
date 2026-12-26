@@ -1,5 +1,5 @@
 import "./dat-out.mjs"; // đặt OUT TRƯỚC khi các thư viện gốc đọc biến
-// Kịch bản Chrome + axe — MỤC «CÔNG NỢ VỚI TOUR ĐẢO» Ở TRANG TÔI CỦA ĐỐI TÁC (đặc tả docs/superpowers/specs/2026-12-24-doi-tac-xem-tong-phai-tra.md, chủ duyệt 24/12/2026; bản 3.125).
+// Kịch bản Chrome + axe — MỤC «CÔNG NỢ VỚI TOUR ĐẢO» Ở TRANG TÔI CỦA ĐỐI TÁC (đặc tả docs/superpowers/specs/2026-12-24-doi-tac-xem-tong-phai-tra.md, chủ duyệt 24/12/2026; bản 3.126).
 // Khổ 390 và 1280 (thêm 320 cho số lớn). D1 local tạm; mọi tên, số là GIẢ. Dữ liệu dựng qua ĐƯỜNG THẬT (route API), đúng số của sáu ví dụ ở mục 3 của đặc tả:
 //   A (ví dụ 1, 2, 3, 6): đơn 1 Thanh toán ngay 997.500; đơn 2 Trả sau 950.000 đã nộp 500.000. B (ví dụ 4): thu dư 50.000 và một đơn nợ 300.000. X (ví dụ 5): tổ chức, chị C quản lý, anh D và
 //   em E thành viên, ba đơn 5.000.000. F: chưa có đơn nào. M: một đơn cách cũ và một đơn cách ghi sổ mới có tiền mặt chờ Kế toán (ADR-0287), đồng thời quản lý tổ chức T đang giữ tiền khách.

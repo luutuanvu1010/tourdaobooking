@@ -1,5 +1,5 @@
 // Route của người trong công ty ở bước XÁC MINH phiếu đăng ký (ADR-0207 Đ1, Đ2, Đ3, Đ9; ADR-0208 Đ3; ADR-0210 Đ1; ADR-0219 Đ1–Đ3). Cổng `office` (hàng chờ: `staff`); MỖI route hỏi ô quyền trong thân.
-// Ai làm được: xem hàng chờ = `registration.queue.view` (người chỉ duyệt được thấy phiếu CHỜ DUYỆT, không có tên nào); xem nội dung, kết luận, ba lệnh kết thúc = `registration.verify` VÀ `party.view`
+// Ai làm được: xem hàng chờ = `registration.queue.view` (người chỉ duyệt được thấy phiếu CHỜ DUYỆT kèm họ tên, số điện thoại — ADR-0292); xem nội dung, kết luận, ba lệnh kết thúc = `registration.verify` VÀ `party.view`
 // (Quản lý bán hàng, Toàn quyền); xem đủ số và mở ảnh còn đòi `registration.verify.attachment`. Nội dung CHỈ trả khi phiếu còn CHỜ XÁC MINH (ADR-0125 đ6 — xử lý xong không xem lại).
 // Số đầy đủ và ảnh: nhật ký ghi TRƯỚC (`await batch`); nhật ký lỗi thì ném lên (500), KHÔNG trả dữ liệu. Nhật ký và lịch sử phiếu không chứa SĐT, email, số giấy tờ, ngày sinh, địa chỉ, khoá kho.
 // Mỗi lệnh ghi là MỘT `db.batch`: [câu đổi có điều kiện trạng thái, dòng lịch sử (WHERE changes() > 0), nhật ký (onlyIf changes() > 0), …]; câu đầu đổi 0 dòng ⇒ phiếu đã bị người khác xử lý ⇒ 409.
@@ -19,7 +19,7 @@ import {
 import { getStaffAccountOfParty, taiKhoanTrongThungRac } from "../staff";
 import { CAU_DA_XOA, HTTP_DA_XOA, MA_DA_XOA } from "../../shared/thung-rac.ts";
 import {
-  banKhaiToChucDayDu, banKhaiXet, boSungStatement, cauXepThu, chinhSachHienHanh, hangCho, ketLuanMoiNhat, mucRiengCuaPhieu, phieuXet, soDayDuCuaBanKhai, suKienNhanVienStatement, tuChoiStatement,
+  banKhaiToChucDayDu, banKhaiXet, boSungStatement, cauXepThu, chinhSachHienHanh, emailLienLacCuaPhieu, hangCho, ketLuanMoiNhat, lienHeHangCho, mucRiengCuaPhieu, phieuXet, soDayDuCuaBanKhai, suKienNhanVienStatement, tuChoiStatement,
   type BanKhaiRow, type PhieuXetRow,
 } from "./repository.ts";
 import { cauKetLuanMuc, cauXacMinhDat } from "./lo-chung.ts";
@@ -79,15 +79,21 @@ function thuCuaDong(r: { status: string; thu: string | null }): ReturnType<typeo
 
 // ---- GET /api/dang-ky/hang-cho ----
 export async function xemHangCho({ env, staff }: Ctx<"staff">): Promise<Response> {
-  // Lọc theo năng lực (không phải cổng): xác minh được ⇒ phiếu chưa kết thúc; registration.approve ⇒ CHỜ DUYỆT + ĐÃ DUYỆT chưa kích hoạt; cả hai ⇒ hợp. Chỉ mã, loại, mốc — không tên, không liên hệ.
+  // Lọc theo năng lực (không phải cổng): xác minh được ⇒ phiếu chưa kết thúc; registration.approve ⇒ CHỜ DUYỆT + ĐÃ DUYỆT chưa kích hoạt; cả hai ⇒ hợp.
+  // ADR-0292 Đ1: họ tên, số điện thoại CHỈ ở dòng mà người xem mở được nội dung phiếu (`lienHeHangCho`); dòng khác chỉ mã, loại, mốc.
   // `thu` = thư báo mới nhất của phiếu (loại + chờ / đã gửi / lỗi — ADR-0206 Đ13); `conNua` = còn phiếu ngoài trần (rà soát cuối I-4).
-  const { ds, conNua } = await hangCho(env.DB, { xacMinh: can(staff, "registration.verify") && can(staff, "party.view"), duyet: can(staff, "registration.approve") });
-  const [ten, daXoa] = await Promise.all([tenLoaiVai(env.DB), maLoaiDoiTacDaXoa(env.DB)]);
+  const nangLuc = { xacMinh: can(staff, "registration.verify") && can(staff, "party.view"), duyet: can(staff, "registration.approve") };
+  const { ds, conNua } = await hangCho(env.DB, nangLuc);
+  const [ten, daXoa, lienHe] = await Promise.all([tenLoaiVai(env.DB), maLoaiDoiTacDaXoa(env.DB), lienHeHangCho(env.DB, ds.map((r) => r.id), nangLuc)]);
   // Ruling 21: phiếu còn sửa được mang vai trò ở Thùng rác ⇒ như chưa chọn vai (`loai` rỗng như phiếu «chỉ tổ chức»). Ruling 24: `chiToChuc` tính từ CỘT THÔ (vai cá nhân rỗng, có vai
   // tổ chức) — giao diện chỉ ghi «Chỉ làm cho tổ chức» khi trường này đúng; trường cộng thêm, trang cũ không đọc vẫn chạy.
   const vai = (r: { role_code: string; status: string }) => vaiPhieuChoVanPhong(r.role_code, r.status, daXoa) ?? "";
+  const lienHeCuaDong = (id: string) => {
+    const l = lienHe.get(id);
+    return l ? { hoTen: [l.family_name, l.middle_name, l.given_name].filter((x): x is string => !!x).join(" "), soDienThoai: l.phone_value } : {};
+  };
   return json({
-    phieu: ds.map((r) => ({ id: r.id, trangThai: r.status, loai: vai(r), tenLoai: ten.get(vai(r)) ?? vai(r), chiToChuc: laPhieuChiToChuc(r), phienBan: r.current_version, guiLuc: r.submitted_at, thu: thuCuaDong(r) })),
+    phieu: ds.map((r) => ({ id: r.id, trangThai: r.status, loai: vai(r), tenLoai: ten.get(vai(r)) ?? vai(r), chiToChuc: laPhieuChiToChuc(r), phienBan: r.current_version, guiLuc: r.submitted_at, thu: thuCuaDong(r), ...lienHeCuaDong(r.id) })),
     conNua,
     hauKiem: await dsHauKiem(env.DB, staff, ten),
   });
@@ -149,8 +155,9 @@ export async function xemPhieu({ env, staff, params }: Ctx<"office">): Promise<R
   const bk = await banKhaiMoNoiDung(env.DB, p);
   if (!bk) return json({ id: p.id, loai: maVai, tenLoai, trangThai: p.status, phienBan: p.current_version, daXuLy: true });
   const at = new Date().toISOString();
-  const [batBuoc, kl, tep, org] = await Promise.all([
+  const [batBuoc, kl, tep, org, email] = await Promise.all([
     mucPhaiDat(env.DB, at, p), moiNhat(env.DB, p), tepChoDeXemCuaPhieu(env.DB, p.id), banKhaiToChucDayDu(env.DB, p.id, p.current_version),
+    emailLienLacCuaPhieu(env.DB, p.id),
   ]);
   const hoTen = [bk.family_name, bk.middle_name, bk.given_name].filter((x): x is string => !!x).join(" ");
   const [theoTen, theoSo] = await Promise.all([
@@ -170,7 +177,7 @@ export async function xemPhieu({ env, staff, params }: Ctx<"office">): Promise<R
   return json({
     id: p.id, loai: p.role_code, tenLoai, trangThai: p.status, phienBan: p.current_version, guiLuc: p.submitted_at,
     noiDung: {
-      hoTen, gioiTinh: bk.gender, ngaySinh: bk.birth_date, diaChi: bk.address_value, soDienThoai: bk.phone_value, nguoiGioiThieuKhai: bk.referrer_text,
+      hoTen, gioiTinh: bk.gender, ngaySinh: bk.birth_date, diaChi: bk.address_value, soDienThoai: bk.phone_value, email, nguoiGioiThieuKhai: bk.referrer_text,
       giayTo: bk.document_type_code ? { loai: bk.document_type_code, soChe: cheSo(bk.number_key), hang: bk.license_class_code, ngayCap: bk.issued_date, noiCap: bk.issued_place, hetHan: bk.expiry_date } : null,
     },
     muc: nhom.muc,

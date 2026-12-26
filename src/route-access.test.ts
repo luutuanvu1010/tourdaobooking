@@ -1085,7 +1085,7 @@ test("mức truy cập của 560 route hiện có khớp ảnh chụp đã duy�
   // ADR-0288 (26/12): + POST /api/orders/xoa-han, POST /api/orders/xoa-han/xem-truoc (office; order.purge) = 694.
   // Thẻ «Đối tác nợ» (bản 3.123, đặc tả 2026-12-24-man-tong-no-doi-tac): + GET /api/ledger/doi-tac-no (office; billing; thân hỏi ledger.view rồi chặn tài khoản giữ quyền Đối tác) = 695.
   // ADR-0291 (26/12): + POST /api/xoa-han, POST /api/xoa-han/xem-truoc (office; data.purge) = 697.
-  // Mục «Công nợ với Tour Đảo» (bản 3.125, đặc tả 2026-12-24-doi-tac-xem-tong-phai-tra): + GET /api/cong-no/cua-toi (orders; billing; thân chỉ nhận đối tác thuần, hỏi credit.own.view own) = 698.
+  // Mục «Công nợ với Tour Đảo» (bản 3.126, đặc tả 2026-12-24-doi-tac-xem-tong-phai-tra): + GET /api/cong-no/cua-toi (orders; billing; thân chỉ nhận đối tác thuần, hỏi credit.own.view own) = 698.
   assert.equal(actual.length, 698, "số route thực tế lệch 698 — có route mới chưa vào SNAPSHOT hoặc route bị xoá còn sót trong SNAPSHOT");
   assert.equal(SNAPSHOT.length, 698,"SNAPSHOT phải có đúng 698 dòng (khớp `grep -c 'route(' src/modules/*/index.ts` cộng lại)");
 });

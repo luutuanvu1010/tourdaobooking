@@ -135,7 +135,7 @@ test("(1) Quyền (ADR-0219 Đ1): Quản trị, Nhân sự gọi ket-luan, xem-s
   }
 });
 
-test("(2) Hàng chờ (ADR-0219): Quản lý bán hàng thấy mọi phiếu chưa kết thúc, Toàn quyền thêm phiếu đã duyệt chưa kích hoạt; Quản trị, Nhân sự thấy CHỜ DUYỆT và ĐÃ DUYỆT chưa kích hoạt, không tên, không liên hệ", async () => {
+test("(2) Hàng chờ (ADR-0219): Quản lý bán hàng thấy mọi phiếu chưa kết thúc, Toàn quyền thêm phiếu đã duyệt chưa kích hoạt; Quản trị, Nhân sự thấy CHỜ DUYỆT và ĐÃ DUYỆT chưa kích hoạt; họ tên, số điện thoại chỉ ở dòng người xem mở được; email không bao giờ ở danh sách (ADR-0292)", async () => {
   const w = setup();
   const a = phieu(w, { trangThai: "CHO_XAC_MINH" });
   const b = phieu(w, { trangThai: "CAN_BO_SUNG" });
@@ -153,8 +153,24 @@ test("(2) Hàng chờ (ADR-0219): Quản lý bán hàng thấy mọi phiếu ch�
   assert.deepEqual(await ids(ADM), [c, f].sort(), "Quản trị nay là người duyệt (ADR-0219 Đ1)");
   for (const as of [HR, ADM]) {
     const r = await w.call("GET", "/api/dang-ky/hang-cho", { as });
-    for (const lo of ["Phạm", "Thử Nghiệm", "0912", "khach@", "079", d, e, g]) assert.equal(boUuid(r.text).includes(lo), false, `lộ ${lo}`);
+    for (const lo of ["079", "khach@", d, e, g]) assert.equal(boUuid(r.text).includes(lo), false, `lộ ${lo}`);
   }
+  // Họ tên, số điện thoại: CHỜ XÁC MINH cho người xác minh, CHỜ DUYỆT cho người duyệt; dòng khác không có khoá nào. Email chỉ có khi mở phiếu.
+  const coLienHe = async (as: string) => {
+    const ds: any[] = (await w.call("GET", "/api/dang-ky/hang-cho", { as })).json.phieu;
+    for (const x of ds) {
+      assert.equal("email" in x, false, `${as}: danh sách không có khoá email`);
+      if ("hoTen" in x) assert.deepEqual([x.hoTen, x.soDienThoai], ["Phạm Thử Nghiệm", "0912 345 678"]);
+      else assert.equal("soDienThoai" in x, false, `${as}: ${x.id}`);
+    }
+    return ds.filter((x) => "hoTen" in x).map((x) => x.id).sort();
+  };
+  assert.deepEqual(await coLienHe(XM), [a]);
+  assert.deepEqual(await coLienHe(HR), [c]);
+  assert.deepEqual(await coLienHe(ADM), [c]);
+  assert.deepEqual(await coLienHe(SUP), [a, c].sort());
+  assert.equal((await chiTiet(w, XM, a)).json.noiDung.email, "khach@example.com");
+  assert.equal((await w.call("GET", `/api/dang-ky/phieu/${c}/xem-duyet`, { as: HR })).json.email, "khach@example.com");
 });
 
 test("(3) «đạt» khi còn mục chưa đạt ⇒ 409; mục «không đạt» ⇒ 409; đủ mục nhưng chưa có kết luận Danh bạ ⇒ 409; không đổi trạng thái", async () => {

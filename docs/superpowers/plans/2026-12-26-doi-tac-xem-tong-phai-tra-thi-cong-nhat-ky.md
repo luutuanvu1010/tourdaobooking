@@ -1,6 +1,6 @@
 # Sổ điều phối thi công: mục «Công nợ với Tour Đảo» của đối tác (phần 1b)
 
-> Đặc tả `docs/superpowers/specs/2026-12-24-doi-tac-xem-tong-phai-tra.md` (chủ duyệt 24/12/2026, sửa đổi 25/12), kế hoạch `docs/superpowers/plans/2026-12-24-doi-tac-xem-tong-phai-tra-ke-hoach.md`. Nhánh `claude/cong-no-voi-tour-dao` từ `c16d37657` (bản 3.123 đang chạy). Bản 3.125 (số tạm). Người thi công ghi, CHƯA có người kiểm độc lập (N8).
+> Đặc tả `docs/superpowers/specs/2026-12-24-doi-tac-xem-tong-phai-tra.md` (chủ duyệt 24/12/2026, sửa đổi 25/12), kế hoạch `docs/superpowers/plans/2026-12-24-doi-tac-xem-tong-phai-tra-ke-hoach.md`. Nhánh `claude/cong-no-voi-tour-dao` từ `c16d37657` (bản 3.123 đang chạy). Bản 3.126 (số tạm). Người thi công ghi, CHƯA có người kiểm độc lập (N8).
 
 ## Trạng thái
 
@@ -11,7 +11,7 @@
 | W2 | Xong: `GET /api/cong-no/cua-toi` | `src/modules/billing/cong-no-cua-toi-route.test.ts` (sáu ví dụ, quyền, hồ sơ từ phiên, Thùng rác, bài so đôi không ngoại lệ, «xem như vai»); `src/cong-no-cua-toi-so-moi.test.ts`; `mucKhopThe` chạy trong mọi bài dùng `theKhopPhieu` |
 | W3 | Xong | `src/shared/cong-no-cua-toi-hien-thi.test.ts`, `src/cong-no-cua-toi-noi-day.test.ts`, kịch bản Chrome |
 | W4 | Xong, một lần lưu riêng | Mục «Sửa đổi 2026-12-24» ở ADR-0173, ADR-0198 |
-| W5 | Xong | Nhật ký thay đổi, Hướng dẫn Đối tác, bảng tham chiếu, SYSTEM-DESIGN, sổ hàng rào, runbook 3.125 |
+| W5 | Xong | Nhật ký thay đổi, Hướng dẫn Đối tác, bảng tham chiếu, SYSTEM-DESIGN, sổ hàng rào, runbook 3.126 |
 | W6 | Phần tự kiểm: xem «Kết quả kiểm». Người kiểm độc lập và người đánh giá giao diện: CHƯA | |
 
 ## Khác kế hoạch vì mã đã đổi từ `9418fd4d`

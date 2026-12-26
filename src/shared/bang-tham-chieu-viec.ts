@@ -6926,7 +6926,7 @@ export const VIEC_QUAN_TRONG: readonly ViecQuanTrong[] = [
 /** Nút máy dò là ghi dữ liệu hay nút chính nhưng không phải việc quan trọng (chỉ tải lại, chỉ ẩn khung…); mỗi mục có lý do. */
 export const BO_QUA: readonly MucBoQua[] = [
   { tep: "web/dang-ky-hang-cho.ts", chu: "⟪x.tenHoSo⟫ / ⟪x.maPhieu⟫ / Đã báo cần bổ sung / Có phiếu tự khai đang chờ / ⟪x.tenVai⟫ / ‹…› ‹…› / ⟪thuHk(x.canBoSung?.thu ?? null)⟫", lyDo: "dòng một tài khoản trong danh sách «Chờ hậu kiểm» (ADR-0257 Đ4.1): chỉ mở khung chi tiết, không ghi gì; việc ghi nằm ở các nút trong khung" },
-  { tep: "web/dang-ky-hang-cho.ts", chu: "⟪p.id⟫ / Chưa kích hoạt / ⟪nhanTrangThaiPhieu(p.trangThai)⟫ / ⟪p.tenLoai⟫ / Gửi lúc ‹…› / ⟪huyHieuThu(p.thu)⟫", lyDo: "thẻ một phiếu trong hàng chờ đăng ký: chỉ mở khung chi tiết của phiếu, không ghi gì; việc ghi nằm ở các nút trong khung (huy hiệu thư báo chỉ là chữ, thêm 2026-11-16)" },
+  { tep: "web/dang-ky-hang-cho.ts", chu: "⟪p.id⟫ / Chưa kích hoạt / ⟪nhanTrangThaiPhieu(p.trangThai)⟫ / ⟪p.hoTen⟫ / ⟪p.soDienThoai⟫ / ⟪p.tenLoai⟫ / Gửi lúc ‹…› / ⟪huyHieuThu(p.thu)⟫", lyDo: "thẻ một phiếu trong hàng chờ đăng ký: chỉ mở khung chi tiết của phiếu, không ghi gì; việc ghi nằm ở các nút trong khung (huy hiệu thư báo chỉ là chữ, thêm 2026-11-16)" },
   { tep: "web/dang-ky.ts", chu: "Gửi lại mã", lyDo: "trang đăng ký, bước nhập mã: quay về bước email để xin mã mới, không ghi gì (việc gửi mã là nút «Gửi mã» của bước email)" },
   { tep: "web/quen-ma-pin.ts", chu: "Gửi lại mã", lyDo: "trang Quên mã PIN: quay về bước email để xin mã mới, không ghi gì (việc gửi mã là hàng «Gửi mã (quên mã PIN)»)" },
   { tep: "web/quen-ma-pin.ts", chu: "Đăng nhập", lyDo: "liên kết sang màn Đăng nhập sau khi đã đặt mã PIN mới (điền sẵn email qua sessionStorage); không ghi gì" },

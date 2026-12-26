@@ -2121,7 +2121,7 @@ Nút máy dò là ghi dữ liệu hay nút chính nhưng thực ra không phải
 | Tệp | Nút | Lý do |
 |---|---|---|
 | `web/dang-ky-hang-cho.ts` | ⟪x.tenHoSo⟫ / ⟪x.maPhieu⟫ / Đã báo cần bổ sung / Có phiếu tự khai đang chờ / ⟪x.tenVai⟫ / ‹…› ‹…› / ⟪thuHk(x.canBoSung?.thu ?? null)⟫ | dòng một tài khoản trong danh sách «Chờ hậu kiểm» (ADR-0257 Đ4.1): chỉ mở khung chi tiết, không ghi gì; việc ghi nằm ở các nút trong khung |
-| `web/dang-ky-hang-cho.ts` | ⟪p.id⟫ / Chưa kích hoạt / ⟪nhanTrangThaiPhieu(p.trangThai)⟫ / ⟪p.tenLoai⟫ / Gửi lúc ‹…› / ⟪huyHieuThu(p.thu)⟫ | thẻ một phiếu trong hàng chờ đăng ký: chỉ mở khung chi tiết của phiếu, không ghi gì; việc ghi nằm ở các nút trong khung (huy hiệu thư báo chỉ là chữ, thêm 2026-11-16) |
+| `web/dang-ky-hang-cho.ts` | ⟪p.id⟫ / Chưa kích hoạt / ⟪nhanTrangThaiPhieu(p.trangThai)⟫ / ⟪p.hoTen⟫ / ⟪p.soDienThoai⟫ / ⟪p.tenLoai⟫ / Gửi lúc ‹…› / ⟪huyHieuThu(p.thu)⟫ | thẻ một phiếu trong hàng chờ đăng ký: chỉ mở khung chi tiết của phiếu, không ghi gì; việc ghi nằm ở các nút trong khung (huy hiệu thư báo chỉ là chữ, thêm 2026-11-16) |
 | `web/dang-ky.ts` | Gửi lại mã | trang đăng ký, bước nhập mã: quay về bước email để xin mã mới, không ghi gì (việc gửi mã là nút «Gửi mã» của bước email) |
 | `web/quen-ma-pin.ts` | Gửi lại mã | trang Quên mã PIN: quay về bước email để xin mã mới, không ghi gì (việc gửi mã là hàng «Gửi mã (quên mã PIN)») |
 | `web/quen-ma-pin.ts` | Đăng nhập | liên kết sang màn Đăng nhập sau khi đã đặt mã PIN mới (điền sẵn email qua sessionStorage); không ghi gì |
