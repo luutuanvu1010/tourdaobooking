@@ -2803,11 +2803,11 @@ export const CHECKS = [
   },
   // R-VH-XOA-8 (CẢNH BÁO): đơn và chuyến xe TẠO SAU lúc điểm đến của nó vào «Dữ liệu đã xoá». Bảng `orders` và `vc_trip` KHÔNG có trigger đọc dấu của điểm đến (trigger vc_* không được
   // đọc view của locations — kế hoạch 2026-12-11 mục D-3, D-4): lệnh lập đơn, tạo chuyến từ chối điểm đến không còn bật là lớp chặn duy nhất. Điểm đến đã xoá luôn đã tắt nên dòng ở đây
-  // là lệnh thiếu cổng hoặc SQL gõ tay — cần người rà.
+  // là lệnh thiếu cổng hoặc SQL gõ tay — cần người rà. Trừ dòng rỗng của đơn đã xoá hẳn (ADR-0288): lô xoá gán lại điểm đến và ngày tạo cho nó, không phải đơn mới.
   {
     code: "R-VH-XOA-8",
     what: "đơn hoặc chuyến xe tạo sau lúc điểm đến của nó bị xoá (chỗ chỉ có lớp máy chủ — cần người rà)",
-    sql: `SELECT (SELECT count(*) FROM orders c JOIN v_loc_destination_trash t ON t.destination_code = c.destination_code WHERE julianday(c.created_at) > julianday(t.deleted_at))
+    sql: `SELECT (SELECT count(*) FROM orders c JOIN v_loc_destination_trash t ON t.destination_code = c.destination_code WHERE c.purged_at IS NULL AND julianday(c.created_at) > julianday(t.deleted_at))
       + (SELECT count(*) FROM vc_trip c JOIN v_loc_destination_trash t ON t.destination_code = c.destination_code WHERE julianday(c.created_at) > julianday(t.deleted_at))`,
     level: "warn",
     note: "cảnh báo (không chặn phát hành): ADR-0267 Đ6 — đơn, chuyến mới mang điểm đến đã xoá; Quản trị hệ thống khôi phục điểm đến hoặc đổi điểm đến của đơn nháp; trình chủ dự án, không tự sửa dữ liệu",

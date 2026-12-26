@@ -11,7 +11,10 @@ Chủ tự chạy `day-len` rồi `npm run trien-khai` ngày 26/12/2026. Các d�
 - Kiểm trước nhập trên máy: ĐẠT. Kiểm đủ bộ (GitHub): XANH, 13.189 bài — https://github.com/luutuanvu1010/tourdaobooking/actions/runs/51908664732. Có đổi quy trình kiểm: `scripts/cot-tien.mjs` thêm hai cột tiền của `bil_purged_bank_txn`, chỉ siết.
 - Lượt thử trên bản sao dữ liệu thật trước khi phát hành (chủ chạy): ĐẠT, xoá hẳn 91/91 đơn.
 - Migration: `wrangler d1 migrations list --remote` trả «No migrations to apply!»
-- Sau phát hành (GET công khai): `/api/auth/config` trả bản 3.121, bảo trì tắt; `/thung-rac` trả 200. CHƯA xác nhận ở đây: kết quả `audit-invariants --db remote` mà `trien-khai` tự chạy; lần «Xoá hẳn» đầu tiên trên bản chạy thật; iPhone thật.
+- Sau phát hành (GET công khai): `/api/auth/config` trả bản 3.121, bảo trì tắt; `/thung-rac` trả 200. CHƯA xác nhận ở đây: iPhone thật.
+- Soát dữ liệu trên bản chạy thật (chủ chạy `audit-invariants --db remote` sau phát hành, dán lại): mọi bất biến đạt, gồm R-ORD-XH-1, R-ORD-XH-2; 7 cảnh báo: R-TC-4 (1), R-PD-1 (2), R-VC-14 (7), R-ORD-12 (1), R-VH-XOA-8 (91), R-PRC-5 (2), R-PRC-MM1 (1).
+  - R-VH-XOA-8 (91) là cảnh báo giả, đã tái hiện bằng bài kiểm: lô xoá hẳn gán lại điểm đến và ngày tạo cho dòng rỗng. Luật kiểm nay bỏ dòng `purged_at`. Con số bằng đúng số đơn từng ở Thùng rác nên suy ra chủ đã xoá hẳn cả 91 đơn; chưa đọc thẳng.
+  - R-PD-1 (2) CHƯA rõ dòng nào, cột nào, có từ bao giờ: cần tra.
 - Lệch có tên: bản sao bộ luật trong dự án còn v2.3.0, nâng ghim dời sau (ADR-0288, mục «Đổi thứ tự ở Đ7»).
 - Hoàn tác: mục D của runbook 3.121. Đơn đã xoá hẳn không lấy lại riêng được.
 
