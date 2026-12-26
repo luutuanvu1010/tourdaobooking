@@ -103,9 +103,9 @@ Trong một lô, theo danh sách bảng khai sẵn của từng module chủ, kh
 - **Ghép với ADR-0283 đến 0287 (sổ mới):** mốc bắt đầu cách ghi sổ mới và dấu luật của đơn khác không đổi. Tiền mặt đang chờ Kế toán xác nhận của đơn bị xoá cũng mất.
 - **Ghép với khoá tháng:** khoá vẫn chặn mọi đường ghi khác; chỉ vé xoá đi qua.
 
-## Làm rõ sau khi duyệt (26/12/2026, **chờ chủ xác nhận**)
+## Làm rõ sau khi duyệt (**chủ xác nhận 26/12/2026**: «đồng ý cả bốn điểm làm rõ»)
 
-Người kiểm độc lập thấy thân bài chưa khớp luật mới ở bốn chỗ. Người soạn không sửa phần đã duyệt; chủ xác nhận thì các điểm dưới đây thay chữ tương ứng ở trên.
+Người kiểm độc lập thấy thân bài chưa khớp luật mới ở bốn chỗ. Các điểm dưới đây **thay** chữ tương ứng ở trên. Luật gốc: chủ đã nhập `main` và gắn tag `v4.0.0` cùng ngày.
 
 1. **Mã giao dịch ngân hàng không nằm trong sổ xoá** (thay Đ4; N5 (3) cấm sổ xoá ghi nội dung đã xoá). Nền tảng giữ một danh sách riêng: mã giao dịch, số thực chuyển, phần đã mất theo đơn bị xoá; không ghi tên khách, không ghi mã đơn. Dùng cho cả khoản thu và khoản đại lý nộp.
 2. **Chặn theo phần tiền, không chặn cả mã** (thay Đ5). Ví dụ chuyển 5.000.000 đ, đã xoá hẳn đơn X 2.000.000 đ: mã đó còn dùng được tối đa 3.000.000 đ. Đơn Y vẫn sửa lại khoản thu của mình được; đơn thứ ba không lấy được 2.000.000 đ kia. Vì mỗi đơn giữ khoản thu riêng, chung mã giao dịch không tính là «dính tiền» với nhau.
