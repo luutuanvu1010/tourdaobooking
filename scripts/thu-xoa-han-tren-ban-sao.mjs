@@ -28,6 +28,7 @@ const PIN = "135790"; // PIN của BẢN SAO, chỉ sống trong bộ nhớ
 const kq = {};
 let dat = true;
 const tam = mkdtempSync(join(tmpdir(), "tourdao-thu-xoa-han-"));
+for (const tin of ["SIGINT", "SIGTERM", "SIGHUP"]) process.on(tin, () => { rmSync(tam, { recursive: true, force: true }); process.exit(130); }); // bấm dừng giữa chừng: không để bản chưa mã hoá ở lại
 try {
   let noi = thuMuc;
   if (!noi) {
@@ -96,7 +97,8 @@ try {
   kq.donKhacKhongDoi = khac() === khacTruoc;
   kq.nhatKyKhongMat = dem("SELECT count(*) AS n FROM audit_log") >= nhatKyTruoc + daXoa;
   kq.veXoaConLai = dem("SELECT count(*) AS n FROM ord_purge_ticket");
-  dat = Object.keys(loiMoi).length === 0 && moCoi() <= moCoiTruoc && kq.donKhacKhongDoi && kq.nhatKyKhongMat && kq.veXoaConLai === 0 && daXoa === chon.length;
+  dat = Object.keys(loiMoi).length === 0 && moCoi() <= moCoiTruoc && kq.donKhacKhongDoi && kq.nhatKyKhongMat && kq.veXoaConLai === 0 && daXoa === chon.length && chon.length > 0;
+  if (chon.length === 0) kq.loi = "bản sao không có đơn nào ở «Dữ liệu đã xoá» nên chưa thử được gì";
 } catch (e) {
   dat = false;
   kq.loi = String(e?.message ?? e).slice(0, 300);

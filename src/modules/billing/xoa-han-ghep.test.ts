@@ -229,6 +229,24 @@ for (const [ten, dung] of CAP_DINH)
     }
   });
 
+test("khoản tiền chen vào SAU lúc xét, TRƯỚC lúc đếm ⇒ dừng, không xoá (người bấm chưa thấy khoản đó, chưa xác nhận chứng từ)", async () => {
+  const w = the();
+  const x = don(w);
+  vaoDaXoa(w, x);
+  const goc = w.env.DB.prepare.bind(w.env.DB);
+  let chen = true;
+  // Câu đếm dòng của orders là câu đầu tiên sau lúc xét.
+  w.env.DB.prepare = (sql: string) => {
+    if (chen && sql.includes("AS ord_service_terms_pax")) { chen = false; chenTho(w, "bil_payment_receipt", { id: "chen", order_id: x, amount: 700_000 }); }
+    return goc(sql);
+  };
+  const r = ok(await w.call("POST", "/api/orders/xoa-han", { as: SUP, body: { ids: [x], lyDo: "Dọn đơn thử", pin: PIN, xacNhanChungTu: false } }));
+  assert.equal(chen, false, "chống bài rỗng: đã chen");
+  assert.deepEqual([r.daXoa.length, r.boQua.length], [0, 1], JSON.stringify(r));
+  assert.match(r.boQua[0].lyDo, /vừa thay đổi/);
+  assert.equal(n(w, "SELECT count(*) AS n FROM bil_payment_receipt WHERE order_id = ?", x), 1);
+});
+
 test("tiêu chí 2: đối tác nợ 5.000.000 gồm đơn X 2.000.000 và đơn Y 3.000.000 — xoá hẳn X thì còn nợ đúng 3.000.000", async () => {
   const w = the();
   const [x, y] = [don(w), don(w)];

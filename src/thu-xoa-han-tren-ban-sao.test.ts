@@ -43,6 +43,12 @@ test("bản sao có đơn thử ở thùng rác: xoá hẳn trọn, đơn khác 
     assert.match(r.stdout, /daXoaHan: 2\n/);
     assert.match(r.stdout, /donKhacKhongDoi: true/);
     assert.doesNotMatch(r.stdout, /Khách Bản Sao|0912345678|TD-\d/);
+    // Bản sao không có đơn nào ở thùng rác: chưa thử được gì ⇒ KHÔNG được báo ĐẠT.
+    const duLieu = readFileSync(join(tam, "d1/du-lieu.sql"), "utf8").split("\n").filter((d) => !d.startsWith('INSERT INTO "ord_order_trash"')).join("\n");
+    writeFileSync(join(tam, "d1/du-lieu.sql"), duLieu);
+    const rong = spawnSync("node", ["scripts/thu-xoa-han-tren-ban-sao.mjs", "--thu-muc", tam], { cwd: GOC, encoding: "utf8" });
+    assert.equal(rong.status, 1, rong.stdout);
+    assert.match(rong.stdout, /chưa thử được gì[\s\S]*CHƯA ĐẠT/);
   } finally { rmSync(tam, { recursive: true, force: true }); }
 });
 

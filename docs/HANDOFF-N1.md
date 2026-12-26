@@ -20,8 +20,10 @@ Soạn 26/12/2026. Nền: bản 3.120 đang chạy (đọc `/api/auth/config` tr
 
 ### A. Trước khi phát hành (chủ chạy, chỉ đọc bản chạy thật)
 
+Đứng ở thư mục của nhánh: `cd /Users/tuanvu/Documents/projects/tourdaobooking/.claude/worktrees/xoa-han-don`.
+
 1. Sao lưu: `node scripts/sao-luu.mjs --dich "<thư mục cất>" --khong-r2`. Giữ tệp này: nó là đường lùi của dữ liệu.
-2. Thử trên bản sao, ở thư mục của nhánh: `node scripts/thu-xoa-han-tren-ban-sao.mjs "<tệp vừa tạo>"`. Phải ra **ĐẠT**. Chưa đạt thì dừng, gửi khối «DÁN CHO AI».
+2. Thử trên bản sao, ở thư mục của nhánh: `node scripts/thu-xoa-han-tren-ban-sao.mjs "<tệp vừa tạo>"`. Phải ra **ĐẠT**, và `donOThungRac`, `daXoaHan` bằng nhau, đúng cỡ số đơn đang thấy ở «Dữ liệu đã xoá». Lệnh này chạy SQLite trên máy, không chứng minh giới hạn số câu của D1 thật: vì vậy mục C vẫn xoá MỘT đơn trước. Chưa đạt thì dừng, gửi khối «DÁN CHO AI».
 
 ### B. Phát hành
 
@@ -35,10 +37,10 @@ Soạn 26/12/2026. Nền: bản 3.120 đang chạy (đọc `/api/auth/config` tr
 
 ### D. Lùi bản
 
-- **Chưa xoá hẳn đơn nào:** lùi về mã 3.120 được, để nguyên migration 0243 (chỉ thêm; các lớp chặn cũ vẫn chặn như trước khi không có vé xoá). CHƯA chạy thử mã 3.120 trên cơ sở dữ liệu có 0243.
+- **Chưa xoá hẳn đơn nào:** lùi về mã 3.120 được, để nguyên migration 0243 (chỉ thêm; các lớp chặn cũ vẫn chặn như trước khi không có vé xoá). Người kiểm độc lập đã chạy 13 tệp bài hành vi của mã 3.120 trên cơ sở dữ liệu có 0243: xanh; hai tệp đỏ là bài canh danh sách bảng.
 - **Đã xoá hẳn dù một đơn:** mã 3.120 không biết đơn rỗng: đơn đó hiện lại ở «Dữ liệu đã xoá» với tên trống, «Khôi phục» bị cơ sở dữ liệu từ chối. Không mất gì thêm. Đơn đã xoá hẳn chỉ lấy lại được bằng cách đưa CẢ cơ sở dữ liệu về điểm khôi phục, mất mọi dữ liệu ghi sau đó.
 
-## RUNBOOK — Phiên bản 3.120, CHƯA PHÁT HÀNH (ADR-0283, 0284, 0287: cách ghi sổ mới của đơn đối tác; một migration `0242`)
+## RUNBOOK — Phiên bản 3.120, ĐANG CHẠY từ 26/12/2026 (đọc `/api/auth/config`; giờ và mã bản phát hành chưa ghi ở đây) (ADR-0283, 0284, 0287: cách ghi sổ mới của đơn đối tác; một migration `0242`)
 
 Soạn 25/12/2026, sửa 26/12/2026 sau lượt kiểm độc lập cuối. Hai việc tách nhau: **phát hành** (mọi đơn vẫn theo cách cũ) và **đặt ngày bắt đầu** (đơn đối tác xác nhận từ ngày đó theo cách mới). Lệnh phát hành và nút đặt ngày đều do chủ tự làm.
 
