@@ -1834,7 +1834,7 @@ export const KHAI_NIEM: readonly KhaiNiem[] = [
   KN({
     ten: "Hoa hồng của bạn (dự kiến)",
     giaiNghia: "Khối trên màn Tạo đơn của tài khoản Đối tác khi lập đơn mới, trước khi gửi đơn: nằm trong Tóm tắt (màn hẹp: trong phần «Chi tiết» mở từ thanh dính đáy). Các dòng «Thành tiền», «Hoa hồng», «Phí đưa đón» (chỉ khi hôm nay đơn có dòng phí) và «Bạn trả Công ty», kèm câu «Dự kiến, tính theo bảng mức hôm nay; số chốt khi đơn được xác nhận.». Nền tảng tính lại sau mỗi lần đổi dịch vụ, số khách, đưa đón, có trễ ngắn. Chưa biết thì không hiện 0: dịch vụ chưa có mức hiện «Chờ Công ty cài mức»; phí chưa tính được, form đang điền dở hoặc mất mạng hiện «Chưa tính được, sẽ tính khi gửi.» và không chặn gửi đơn. Không có khối (không câu báo) khi đang lập với tư cách thành viên của tổ chức, khi tài khoản chưa có tư cách nào để lập đơn (màn hiện dải «Tài khoản của bạn chưa được gán vai trò đối tác…»), và khi Nền tảng báo người lập không được xem số của đơn.",
-    khacVoi: "Khác khối «Hoa hồng của bạn» ở trang Chi tiết đơn (sau khi lưu): cùng cách tính và cùng luật ai được xem, nên gửi xong hai nơi ra cùng số. Khác hàng «Phí đưa đón: Tính khi lưu» của Tóm tắt: hàng đó ẩn khi khối này đã có dòng «Phí đưa đón».",
+    khacVoi: "Từ 26/12/2026 (ADR-0289) trang Chi tiết đơn của tài khoản Đối tác không còn khối «Hoa hồng của bạn»; sau khi lưu, thẻ Thanh toán của đơn chưa xác nhận hiện «Tổng giá đại lý» (và «Bạn trả Công ty» khi đối tác chịu phí đưa đón) bằng cùng cách tính, nên gửi xong hai nơi ra cùng số. Khác hàng «Phí đưa đón: Tính khi lưu» của Tóm tắt: hàng đó ẩn khi khối này đã có dòng «Phí đưa đón».",
     chuDaLoai: [],
     maNoiBo: ["TIEU_DE_TINH_THU", "CAU_DU_KIEN_TINH_THU", "CAU_CHUA_TINH_DUOC", "POST /api/orders/tinh-thu", "src/shared/tinh-thu-hien-thi.ts", "web/tinh-thu-hoa-hong.ts"],
     trangThai: "da-chot",
@@ -1842,7 +1842,7 @@ export const KHAI_NIEM: readonly KhaiNiem[] = [
   }),
   KN({
     ten: "Bạn trả Công ty",
-    giaiNghia: "Dòng cuối của khối «Hoa hồng của bạn (dự kiến)» ở màn Tạo đơn, và (ADR-0251) dòng cuối của khối «Hoa hồng của bạn» ở trang Chi tiết đơn khi phí đưa đón do đối tác trả Công ty: số tài khoản Đối tác sẽ trả Tour Đảo cho đơn, bằng tổng giá đại lý cộng phí đưa đón dự kiến — cùng cách tính với «Phiếu công nợ với Tour Đảo» (phiếu có sau khi đơn được xác nhận). Không cộng nửa vời: còn dịch vụ chưa có mức thì hiện «Chờ Công ty cài mức»; phí chưa tính được thì hiện «Chưa tính được, sẽ tính khi gửi.».",
+    giaiNghia: "Dòng cuối của khối «Hoa hồng của bạn (dự kiến)» ở màn Tạo đơn, và (ADR-0251; từ ADR-0289 nằm ở thẻ Thanh toán của đơn chưa xác nhận, thay cho khối «Hoa hồng của bạn» đã bỏ với tài khoản Đối tác) dòng ở trang Chi tiết đơn khi phí đưa đón do đối tác trả Công ty: số tài khoản Đối tác sẽ trả Tour Đảo cho đơn, bằng tổng giá đại lý cộng phí đưa đón dự kiến — cùng cách tính với «Phiếu công nợ với Tour Đảo» (phiếu có sau khi đơn được xác nhận). Không cộng nửa vời: còn dịch vụ chưa có mức thì hiện «Chờ Công ty cài mức»; phí chưa tính được thì hiện «Chưa tính được, sẽ tính khi gửi.».",
     khacVoi: "Khác «Thành tiền» (tổng giá bán lẻ của các dịch vụ) và khác «Tổng giá đại lý» ở trang Chi tiết đơn (chưa gồm phí đưa đón).",
     chuDaLoai: [],
     maNoiBo: ["NHAN_TRA_CONG_TY", "TinhThuHoaHongResponse.traCongTy", "PhanPhiThuongMai.traCongTy", "soTraCongTy"],
@@ -1871,7 +1871,7 @@ export const KHAI_NIEM: readonly KhaiNiem[] = [
   KN({
     ten: "Đối tác trả Công ty",
     giaiNghia: "Dòng cuối của khối «Phần đối tác» (văn phòng xem) ở trang Chi tiết đơn khi phí đưa đón do đối tác trả Công ty (ADR-0251): bằng tổng giá đại lý cộng phí đưa đón của đơn, cùng số «Phiếu công nợ với Tour Đảo». Dòng ngay trên là «Phí đưa đón». Còn dịch vụ thiếu mức thì hiện «Chưa đủ mức».",
-    khacVoi: "Cùng số với «Bạn trả Công ty» (tên đối tác thấy ở khối «Hoa hồng của bạn»). Khác «Tổng giá đại lý» (chưa gồm phí đưa đón). Đơn mà phí nằm trong tổng của khách không có dòng này. Từ 25/12/2026 đây cũng là số đem so với «Hạn mức khả dụng» khi lưu và xác nhận đơn trả sau của đối tác (dịch vụ thiếu mức thì tính theo giá bán cho khách).",
+    khacVoi: "Cùng số với «Bạn trả Công ty» (tên đối tác thấy ở màn Tạo đơn và, từ ADR-0289, ở thẻ Thanh toán của đơn chưa xác nhận). Khác «Tổng giá đại lý» (chưa gồm phí đưa đón). Đơn mà phí nằm trong tổng của khách không có dòng này. Từ 25/12/2026 đây cũng là số đem so với «Hạn mức khả dụng» khi lưu và xác nhận đơn trả sau của đối tác (dịch vụ thiếu mức thì tính theo giá bán cho khách).",
     chuDaLoai: [],
     maNoiBo: ["NHAN_DOI_TAC_TRA_CONG_TY", "PhanPhiThuongMai.traCongTy", "hienPhiBenDat"],
     trangThai: "da-chot",

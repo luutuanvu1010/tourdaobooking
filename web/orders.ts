@@ -129,7 +129,12 @@ async function fillTien(rows: readonly Row[]): Promise<void> {
     return;
   }
   // ADR-0226: đơn đối tác của Kế toán thuần có số nợ (`noDoiTac`) thay cho số bán lẻ.
-  for (const r of rows) dienTien(r.tien, ra.balances[r.id], ra.noDoiTac?.[r.id]);
+  for (const r of rows) {
+    dienTien(r.tien, ra.balances[r.id], ra.noDoiTac?.[r.id]);
+    // Chủ dự án 26/12/2026: đơn đối tác không còn nợ thì phiếu không có mã QR ⇒ nút trên hàng mang tên «Xem phiếu công nợ» (như ở trang đơn).
+    const no = ra.noDoiTac?.[r.id]?.no;
+    if (no !== undefined && no <= 0) r.el.querySelector(".don-phieu")?.replaceChildren("Xem phiếu công nợ");
+  }
 }
 
 /**

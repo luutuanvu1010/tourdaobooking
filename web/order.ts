@@ -49,7 +49,7 @@ import { dongThongTinQr } from "../src/shared/qr-thong-tin";
 import { PAX_LABEL } from "../src/shared/order-lines";
 import { CHIEU_LABEL } from "../src/shared/chang-dua-don";
 import { CAU_VAN_PHONG_DIEN_NOI_DON, laNoiDonTam, nhanNoiDon } from "../src/shared/noi-don-tam";
-import { CHU_MIEN_PHI, dongPhiTrenDon } from "../src/shared/phi-don-hien-thi";
+import { CHU_MIEN_PHI, TEN_PHI_DUA_DON, dongPhiTrenDon } from "../src/shared/phi-don-hien-thi";
 import { nhanCamKet } from "../src/shared/cam-ket-xe";
 import { can, holdsPartner, seesOnlyAssignedOrders } from "../src/shared/permissions";
 import { anTienNhapNguoiKhac } from "../src/shared/tu-cach-hien-thi";
@@ -63,7 +63,8 @@ import { NHAN_O_THU_CHO, cauThayFormGhiThu, hinhThucChoPhep, luaChonNguoiThuSoKe
 import { cauMoc, changDuoiMoc, tomTatChanXacNhan, type ChangCanDatGap } from "../src/shared/dat-gap-hien-thi";
 import { NO_BOOKER_VALUE } from "../src/shared/booker";
 import { CHU_DA_CO_DOI_TAC } from "../src/shared/o-doi-tac";
-import { coODatQuaDoiTac, coXemNguoiBan, coXemPhanDoiTac, duocGhiTay, hienPhiBenDat, nhanBenDat, traDoiTacTheoSo } from "../src/shared/phan-doi-tac-hien-thi";
+import { CAU_CHO_CAI_MUC, chuTongGiaDaiLy, chuTraCongTy, coODatQuaDoiTac, coXemNguoiBan, coXemPhanDoiTac, duocGhiTay, hienPhiBenDat, nhanBenDat, traDoiTacTheoSo } from "../src/shared/phan-doi-tac-hien-thi";
+import { NHAN_TRA_CONG_TY } from "../src/shared/tinh-thu-hien-thi";
 import { initPhanDoiTac } from "./phan-doi-tac";
 import { initVeDon } from "./ve-don";
 import { handlerControls, handlerFailure, handlerSaved, hoiDuocNguoiPhuTrach, nguoiPhuTrachTuPhien, nhanChoNhan } from "../src/shared/handler-view";
@@ -681,7 +682,7 @@ function tienCard(order: Order): HTMLElement {
   moGhiThu = null;
   // Phí đưa đón Đợt C (ADR-0147 Đ3, ADR-0203 ĐB3): mục «Phí đưa đón» đứng TRÊN «Tạm tính» vì tạm tính đã gồm phí. Số do máy chủ tính và lưu; đơn nháp ghi «dự kiến»;
   // chặng thiếu mức ⇒ băng báo đúng câu 409 lúc xác nhận. Cổng tiền: route đơn chỉ trả đơn cho người qua `money.view` (hoặc nhánh người xét duyệt giữ tiền có chủ đích).
-  // ADR-0251 Q1.2: đơn phí bên đặt trả — phí không nằm trong tạm tính của khách nên các dòng phí rời thẻ này (hiện ở khối đối tác); câu lượt thiếu phí vẫn giữ. Từ ADR-0289 tài khoản Đối tác không còn khối đối tác ở trang đơn: ở đơn CHƯA xác nhận dòng phí không hiện ở đâu với họ (đã nêu cho chủ dự án 26/12, chờ quyết).
+  // ADR-0251 Q1.2: đơn phí bên đặt trả — phí không nằm trong tạm tính của khách nên các dòng phí rời thẻ này (hiện ở khối đối tác); câu lượt thiếu phí vẫn giữ. Từ ADR-0289 tài khoản Đối tác không còn khối đối tác ở trang đơn: ở đơn CHƯA xác nhận dòng phí của họ hiện trong khung «dự kiến trả Công ty» của thẻ này (ADR-0289 Đ6, `napDuKienTraCongTy`).
   const phi = order.phiDuaDon ? dongPhiTrenDon(order.phiDuaDon, vnd) : null;
   const phiNgoai = order.phiBenDatTra;
   const rows: HTMLElement[] = [];
@@ -803,12 +804,15 @@ function tienCard(order: Order): HTMLElement {
   // không bao giờ mất nút (ADR-0271 Đ2). Khối «Hoa hồng của bạn» không còn dựng cho Đối tác nên nút không bị dời đi đâu (`nutCongNoDoiTac` luôn null).
   let choCongNo: HTMLElement | null = null;
   if (coPhieu && order.status === "confirmed") {
-    const cn = nutCongNo(order);
+    const cn = nutCongNo(order, t?.noDoiTac != null && t.noDoiTac.no <= 0);
     if (laDoiTac) {
       choCongNo = thanhNut({ "data-khoi": "cho-cong-no" }, cn);
       if (sauNoDoiTac >= 0) { rows.splice(sauNoDoiTac, 0, choCongNo); choCongNo = null; }
     } else nut.push(cn);
   }
+  // ADR-0289 bổ sung (chủ dự án 26/12/2026, «chọn theo khuyến nghị»): đơn CHƯA xác nhận của tài khoản Đối tác chưa có Phiếu công nợ, mà khối «Hoa hồng của bạn» không còn ⇒ thẻ này hiện
+  // số dự kiến trả Công ty (cùng route, cùng số, cùng tên với khối cũ và màn tính thử: «Tổng giá đại lý», «Phí đưa đón», «Bạn trả Công ty»). Không hiện hoa hồng. `napDuKienTraCongTy` điền sau khi dựng.
+  const duKienTra = laDoiTac && order.status === "draft" && !chiCanThu && coXemPhanDoiTac(staff!, order) ? h("div", { "data-khoi": "du-kien-tra-cong-ty", hidden: true }) : null;
   const phieuChua = coPhieu && order.status === "draft" ? h("p", { class: "muted", "data-khoi": "phieu-cong-no-chua" }, CAU_PHIEU_CHUA_XAC_NHAN) : null;
   if (t && t.quyenGiao && !t.deliveredAt && order.status === "confirmed" && !daXoaDon) nut.push(nutChot(order, "delivered", t)); // ADR-0238: chốt bước của ĐƠN, không phải lệnh sổ
   if (t && t.quyenHoanThanh && t.deliveredAt && !t.completedAt && !daXoaDon) nut.push(nutChot(order, "completed", t));
@@ -822,6 +826,7 @@ function tienCard(order: Order): HTMLElement {
     t ? khoiPhanDinh(order, t) : null,
     giu,
     doiTacTuGhi,
+    duKienTra,
     phieuChua,
     nut.length ? thanhNut(null, ...nut) : null,
     choCongNo,
@@ -1616,11 +1621,40 @@ function moBangQr(order: Order, t: Api.OrderPaymentsResponse, opener: HTMLElemen
   void nap();
 }
 
+/**
+ * Điền khung «dự kiến trả Công ty» của thẻ Thanh toán (đơn chưa xác nhận của tài khoản Đối tác — xem `tienCard`). Số do máy chủ tính (`GET /api/orders/:id/thuong-mai`, dạng Đối tác); trình duyệt chỉ vẽ.
+ * 404 (đơn không có phần đối tác) hoặc máy chủ trả dạng văn phòng ⇒ khung giữ ẩn. Lỗi khác ⇒ một dòng «Chưa tải được», không chặn trang.
+ */
+async function napDuKienTraCongTy(order: Order, host: HTMLElement): Promise<void> {
+  try {
+    const r = await api<Api.ThuongMaiResponse>(`/api/orders/${encodeURIComponent(order.id)}/thuong-mai`);
+    if (!("doiTac" in r) || !host.isConnected) return;
+    const d = r.doiTac;
+    const coPhi = hienPhiBenDat(order);
+    replaceChildren(
+      host,
+      d.duKien ? h("p", { class: "muted" }, "Dự kiến — tính theo bảng mức hôm nay, chưa lưu") : null,
+      d.choCongTyCaiMuc ? h("p", { class: "muted" }, CAU_CHO_CAI_MUC) : null,
+      kvSo("Tổng giá đại lý", chuTongGiaDaiLy(d.tong, d.dong, vnd)),
+      ...(coPhi ? [kvSo(TEN_PHI_DUA_DON, vnd(d.phiDon)), kvSo(NHAN_TRA_CONG_TY, chuTraCongTy(d, vnd), "strong")] : []),
+    );
+    host.hidden = false;
+  } catch (err) {
+    if (err instanceof ApiError && err.status === 404) return;
+    if (!host.isConnected) return;
+    replaceChildren(host, kvSo("Tổng giá đại lý", "Chưa tải được"));
+    host.hidden = false;
+  }
+}
+
 /** «Thanh toán đơn này cho công ty Tour Đảo» (ADR-0182 Đ2 mục 2): mở «Phiếu công nợ với Tour Đảo». Mọi số và QR do máy chủ tính; trình duyệt chỉ vẽ ma trận QR, và khi văn phòng ghi thay thì gửi số ở ô để máy chủ dựng QR khớp số đó. */
-function nutCongNo(order: Order): HTMLButtonElement {
+function nutCongNo(order: Order, hetNo = false): HTMLButtonElement {
   // Tên theo người xem (chủ dự án 26/12/2026): tài khoản Đối tác thấy «Quét QR thanh toán»; văn phòng giữ tên cũ vì thẻ của văn phòng đã có nút «QR thanh toán» (QR giá bán cho khách) — hai tên gần nhau, hai việc khác nhau.
+  // Chủ dự án 26/12/2026 («chọn theo khuyến nghị»): Đối tác không còn nợ (đã trả đủ, hoặc Tour Đảo đang nợ lại) thì phiếu không có mã QR ⇒ nút mang tên «Xem phiếu công nợ»; nút vẫn luôn có (ADR-0271 Đ2).
   const btn = laTaiKhoanDoiTac(staff!)
-    ? h("button", { type: "button", class: "nut", "data-cap": "phu", "data-action": "cong-no-dai-ly" }, "Quét QR thanh toán")
+    ? hetNo
+      ? h("button", { type: "button", class: "nut", "data-cap": "phu", "data-action": "cong-no-dai-ly" }, "Xem phiếu công nợ")
+      : h("button", { type: "button", class: "nut", "data-cap": "phu", "data-action": "cong-no-dai-ly" }, "Quét QR thanh toán")
     : h("button", { type: "button", class: "nut", "data-cap": "phu", "data-action": "cong-no-dai-ly" }, "Thanh toán đơn này cho công ty Tour Đảo");
   btn.addEventListener("click", () => void moPhieuCongNo(order, btn));
   return btn;
@@ -1911,6 +1945,8 @@ function render(order: Order, history: AuditEntry[], canModify: boolean, handler
   if (veDon) void initVeDon(veDon, { orderId: order.id, coQuyenGui: true /* máy chủ chỉ trả mã xem ảnh cho người có ô ve.cap.send (kể cả phụ trách) — nút chỉ hiện khi có */ });
   const anhBg = document.getElementById("anh-ban-giao");
   if (anhBg) void initAnhBanGiao(anhBg, { orderId: order.id, dichVu: order.services.map((x) => ({ id: x.id, ten: x.name })) });
+  const duKienTra = root.querySelector<HTMLElement>('[data-khoi="du-kien-tra-cong-ty"]');
+  if (duKienTra) void napDuKienTraCongTy(order, duKienTra);
   const phanDoiTac = document.getElementById("phan-doi-tac");
   if (phanDoiTac) void initPhanDoiTac(phanDoiTac, { nutCuoi: nutCongNoDoiTac, orderId: order.id, coGhiTay: duocGhiTay(staff!, order) && !daXoaDon, xemNguoiBan: coXemNguoiBan(staff!), giamGiaHieuLuc: order.giamGiaHieuLuc, phiBenDat: hienPhiBenDat(order), daChupBu: () => void load().then(() => show(banner("info", "Đã lấy hoa hồng theo bảng mức của ngày xác nhận."))) });
 

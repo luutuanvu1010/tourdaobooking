@@ -25,6 +25,20 @@ Kho nhóm Tdbooking gửi các PR sửa trang đơn của Đối tác (PR 5, 10,
 
 **Đ5 — Dọn trùng số tiền trên trang đơn là việc riêng sau đợt nhập này** («4- khuyến nghị»): rút chữ dòng tiền còn loại khách lúc hiển thị, bỏ các hàng tổng lặp khi đơn một dịch vụ. Chạm hiển thị tiền nên cần đặc tả và ảnh do chủ duyệt.
 
+## Bổ sung cùng ngày 26/12/2026 (sau lượt kiểm độc lập và lượt đánh giá giao diện)
+
+Hai lượt kiểm nêu hai hệ quả của Đ2 và Đ4 mà bản đầu chưa nói với chủ. AI trình hai câu, mỗi câu ba cách kèm khuyến nghị; chủ dự án gõ nguyên văn: **«chọn theo khuyến nghị»**.
+
+**Đ6 — Đơn CHƯA xác nhận của tài khoản Đối tác: thẻ «Thanh toán» hiện số dự kiến trả Công ty** (câu 1, cách khuyến nghị «thêm một dòng dự kiến phải trả Tour Đảo kèm phí vào thẻ Thanh toán»). Lý do: Phiếu công nợ chỉ có sau khi đơn được xác nhận, nên câu «giá đại lý vẫn có ở Phiếu» của Đ2 không đúng với đơn nháp và đơn đang chờ; đơn mà đối tác chịu phí đưa đón thì dòng phí vốn nằm trong khối đã bỏ. (người soạn) Không đặt tên mới: dùng đúng các tên đã chốt của khối cũ và màn tính thử — «Tổng giá đại lý», và khi đối tác chịu phí thì thêm «Phí đưa đón», «Bạn trả Công ty» — cùng route, cùng số (`GET /api/orders/:id/thuong-mai`, máy chủ tính), kèm câu «Dự kiến — tính theo bảng mức hôm nay, chưa lưu» và «Đang chờ Công ty cài mức cho một số dịch vụ» như trước. Không hiện hoa hồng. Đơn đã xác nhận không có khung này (đã có dòng công nợ).
+
+**Đ7 — Đối tác không còn nợ thì nút mang tên «Xem phiếu công nợ»** (câu 2, cách khuyến nghị nêu đúng tên này). Áp khi số nợ máy chủ gửi nhỏ hơn hoặc bằng 0 (đã trả đủ, hoặc Tour Đảo đang nợ lại đối tác): phiếu khi đó không có mã QR nên tên «Quét QR thanh toán» nói sai việc. Nút vẫn luôn có (ADR-0271 Đ2), ở trang đơn và ở danh sách Đơn hàng. Chưa đọc được số nợ thì giữ tên «Quét QR thanh toán».
+
+**Quan hệ bổ sung:** **sửa** ADR-0243 Đ2 ở vế «khối ở trang đơn» (tài khoản Đối tác, kể cả người quản lý tổ chức, không còn khối «Hoa hồng của bạn» ở trang đơn; màn tính thử nay cho thấy nhiều hơn trang đơn: có hoa hồng) và bảng «Khối hoa hồng đối tác thấy» của ADR-0251 (dòng «Phí đưa đón» và «Bạn trả Công ty» của Đối tác nay ở thẻ «Thanh toán» của đơn chưa xác nhận).
+
+**Tiêu chí nghiệm thu thêm:** (6) Đối tác mở đơn nháp hoặc đang chờ của mình: thẻ «Thanh toán» có «Tổng giá đại lý» kèm câu «Dự kiến…»; đơn đối tác chịu phí có thêm «Phí đưa đón» và «Bạn trả Công ty», cùng số với màn tính thử. (7) Đối tác mở đơn đã trả đủ: nút tên «Xem phiếu công nợ», ở trang đơn và ở danh sách.
+
+**Việc còn mở sau quyết định này:** năm kịch bản Chrome phía Đối tác đã lỗi thời (ghi ở `docs/KICH-BAN-CHROME.md`); tên nút cho văn phòng; ở máy tính cột phụ của Đối tác khá trống (ghi nhận từ lượt đánh giá giao diện).
+
 ## Đối chiếu
 
 - **Oracle:** một sự thật một nơi sinh, màn hình chỉ là cửa (Oracle 1): số đối tác nợ Tour Đảo do một hàm ở máy chủ tính; quyết định này chỉ đổi chỗ đặt và tên trên màn, không thêm nơi tính. Quyền do máy chủ quyết (Oracle 4): ẩn khối ở giao diện không phải chặn quyền, API hoa hồng không đổi.
