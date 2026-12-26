@@ -1611,7 +1611,7 @@ function moBangQr(order: Order, t: Api.OrderPaymentsResponse, opener: HTMLElemen
 
 /** «Thanh toán đơn này cho công ty Tour Đảo» (ADR-0182 Đ2 mục 2): mở «Phiếu công nợ với Tour Đảo». Mọi số và QR do máy chủ tính; trình duyệt chỉ vẽ ma trận QR, và khi văn phòng ghi thay thì gửi số ở ô để máy chủ dựng QR khớp số đó. */
 function nutCongNo(order: Order): HTMLButtonElement {
-  const btn = h("button", { type: "button", class: "nut", "data-cap": "phu", "data-action": "cong-no-dai-ly" }, "Thanh toán đơn này cho công ty Tour Đảo");
+  const btn = h("button", { type: "button", class: "nut", "data-cap": "chinh", "data-action": "cong-no-dai-ly" }, "Thanh toán đơn này cho công ty Tour Đảo");
   btn.addEventListener("click", () => void moPhieuCongNo(order, btn));
   return btn;
 }
