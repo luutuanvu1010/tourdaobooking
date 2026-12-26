@@ -54,7 +54,7 @@ export const CHU_SO_MOI = {
   doiBenDatChiGiu: "Bạn chỉ giữ nguyên được hai số này. Cần sửa thì nhờ người lập đơn, «Người phụ trách» hoặc Quản trị.",
   /** Phiếu công nợ khi có tiền mặt chờ Kế toán: số trên QR là số SAU KHI đã trừ khoản chờ (ADR-0287 mục 4). */
   soCanChuyen: "Số cần chuyển",
-  chuyenDungSoNay: "Chuyển đúng số này (cũng là số trên mã QR), không chuyển theo «Công nợ còn lại».",
+  chuyenDungSoNay: "Chuyển đúng số này (cũng là số trên mã QR).", // bỏ vế «không chuyển theo «Công nợ còn lại»» (27/12/2026): dòng đó nay nằm trong mục gập đóng sẵn của phiếu (ADR-0295 Đ-D2)
   khongCanChuyen: "Chưa cần chuyển thêm: khoản này đã đủ số còn nợ.",
   /** ADR-0287: cụm chèn vào câu giữ bước chốt «Còn khoản … đang chờ Kế toán xác nhận» khi khoản chờ là tiền mặt nhân viên thu. */
   cumTienMatCho: "tiền mặt nhân viên đã thu",

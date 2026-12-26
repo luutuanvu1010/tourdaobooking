@@ -1579,12 +1579,14 @@ body.login-page::before { content: ""; display: block; height: env(safe-area-ins
 @container trang (max-width: 559px) {
   #actions:not([data-chi="rong"]):has(> .hh-viec-khac) { flex-flow: row wrap; align-items: center; }
   #actions:has(> .hh-viec-khac) > * { flex: 1 1 100%; }
-  #actions > .nut.hh-viec-khac { flex: none; order: -1; }
+  #actions > .nut.hh-viec-khac { flex: none; order: -1; margin-left: auto; } /* lề tự động: «⋯» đứng một mình (đơn huỷ, đơn đã xác nhận của Đối tác) vẫn ở mép phải */
   #actions:has(> .hh-viec-khac) > :nth-child(1 of .nut:not([data-chi="rong"]):not(.hh-viec-khac)),
   #actions:has(> .hh-viec-khac):not(:has(> .nut:not([data-chi="rong"]):not(.hh-viec-khac))) > :nth-child(1 of p) { flex: 1 1 0; order: -2; }
 }
 /* Khối «Lịch sử» đóng sẵn: nút mở / đóng CHÍNH LÀ tên khối (chữ của tên khối, dấu + / − của .gap-nut). */
 body[data-khung-goc] .ls-gap .nut.gap-nut { padding-inline: 0; font: inherit; color: inherit; }
+/* Số điện thoại khách bấm là gọi: vùng chạm cao bằng mức tối thiểu, lề âm bù lại để hàng không cao thêm. */
+.sdt-goi { display: inline-flex; align-items: center; min-height: var(--tap-min); margin-block: calc((1lh - var(--tap-min)) / 2); }
 @media (min-width: 900px) {
   .cot-phu .pay-form .grid.two { grid-template-columns: minmax(0, 1fr); } /* hàng Kế toán (Công ty đã nhận / Thay / Ghi lần thu / Ghi bù) nằm trong cột phụ hẹp của khuôn Chi tiết (khung gốc): `.grid.two` chia theo KHUNG NHÌN nên ô mã bị bóp còn vài ký tự — trong cột hẹp xếp một cột */
 }
@@ -3547,8 +3549,8 @@ label.check > input.o-tick { display: inline; width: auto; margin: 0 var(--s2) 0
   :root:has(.buoc-thanh) { scroll-padding-top: var(--dinh-form); } /* chỉ điện thoại: ở máy tính scroll-padding làm scrollIntoView({block:"center"}) khi Lưu lỗi lệch xuống và nút Lưu tràn khung 1040×768 (chon-hdv-lap-don-smoke bước 10); ở đó scroll-margin của từng ô là đủ */
 }
 .gap-nut, .nut.gap-nut { justify-content: flex-start; text-align: left; min-height: var(--tap-min); padding: 0 var(--s2); text-decoration: none; color: var(--c-primary); }
-.gap-nut::before { content: "+"; margin-right: var(--s2); font-weight: var(--fw-heavy); }
-.gap-nut[aria-expanded="true"]::before { content: "−"; }
+.gap-nut::before { content: "+"; content: "+" / ""; margin-right: var(--s2); font-weight: var(--fw-heavy); }
+.gap-nut[aria-expanded="true"]::before { content: "−"; content: "−" / ""; } /* «/ ""»: dấu chỉ để nhìn, trình đọc màn hình đọc tên nút và aria-expanded; dòng content đầu cho trình duyệt cũ */
 .dd-chang-khung { display: flex; flex-direction: column; gap: var(--s2); }
 .dd-tom-tat { display: flex; align-items: center; justify-content: space-between; gap: var(--s2); width: 100%; min-height: var(--tap-min); padding: var(--s2) var(--s3); font: inherit; font-size: var(--fs-label); font-weight: var(--fw-semibold); text-align: left; color: var(--c-text); background: var(--c-surface-alt); border: 1px solid var(--c-border); border-radius: var(--radius-sm); cursor: pointer; }
 .dd-tom-tat-chu { min-width: 0; overflow-wrap: anywhere; }

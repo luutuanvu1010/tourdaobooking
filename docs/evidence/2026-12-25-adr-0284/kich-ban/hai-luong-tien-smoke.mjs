@@ -505,7 +505,7 @@ try {
       assert.equal(await p.ev(`!!document.querySelector('[data-khoi="phieu-chi-tiet"] [data-khoi="nhan-vien-cho"], [data-khoi="phieu-chi-tiet"] [data-khoi="chuyen-dung-so"]')`), false, "khoản chờ và câu «chuyển đúng số này» nằm ngoài mục gập");
       assert.equal(await p.ev(txt(`${PHIEU} [data-so="can-chuyen"]`)), "Số cần chuyển: 447.500 ₫");
       assert.deepEqual(await p.ev(`[...document.querySelectorAll('${PHIEU} > [data-so] strong')].map((x) => x.textContent)`), ["447.500 ₫"], "chỉ số cần chuyển in đậm");
-      assert.match(await p.ev(txt(`${PHIEU} [data-khoi="chuyen-dung-so"]`)), /không chuyển theo «Công nợ còn lại»/);
+      assert.match(await p.ev(txt(`${PHIEU} [data-khoi="chuyen-dung-so"]`)), /Chuyển đúng số này \(cũng là số trên mã QR\)\.$/);
       await p.ev(`document.querySelector('${PHIEU} .qr-anh').scrollIntoView({ block: 'end' })`);
       for (const s of ['[data-so="can-chuyen"]', '[data-khoi="chuyen-dung-so"]', ".qr-anh"]) await thayNgay(p, `${PHIEU} ${s}`, "nhìn mã QR");
       await chupKhung(p, `06c-phieu-cong-no-${hau}`);

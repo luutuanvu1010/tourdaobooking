@@ -273,7 +273,7 @@ function khoiXe(order: Order, serviceId: string): HTMLElement | null {
     const c = xeDon.chang.find((x) => x.legId === l.id);
     if (!c) continue;
     const nhan = nhieuChang ? `Xe đón · ${CHIEU_LABEL[l.direction]}` : "Xe đón";
-    if (c.xe.length === 0) dong.push(kv(nhan, CHUA_XEP_XE, "xe-don-dong"));
+    if (c.xe.length === 0 && order.status !== "cancelled" && !order.completedAt) dong.push(kv(nhan, CHUA_XEP_XE, "xe-don-dong")); // đơn huỷ, đơn Hoàn thành: không còn việc xếp xe để nhắc
     for (const x of c.xe) dong.push(kv(nhan, dongXeTrenDon(x), "xe-don-dong"));
   }
   return dong.length ? h("div", { class: "xe-don", "data-xe-don": s.id }, ...dong) : null;
@@ -440,7 +440,7 @@ function kv(label: string, value: string | null, cls = "", so = false): HTMLElem
 const kvSo = (label: string, value: string | null, cls = ""): HTMLElement => kv(label, value, cls, true);
 
 /** Số điện thoại khách: bấm là gọi, như ở danh sách Đơn hàng và Trang chủ. */
-const dongSdtKhach = (sdt: string): HTMLElement => (sdt ? cap("Số điện thoại", h("a", { href: `tel:${sdt.replace(/[^\d+]/g, "")}` }, sdt)) : kv("Số điện thoại", null));
+const dongSdtKhach = (sdt: string): HTMLElement => (sdt ? cap("Số điện thoại", h("a", { class: "sdt-goi", href: `tel:${sdt.replace(/[^\d+]/g, "")}` }, sdt)) : kv("Số điện thoại", null));
 
 // ---- người phụ trách (v1.0, Task 8) ----
 // null = chưa có người phụ trách; undefined = CHƯA BIẾT (lời gọi lỗi) — xem handlerControls; HANDLER_HIDDEN = người xem không được biết (Đối tác, Thực tập — `hoiDuocNguoiPhuTrach`): ẩn cả khối
@@ -2000,7 +2000,7 @@ function render(order: Order, history: AuditEntry[], canModify: boolean, handler
       // ADR-0295 C7: đơn chưa đánh dấu thì khối «Phần mềm kế toán» chỉ dành cho người đánh dấu được (Kế toán, Quản trị hệ thống); đã đánh dấu thì ai xem được vẫn thấy (ADR-0060).
       // CT-6 (bản vẽ 1280): «Người phụ trách», «Hướng dẫn viên» ngay dưới «Thanh toán»; «Phần mềm kế toán» cuối cột phụ. Điện thoại: cột phụ lên trước nên hai khối vẫn đứng
       // ngay sau Thanh toán như trước. Từ 800 cột phụ dính khi cuộn: cột phụ cao hơn màn thì phần dưới chỉ thấy khi cuộn tới cuối trang (kế hoạch: đo ở Task 12).
-      [tienCard(order), ...phuTrach, nhapKt && (nhapKt.coTheGhi || nhapKt.hienTai?.daNhap) ? khoiNhapKeToan(order.id, nhapKt, hangXacNhan) : null],
+      [tienCard(order), ...phuTrach, nhapKt && (nhapKt.coTheGhi || nhapKt.hienTai?.daNhap) ? khoiNhapKeToan(order.id, nhapKt, hangXacNhan, order.status === "cancelled") : null],
     ),
     sendEl,
   );
@@ -2018,7 +2018,7 @@ function render(order: Order, history: AuditEntry[], canModify: boolean, handler
   const btns: HTMLElement[] = [];
   // Quyền sửa/xác nhận/huỷ do MÁY CHỦ quyết (`canModify`, kể cả người phụ trách — ADR-0009); câu này chỉ giải thích cho người không có quyền.
   // Hướng dẫn viên LÀ người phụ trách mà không sửa được (order.modify FIELD = none) → câu riêng, không nói "người phụ trách đơn … mới được sửa" (`khongQuyenSuaText`).
-  if (a.noPermission && !order.deliveredAt && !daXoaDon) btns.push(h("p", { class: "muted" }, khongQuyenSuaText({ ownerName: order.staffName, status: order.status, viewer: staff! })));
+  if (a.noPermission && !order.deliveredAt && !daXoaDon && order.status !== "cancelled") btns.push(h("p", { class: "muted" }, khongQuyenSuaText({ ownerName: order.staffName, status: order.status, viewer: staff! })));
   if (a.edit) btns.push(h("a", { class: "nut", "data-cap": "phu", href: `/order-form?id=${encodeURIComponent(order.id)}` }, "Sửa"));
   const xoa = daXoaDon ? null : nutXoa(order, canModify); // CT-2: vào «⋯» bên dưới (bản vẽ vẽ cho người không giữ Quyền xoá — đưa vào «⋯» là giả định bề mặt, đảo ngược được)
   // Bản vẽ 7a / 7b: còn chặng phải đặt gấp → nút Xác nhận khoá + dòng nói vì sao (`tomTatChanXacNhan` — người có ô đặt gấp: "Đặt gấp xong thì xác nhận được."; Đối tác, Thực tập: "Cần văn phòng đặt gấp").
@@ -2055,7 +2055,7 @@ function render(order: Order, history: AuditEntry[], canModify: boolean, handler
   // ADR-0295 F1 (chủ dự án 27/12/2026: «Đổi "Xem ảnh gửi khách" thành "Biên lai khách lẻ"»): MỘT tên cho mọi vai, thay cả «Tạo biên nhận cho khách» của tài khoản Đối tác (ADR-0182 Đ2 mục 1) vì là cùng nút, cùng hộp; mẫu ảnh theo vai giữ nguyên.
   // Hai bản của cùng một nút: `tren` = bản ở thanh việc (chỉ hiện khi vùng nội dung từ 560), bản kia ở thanh dính đáy của điện thoại.
   // ADR-0295 C8: đơn nháp thì việc chính là «Xác nhận đơn» / «Gửi đơn», nút ảnh chỉ là nút viền.
-  const capAnh = order.status === "draft" ? "phu" : "chinh";
+  const capAnh = order.status === "confirmed" ? "chinh" : "phu";
   const nutAnh = (tren: boolean): HTMLButtonElement => {
     const send = h("button", { type: "button", class: "nut", "data-cap": capAnh, "data-chi": tren ? "rong" : undefined, "data-action": "send-confirmation" }, "Biên lai khách lẻ");
     send.addEventListener("click", openConfirmation);

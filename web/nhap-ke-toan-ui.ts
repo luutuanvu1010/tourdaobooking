@@ -21,7 +21,7 @@ export type HangXacNhan = (opts: {
 const dongPhu = (d: Api.NhapKeToanDongDto): string =>
   `${d.daNhap ? "Đánh dấu" : "Bỏ đánh dấu"} ${dateTime(d.luc)} · ${d.nguoiBam ?? "—"}`;
 
-export function khoiNhapKeToan(orderId: string, d: Api.NhapKeToanResponse, hang: HangXacNhan): HTMLElement {
+export function khoiNhapKeToan(orderId: string, d: Api.NhapKeToanResponse, hang: HangXacNhan, donDaHuy = false): HTMLElement {
   const ht = d.hienTai;
   const url = `/api/orders/${encodeURIComponent(orderId)}/nhap-ke-toan`;
   const gui = (than: Api.NhapKeToanInput) => api(url, { method: "POST", body: than });
@@ -40,8 +40,8 @@ export function khoiNhapKeToan(orderId: string, d: Api.NhapKeToanResponse, hang:
           ghi: () => gui({ daNhap: true, soHoaDon: so.value.trim() || null, truocDo: ht?.id ?? null }),
           bao: "Đã đánh dấu đã nhập phần mềm kế toán.",
         }));
-      } else {
-        nut.push(h("p", { class: "muted" }, "Đánh dấu được khi đơn đã xác nhận."));
+      } else if (!donDaHuy) {
+        nut.push(h("p", { class: "muted" }, "Đánh dấu được khi đơn đã xác nhận.")); // đơn đã huỷ không bao giờ tới bước đó ⇒ không nhắc
       }
     } else {
       // Sửa số = đánh dấu lại (máy chủ chỉ nhận khi đơn đã xác nhận — A-3): đơn nháp / đã huỷ chỉ còn "Bỏ đánh dấu" (kiểm độc lập 30/9).
