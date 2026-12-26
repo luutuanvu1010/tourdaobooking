@@ -1,0 +1,43 @@
+# Sổ điều phối thi công: mục «Công nợ với Tour Đảo» của đối tác (phần 1b)
+
+> Đặc tả `docs/superpowers/specs/2026-12-24-doi-tac-xem-tong-phai-tra.md` (chủ duyệt 24/12/2026, sửa đổi 25/12), kế hoạch `docs/superpowers/plans/2026-12-24-doi-tac-xem-tong-phai-tra-ke-hoach.md`. Nhánh `claude/cong-no-voi-tour-dao` từ `c16d37657` (bản 3.123 đang chạy). Bản 3.124 (số tạm). Người thi công ghi, CHƯA có người kiểm độc lập (N8).
+
+## Trạng thái
+
+| # | Trạng thái | Bằng chứng |
+|---|---|---|
+| W0 | Đã có sẵn trong kho | Đặc tả, kế hoạch ở `main` |
+| W1 | Xong | `src/modules/billing/cong-no-cua-toi-luat.test.ts` |
+| W2 | Xong: `GET /api/cong-no/cua-toi` | `src/modules/billing/cong-no-cua-toi-route.test.ts` (sáu ví dụ, quyền, hồ sơ từ phiên, Thùng rác, bài so đôi không ngoại lệ, «xem như vai»); `src/cong-no-cua-toi-so-moi.test.ts`; `mucKhopThe` chạy trong mọi bài dùng `theKhopPhieu` |
+| W3 | Xong | `src/shared/cong-no-cua-toi-hien-thi.test.ts`, `src/cong-no-cua-toi-noi-day.test.ts`, kịch bản Chrome |
+| W4 | Xong, một lần lưu riêng | Mục «Sửa đổi 2026-12-24» ở ADR-0173, ADR-0198 |
+| W5 | Xong | Nhật ký thay đổi, Hướng dẫn Đối tác, bảng tham chiếu, SYSTEM-DESIGN, sổ hàng rào, runbook 3.124 |
+| W6 | Phần tự kiểm: xem «Kết quả kiểm». Người kiểm độc lập và người đánh giá giao diện: CHƯA | |
+
+## Khác kế hoạch vì mã đã đổi từ `9418fd4d`
+
+- Nhánh thử `claude/doi-tac-xem-tong` chỉ dùng làm tham khảo (nó còn tính đơn trong Thùng rác). Hàm của thẻ nay là `donNoDoiTac` và `gomDoiTacNo`; `donNoDoiTac` thêm tham số tuỳ chọn «chỉ các bên đặt này» để mỗi lần một đối tác mở trang không phải tính đơn của mọi đối tác. Thẻ của Kế toán gọi như cũ.
+- «Chờ Kế toán xác nhận» nay gồm ba loại như thẻ: khoản nộp chờ, «Công ty thu» chờ đối chiếu, tiền mặt nhân viên thu (ADR-0287).
+
+## Ruling (người thi công chọn, thuộc bề mặt, chủ bác được)
+
+- **R1.** Tiền khách mà người của tổ chức đang giữ: người quản lý thấy câu đã có của thẻ «Người của đối tác đang giữ … ₫ tiền khách, chưa nộp về Công ty», không tên. Thành viên không nhận con số (chặn ở máy chủ), kể cả khi chính họ đang giữ, vì máy chủ không nói ai giữ. Số này suy ra được từ Phiếu mà người quản lý đã mở được, nên không phải số mới.
+- **R2.** Đơn Tour Đảo cần trả lại vẫn có dòng trong danh sách, ghi «Tour Đảo cần trả lại bạn». Nhóm không còn nợ mà còn phần này thì phần này là dòng chính, thay vì «còn phải trả 0 ₫».
+- **R3.** Cả dòng của đơn là liên kết, kèm tên lối theo ADR-0289: còn nợ «Quét QR thanh toán», không còn nợ «Xem phiếu công nợ». Theo số nợ, như danh sách Đơn hàng: đơn đã chuyển đủ mà chờ Kế toán vẫn tên «Quét QR thanh toán» dù Phiếu lúc đó không còn mã.
+- **R4.** Nhóm tổ chức dùng cùng dòng «Bạn còn phải trả Tour Đảo», vì đặc tả không có chữ riêng.
+- **R5.** Quá 30 đơn thì có «Xem thêm … đơn» (chữ và ngưỡng của Sổ công nợ).
+- **R6.** Đơn trả sau chưa có hạn ghi «Hạn trả: tính khi đủ vé» (chữ ADR-0278). Lùi từ trang đơn về thì mục đọc lại số.
+
+## Phá có chủ ý (26/12/2026, đã hoàn nguyên)
+
+Bỏ lọc theo tư cách: 6 bài đỏ. Thay luật đối tác thuần bằng `laTaiKhoanDoiTac`: 1. Tính đơn trong Thùng rác: 2. Gửi số người đang giữ tiền cho thành viên: 3. Bỏ tiền mặt nhân viên chờ: 1. Trừ hai chiều cho nhau: 4. Lỗi tải thì ẩn mục: 1.
+
+## Chờ chủ
+
+1. **Đơn trả sau đã «Hoàn thành» mà còn nợ.** Đặc tả không tính vào mục mới; danh sách ở «Trả sau của tôi» trước đây có đơn này, nay đã bỏ. Đối tác sẽ thấy «Đang nợ …» mà không thấy đơn nào ở trang Tôi (vẫn tìm được ở Đơn hàng). Cách a: để vậy. Cách b (khuyến nghị): cho đơn đã «Hoàn thành» còn nợ vào cả thẻ «Đối tác nợ» lẫn mục này, cần chủ duyệt vì đổi đặc tả của thẻ.
+2. **Ân hạn.** Danh sách cũ ghi «Quá hạn, đang trong ân hạn tới …»; đặc tả mục mới chỉ có hạn trả và dấu «Quá hạn» khi hết ân hạn. Đơn đang ân hạn nay chỉ hiện hạn trả đã qua, không có lời báo.
+3. **Số phiên bản:** nhánh `worktree-xoa-han-don-ghi-chep` còn ghi 3.123, sẽ phải đổi số; bản phát hành sau lấy 3.125.
+
+## Kết quả kiểm
+
+(ghi sau khi chạy trên lần lưu cuối)

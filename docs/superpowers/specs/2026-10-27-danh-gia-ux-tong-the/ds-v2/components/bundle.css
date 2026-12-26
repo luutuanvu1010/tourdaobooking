@@ -1109,7 +1109,7 @@ body[data-khung-goc] :is(.gt-chan, .gt-da-co) a { display: inline-flex; align-it
 #cong-no-cua-toi .cn-nhom > * { margin: 0; min-width: 0; }
 #cong-no-cua-toi .cn-nhom > h3 { font-size: var(--fs-ui); line-height: var(--lh-24); overflow-wrap: anywhere; }
 #cong-no-cua-toi .cn-nhom > h3 > .o-phu { font-weight: var(--fw-regular); }
-#cong-no-cua-toi .cn-tong > strong { display: block; font-size: var(--fs-h1); line-height: 1.3; font-variant-numeric: tabular-nums; }
+#cong-no-cua-toi .cn-tong > strong { display: block; font-size: var(--fs-step-11); line-height: 1.3; font-variant-numeric: tabular-nums; }
 #cong-no-cua-toi .cn-phu { font-size: var(--fs-label); line-height: var(--lh-20); color: var(--c-text-muted); }
 #cong-no-cua-toi .cn-phu[data-khoi="qua-han"] { font-weight: var(--fw-bold); color: var(--c-danger-text); }
 #cong-no-cua-toi .ds-dong { margin-top: var(--s2); }

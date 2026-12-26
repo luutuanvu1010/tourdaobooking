@@ -17,6 +17,17 @@ export interface ReleaseNote { readonly version: string; readonly date: string; 
 /** Mới nhất ở ĐẦU. */
 export const CHANGELOG: readonly ReleaseNote[] = [
   {
+    // Mục «Công nợ với Tour Đảo» của đối tác — phần 1b của việc tách hai luồng tiền (đặc tả docs/superpowers/specs/2026-12-24-doi-tac-xem-tong-phai-tra.md, chủ duyệt 24/12/2026). Chỉ thêm
+    // hiển thị: KHÔNG migration, không đổi ô quyền, không đổi cách tính số nào. Số 3.124 và ngày là TẠM: nhánh «Xoá hẳn» mọi loại cũng đang chờ phát hành, bản nào lên trước giữ số.
+    version: "3.124",
+    date: "2026-12-26",
+    items: [
+      { kind: "moi", text: "Đối tác mở trang Tôi thấy mục «Công nợ với Tour Đảo»: tổng còn phải trả và từng đơn còn nợ; bấm đơn thì mở thẳng Phiếu công nợ." },
+      { kind: "moi", text: "Mục này ghi riêng phần quá hạn, phần chờ Kế toán xác nhận và phần Tour Đảo cần trả lại. Người của tổ chức thấy thêm nhóm mang tên tổ chức." },
+      { kind: "doi", text: "Mục «Trả sau của tôi» chỉ còn thời hạn trả và số đang nợ; danh sách đơn còn nợ chuyển sang mục «Công nợ với Tour Đảo»." },
+    ],
+  },
+  {
     // Thẻ «Đối tác nợ» của Sổ công nợ — phần 1 của việc tách hai luồng tiền (đặc tả docs/superpowers/specs/2026-12-24-man-tong-no-doi-tac.md, chủ duyệt 24/12/2026). Chỉ thêm
     // hiển thị: KHÔNG migration, không đổi ô quyền, không ghi dòng sổ nào. Công thức «Công nợ đại lý» chỉ đổi ở đơn cách cũ mà Tour Đảo đã trả lại đối tác (ADR-0290, chủ 26/12/2026 «ok», «sửa luôn»). Số 3.123 và ngày là TẠM: chỉnh nếu bản khác phát hành trước.
     version: "3.123",

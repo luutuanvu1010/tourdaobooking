@@ -131,7 +131,7 @@ export const VIEC_QUAN_TRONG: readonly ViecQuanTrong[] = [
   },
   {
     nhom: "Thu tiền",
-    manHinh: "Đơn hàng › dưới từng đơn đã xác nhận (tài khoản Đối tác); Chi tiết đơn › thẻ Thanh toán, ngay dưới dòng công nợ «Bạn còn phải trả Tour Đảo» (tài khoản Đối tác; đơn không có dòng đó thì cuối thẻ); thẻ Thanh toán với Kế toán, Quản trị, Quản trị hệ thống, Bán hàng làm thay (đơn đại lý đã xác nhận)",
+    manHinh: "Đơn hàng › dưới từng đơn đã xác nhận (tài khoản Đối tác); Tôi › mục «Công nợ với Tour Đảo», ở từng đơn (tài khoản Đối tác); Chi tiết đơn › thẻ Thanh toán, ngay dưới dòng công nợ «Bạn còn phải trả Tour Đảo» (tài khoản Đối tác; đơn không có dòng đó thì cuối thẻ); thẻ Thanh toán với Kế toán, Quản trị, Quản trị hệ thống, Bán hàng làm thay (đơn đại lý đã xác nhận)",
     ten: "Quét QR thanh toán (tài khoản Đối tác, đơn còn nợ) · Xem phiếu công nợ (tài khoản Đối tác, đơn không còn nợ: phiếu không có mã QR) · Thanh toán đơn này cho công ty Tour Đảo (Kế toán, Quản trị, Quản trị hệ thống, Bán hàng làm thay)",
     thatSuLam: "Mở «Phiếu công nợ với Tour Đảo»: giá đại lý từng dịch vụ, Tổng công nợ, Đã thu, Công nợ còn lại, hạn trả và mã QR đúng số còn lại do máy chủ tính. Phía đối tác thấy: bên đặt của đơn (ai lập cũng được), người quản lý của tổ chức là bên đặt, thành viên đang gắn với tổ chức trên đơn chính mình lập (ADR-0271). Phía Tour Đảo: Kế toán, Quản trị, Quản trị hệ thống, Bán hàng làm thay. Bấm ở danh sách thì mở trang đơn và bật sẵn phiếu. Không ghi gì.",
     hoiLai: "không",
@@ -143,6 +143,8 @@ export const VIEC_QUAN_TRONG: readonly ViecQuanTrong[] = [
       { tep: "web/order.ts", chu: "Thanh toán đơn này cho công ty Tour Đảo" },
       { tep: "public/orders.html", chu: "Quét QR thanh toán" },
       { tep: "web/order.ts", chu: "Xem phiếu công nợ" },
+      { tep: "src/shared/cong-no-cua-toi-hien-thi.ts", chu: "Quét QR thanh toán" },
+      { tep: "src/shared/cong-no-cua-toi-hien-thi.ts", chu: "Xem phiếu công nợ" },
     ],
     trangThai: "da-chot",
     nguonTen: "chủ 2026-12-26: «Đổi nút thành \" Quét QR thanh toán\" và đặt nút này ngay cạnh nội dung công nợ» — tên cho tài khoản Đối tác; văn phòng giữ tên cũ vì thẻ Thanh toán của văn phòng đã có nút «QR thanh toán» (QR giá bán cho khách), chờ chủ quyết tên cho văn phòng. «Xem phiếu công nợ» cho đơn không còn nợ: chủ 2026-12-26 «chọn theo khuyến nghị» (khuyến nghị nêu đúng tên này). Tên cũ: chủ 2026-11-20: «Nút 'Xem công nợ với tour đảo' chuyển thành 'Thanh toán đơn này cho cty Tour Đảo'», rồi duyệt («duyệt») bản viết đủ «công ty» — đặc tả 2026-11-20-sua-giao-dien-bon-y-cua-chu.md; tên cũ theo ADR-0182 Đ2 mục 2 (12/11)",

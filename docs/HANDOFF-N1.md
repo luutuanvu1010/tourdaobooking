@@ -14,7 +14,23 @@ Chủ tự chạy `day-len` rồi `npm run trien-khai` chiều 25/12/2026. Các 
 - Lỗ còn mở, định vá ở bản sau: gỡ loại đối tác của hồ sơ còn nợ thì đơn về luật cũ (vé có thể mở sớm, sửa số khách có thể vượt hạn mức); Kế toán sửa tay hoa hồng của đơn trả sau có thể làm nợ vượt hạn mức.
 - Hoàn tác: phát hành lại 3.118 là về luật cũ, không có dữ liệu phải lùi.
 
-## RUNBOOK — Phiên bản 3.123, CHƯA PHÁT HÀNH (thẻ «Đối tác nợ» của Sổ công nợ; ADR-0290: Phiếu đơn cách cũ trừ tiền Tour Đảo đã trả lại) — không migration
+## RUNBOOK — Phiên bản 3.124, CHƯA PHÁT HÀNH (mục «Công nợ với Tour Đảo» ở trang Tôi của đối tác) — không migration
+
+Soạn 26/12/2026. Nền: 3.123 đang chạy. Nhánh `claude/cong-no-voi-tour-dao`. Số và ngày trong nhật ký thay đổi là tạm: nhánh `worktree-xoa-han-don-ghi-chep` («Xoá hẳn» mọi loại, có migration) còn ghi 3.123 và cũng phải đổi số; bản nào phát hành trước thì giữ 3.124.
+
+- **Trước khi phát hành:** không có lệnh nào phải chạy trên bản chạy thật. Bản này chỉ thêm hiển thị, không ghi dòng nào, không đổi cách tính số.
+- **Phát hành:** `npm run day-len -- claude/cong-no-voi-tour-dao`, chờ GitHub kiểm xong, rồi `npm run trien-khai`. Lệnh hỏi áp migration thì DỪNG.
+- **Bấm thử sau khi phát hành:**
+  1. Tài khoản một đối tác đang còn nợ: mở trang Tôi, mục «Công nợ với Tour Đảo» đứng ngay dưới tên. Tổng bằng hàng của đối tác đó ở thẻ «Đối tác nợ» của Kế toán. Bấm một đơn: Phiếu tự mở, cùng số.
+  2. Người quản lý một tổ chức đối tác thấy nhóm mang tên tổ chức; thành viên thấy chữ «chỉ gồm đơn bạn lập».
+  3. Tài khoản Bán hàng, Kế toán mở trang Tôi: không có mục này.
+  4. «Trả sau của tôi» (đối tác đang được trả sau) chỉ còn hai câu.
+- **Lùi bản:** lùi về mã 3.123 bất cứ lúc nào, không đụng dữ liệu. Chỉ muốn trả lại danh sách đơn ở «Trả sau của tôi» thì hoàn nguyên một lần lưu «Trả sau của tôi» giữ hai câu.
+- **Còn mở:** đơn trả sau đã «Hoàn thành» mà còn nợ không có trong mục mới (theo đặc tả) và cũng thôi hiện ở «Trả sau của tôi»: sổ thi công `docs/superpowers/plans/2026-12-26-doi-tac-xem-tong-phai-tra-thi-cong-nhat-ky.md`, «Chờ chủ» câu 1.
+
+## RUNBOOK — Phiên bản 3.123, ĐÃ PHÁT HÀNH 26/12/2026 (thẻ «Đối tác nợ» của Sổ công nợ; ADR-0290: Phiếu đơn cách cũ trừ tiền Tour Đảo đã trả lại) — không migration
+
+**Đã lên production:** 20:38 26/12/2026 (giờ Việt Nam), commit `c16d37657`, phiên bản Worker `3242486c-f72a-48a1-833c-54220931d0b1`, không migration; kiểm đủ bộ GitHub run 51954406690 XANH; GET công khai trả đúng 3.123, các trang trả 200 (phiên điều phối kiểm và báo lại, người ghi dòng này không tự kiểm). CHƯA xác nhận kết quả soát dữ liệu ở cuối `trien-khai`; chưa thử trên iPhone thật.
 
 Soạn 26/12/2026. Nền: 3.122 đang chạy (đọc `/api/auth/config` 26/12, bảo trì tắt). Nhánh `claude/the-doi-tac-no-3122` (tên nhánh đặt khi số 3.122 chưa ai dùng). Số và ngày trong nhật ký thay đổi là tạm: có bản khác phát hành trước thì chỉnh.
 

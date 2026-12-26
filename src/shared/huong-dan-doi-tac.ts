@@ -136,6 +136,16 @@ Bạn chỉ thấy vé của đơn do chính bạn lập, không thấy vé củ
 Trang đơn ghi **Bạn còn phải trả Tour Đảo**: số bạn còn nợ ở đơn đó.`,
     },
     {
+      tieuDe: "Xem tổng còn phải trả Tour Đảo",
+      noiDung: `Mở [[Của tôi]] (máy tính) hoặc [[Tôi]] (điện thoại), xem mục **Công nợ với Tour Đảo**.
+
+- Dòng đầu là tổng bạn còn phải trả. Dưới là từng đơn, đơn quá hạn đứng trước.
+- Để trả: bấm vào đơn, quét mã QR trên phiếu để chuyển khoản, rồi bấm [[Đã chuyển tiền]] và gửi ảnh biên lai. Mỗi lần chuyển cho một đơn.
+- Số còn phải trả chỉ giảm sau khi Kế toán xác nhận. Trước đó đơn ghi "Đang chờ Kế toán xác nhận".
+- **Tour Đảo cần trả lại bạn** là phần Tour Đảo đã nhận dư, không tự trừ vào đơn khác.
+- Thành viên của tổ chức chỉ thấy đơn mình lập. Đơn đứng tên tổ chức thì nhờ văn phòng ghi khoản chuyển.`,
+    },
+    {
       tieuDe: "Đơn theo cách ghi sổ mới",
       noiDung: `Công ty đặt một ngày bắt đầu. Đơn xác nhận từ ngày đó theo cách mới. Đơn xác nhận trước đó vẫn theo cách cũ tới khi xong. Đơn theo cách mới có nhóm **Tiền của khách** ở khối **Thanh toán**.
 
