@@ -1,5 +1,5 @@
-// Trang «Dữ liệu đã xoá» (/thung-rac — ADR-0238 Đ6; ADR-0240 Đ4 đổi tên, đường dẫn giữ nguyên). Chỉ Toàn quyền: chốt chặn trình duyệt là CHÍNH hàm của bảng mục
-// (`moTrang("thungRac")` = ô data.restore); máy chủ kiểm lại ở mọi route. Các khối, đúng thứ tự `LOAI_DA_XOA`, và hàng nút lọc theo loại (Đ6 — ADR-0238 Phần 2, Task 7):
+// Trang «Dữ liệu đã xoá» (/thung-rac — ADR-0238 Đ6; ADR-0240 Đ4 đổi tên, đường dẫn giữ nguyên). Toàn quyền, và Quản trị với riêng khối đơn (ADR-0288): chốt chặn trình duyệt là CHÍNH hàm của bảng mục
+// (`moTrang("thungRac")` = ô order.purge); máy chủ kiểm lại ở mọi route. Các khối, đúng thứ tự `LOAI_DA_XOA`, và hàng nút lọc theo loại (Đ6 — ADR-0238 Phần 2, Task 7):
 //   - «Đơn hàng»: `GET /api/orders/thung-rac` — mỗi đơn đã xoá một dòng (mã đơn mở trang đơn — Toàn quyền mở thẳng được, kể cả nháp người lập đã tự xoá (C6); tên khách; ai xoá;
 //     lúc nào; lý do), «Khôi phục» → `POST /api/orders/:id/khoi-phuc`.
 //   - «Hồ sơ»: `GET /api/parties/thung-rac` — hồ sơ khách / đại lý / đối tác KHÔNG gắn tài khoản (tên mở Danh bạ — Toàn quyền mở thẳng được; kiểu Cá nhân / Tổ chức), «Khôi phục» →
@@ -40,6 +40,7 @@ import { locDong } from "./loc-dong";
 import { initShell } from "./shell";
 import { hienBaoNgan } from "./toast";
 import { trangThaiHeThong, trangThaiToanTrang } from "./trang-thai-he-thong";
+import { hopXoaHan, thanhChonXoaHan } from "./xoa-han-don";
 
 const khoi: Readonly<Record<LoaiDaXoa, { goc: HTMLElement; ds: HTMLElement; tt: HTMLElement }>> = {
   don: { goc: byId("tr-don"), ds: byId("tr-don-danh-sach"), tt: byId("tr-don-trang-thai") },
@@ -67,6 +68,12 @@ const lienKetQuyenXoa = byId("lien-ket-quyen-xoa");
 
 const staff = await initShell();
 
+// ADR-0288: Quản trị mở được trang này nhưng CHỈ thấy khối «Đơn hàng», không «Khôi phục» (ô `data.restore`); máy chủ kiểm lại ở mọi route.
+const duocKhoiPhuc = can(staff, "data.restore");
+const loaiThay: readonly LoaiDaXoa[] = duocKhoiPhuc ? LOAI_DA_XOA : ["don"];
+const chonDon = thanhChonXoaHan({ ds: khoi.don.ds, sauKhiXoa: () => void taiDon() });
+khoi.don.ds.before(chonDon.thanh);
+
 const loiCua = (err: unknown): string => (err instanceof ApiError ? err.message : "Không kết nối được máy chủ.");
 
 /** Số dòng mỗi khối (null = khối đó tải lỗi; thiếu = chưa tải xong) và lọc đang chọn (`?loai=` trên địa chỉ — tải lại trang giữ lọc). */
@@ -89,12 +96,12 @@ function veLoc(): void {
     return b;
   });
   replaceChildren(locEl, ...nut);
-  locEl.hidden = false;
+  locEl.hidden = !duocKhoiPhuc; // chỉ một khối thì không có gì để lọc
   if (coTieuDiem) nut.find((b) => b.dataset.loc === loc)?.focus();
   // Ô tìm: ẩn dòng không khớp trong từng khối; đang tìm thì khối có dữ liệu mà không còn dòng nào khớp cũng ẩn, và cả trang không khớp thì hiện một câu.
   const tim = timEl.value;
   let conHien = 0;
-  for (const l of LOAI_DA_XOA) {
+  for (const l of loaiThay) {
     const khop = locDong(khoi[l].ds, ":scope > .dong", tim);
     const hienLoai = hienKhoiDaXoa(loc, l);
     khoi[l].goc.hidden = !hienLoai || (tim.trim() !== "" && khop === 0);
@@ -102,6 +109,7 @@ function veLoc(): void {
   }
   timTrongEl.hidden = tim.trim() === "" || conHien > 0;
   // Khối rỗng vẽ GỌN (một dòng) khi trang còn khối khác có dữ liệu; cả trang rỗng thì giữ khuôn rỗng đầy đủ.
+  chonDon.ve(); // đơn vừa bị ô tìm ẩn đi thì «Chọn tất cả» không chọn
   const conDuLieu = LOAI_DA_XOA.some((l) => (dem[l] ?? 0) > 0);
   for (const l of LOAI_DA_XOA) khoi[l].goc.toggleAttribute("data-gon", conDuLieu && dem[l] === 0);
 }
@@ -148,11 +156,16 @@ function dongDon(d: Api.DonTrongThungRacDto): HTMLElement {
     baoXong: `Đã khôi phục đơn ${d.maDon}.`,
     taiLai: taiDon,
   });
+  const chon = { id: d.id, maDon: d.maDon, ten: d.tenHienThi };
+  const xoaHan = h("button", { type: "button", class: "nut", "data-cap": "phu", "data-tong": "nguy-hiem", "data-action": "xoa-han" }, "Xoá hẳn");
+  xoaHan.addEventListener("click", () => void hopXoaHan([chon], xoaHan, () => void taiDon()));
   return h(
     "div",
     { class: "dong", "data-nut-xuong": "", "data-order-id": d.id },
-    h("span", { class: "dong-chu" }, h("span", null, h("a", { href: `/order?id=${encodeURIComponent(d.id)}` }, d.maDon), d.tenHienThi ? ` · ${d.tenHienThi}` : null), ...dongPhu(d, d.lyDo)),
-    nut,
+    chonDon.oChon(chon),
+    // Chỉ Toàn quyền mở thẳng được đơn đã xoá (410 với người khác) ⇒ Quản trị thấy mã, không có đường dẫn.
+    h("span", { class: "dong-chu" }, h("span", null, duocKhoiPhuc ? h("a", { href: `/order?id=${encodeURIComponent(d.id)}` }, d.maDon) : d.maDon, d.tenHienThi ? ` · ${d.tenHienThi}` : null), ...dongPhu(d, d.lyDo)),
+    h("span", { class: "thanh-nut" }, duocKhoiPhuc ? nut : null, xoaHan),
   );
 }
 
@@ -407,12 +420,14 @@ async function taiDiaDiem(): Promise<void> {
 function taiPhieu(): Promise<void> {
   return taiKhoi("phieu_dang_ky", async () => (await api<Api.ThungRacPhieuResponse>("/api/dang-ky/thung-rac")).phieu, dongPhieu, "Chưa có phiếu đăng ký nào đã xoá.", taiPhieu);
 }
-const taiHet = (): Promise<unknown> => Promise.all([taiDon(), taiHoSo(), taiTaiKhoan(), taiDichVu(), taiHoaHong(), taiVanChuyen(), taiGiayToHoSo(), taiDiaDiem(), taiPhieu()]);
+const taiHet = (): Promise<unknown> => !duocKhoiPhuc ? taiDon() : Promise.all([taiDon(), taiHoSo(), taiTaiKhoan(), taiDichVu(), taiHoaHong(), taiVanChuyen(), taiGiayToHoSo(), taiDiaDiem(), taiPhieu()]);
 
 if (!moTrang("thungRac", staff)) {
-  trangThaiToanTrang("403", { cau: "Chỉ Quản trị hệ thống xem được dữ liệu đã xoá.", trangDau: homeRedirect(staff) ?? "/" });
+  trangThaiToanTrang("403", { cau: "Chỉ Quản trị hệ thống và Quản trị xem được dữ liệu đã xoá.", trangDau: homeRedirect(staff) ?? "/" });
 } else {
-  for (const l of LOAI_DA_XOA) replaceChildren(khoi[l].tt, trangThaiHeThong("dang-tai", { khuon: "danh-sach" }));
+  for (const l of LOAI_DA_XOA) khoi[l].goc.hidden = !loaiThay.includes(l);
+  if (!duocKhoiPhuc) byId("tr-doan-dan").textContent = "Đơn đã bị xoá nằm ở đây. Bấm «Xoá hẳn» thì đơn mất hẳn cùng tiền của đơn, không khôi phục được. Muốn đưa đơn trở lại thì nhờ Quản trị hệ thống.";
+  for (const l of loaiThay) replaceChildren(khoi[l].tt, trangThaiHeThong("dang-tai", { khuon: "danh-sach" }));
   veLoc();
   lienKetQuyenXoa.hidden = !can(staff, "account.view"); // lối sang khối «Quyền xoá theo vai trò» ở Quản lý tài khoản (cùng ô với trang đó)
   await taiHet();
