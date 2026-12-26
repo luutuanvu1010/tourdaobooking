@@ -245,3 +245,9 @@ Mục «Phiếu của đơn cách cũ trừ khoản «Công ty trả»» ở tr�
 - **Bằng chứng:** ba ca của người kiểm và ca trả bằng điều chỉnh đỏ trước, xanh sau. Phép thử ngẫu nhiên thêm điều chỉnh mọi loại cả hai chiều và huỷ dòng điều chỉnh; mười hai hạt giống, mỗi hạt 288 đơn, Phiếu = sổ ở mọi đơn đã có lần trả; đơn chưa có lần trả nào và đơn cách mới y nguyên bản 3.120 (khoảng 2.300 lần so mỗi hạt).
 - **Ngoài lời duyệt, không sửa:** đơn chưa có lần trả nào mà điều chỉnh «Tiền chưa nộp về công ty», «Hoàn khách», «Giảm giá do bên đặt chịu» sau bước chốt thì Phiếu khác sổ từ 3.120. Có bài ghim; câu còn mở của ADR-0290.
 - **Giao diện lượt hai:** cột số có nhãn «Đối tác nợ» / «Cần trả lại»; lọc «Cần trả lại» hoặc đối tác không nợ gì thì số đậm là số cần trả; dòng phụ của ô «Quá hạn» hết đỏ; hai câu giải thích viết ngắn, đúng cho cả hai loại đơn.
+
+## Gộp bản chính, thành bản 3.123 (26/12/2026)
+
+- Gộp `origin/main` ở `26fff3731` (bản 3.122 đang chạy thật: «Xoá hẳn» đơn của 3.121, trang đơn của Đối tác theo ADR-0289). Các chỗ ghi «3.121», «3.122» cho thẻ ở những mục trên của sổ này là số tạm lúc đó; số phát hành là **3.123**.
+- **«Xoá hẳn» đơn và thẻ:** `src/xoa-han-don-the-doi-tac-no.test.ts`, cho cả đơn cách cũ và cách mới. Đối tác có bốn đơn, xoá hẳn đơn đã có «Công ty trả» và đơn có khoản nộp chờ: hai đơn đó rời thẻ, Phiếu và sổ, hai đơn còn lại không đổi số nào, vẫn trả tiếp được; xoá đơn duy nhất thì đối tác rời cả hai thẻ, hạn mức hết nợ.
+- **Trang đơn của Đối tác (ADR-0289) khi đơn đã có khoản trả lại:** tên nút chọn theo số nợ của Phiếu nên tự đúng: còn được trả lại hoặc đã trả hết ⇒ «Xem phiếu công nợ», không mã QR; nợ tăng lại sau lần trả ⇒ «Quét QR thanh toán» kèm mã. Có ba bước trong kịch bản Chrome của thẻ.

@@ -391,7 +391,10 @@ const T1 = await lapGium("Khách T", "T", dv("ZN1050", 1_050_000, vnDate(8), fal
 dung(await call(KT2, "POST", `/api/orders/${T1.id}/payments`, { soTien: 500_000, hinhThuc: "CASH", nguoiThu: { partyId: BEN.M } }), 201, "Kế toán ghi người của tổ chức đã thu 500.000");
 const M0 = await lapGium("Khách M Cũ", "M", dv("ZN400", 400_000, vnDate(6), false));
 // Z2: đơn CÁCH CŨ, hướng dẫn viên thu đủ 6.250.000, đã chốt, Công ty trả lại 250.000 ⇒ Phiếu có dòng «đã trả lại», còn phải trả lại 1.000.000 (ADR-0290).
-const Z2 = await lapGium("Khách Z Hai", "Z", dv("ZN6250", 6_250_000, vnDate(0), false));
+const rZ2 = await call(DL.Z, "POST", "/api/orders", than("Khách Z Hai", null, dv("ZN6250", 6_250_000, vnDate(0), false), "PREPAID")); // chính đối tác lập, để mở được trang đơn của họ
+dung(rZ2, 201, "Z lập đơn");
+const Z2 = rZ2.json.order;
+dung(await call(DL.Z, "POST", `/api/orders/${Z2.id}/gui-don`, {}), 200, "Z gửi đơn");
 sql(`INSERT INTO dsp_assignment (id, order_id, task_kind_code, party_id, status_code, valid_from_at, created_at, created_by, updated_at, updated_by) VALUES ('${crypto.randomUUID()}', '${Z2.id}', 'HANDLE', '${HDV_PARTY}', 'PENDING', '2026-12-01T00:00:00.000Z', '2026-12-01T00:00:00.000Z', NULL, '2026-12-01T00:00:00.000Z', NULL)`);
 dung(await call(HDV, "POST", `/api/orders/${Z2.id}/payments`, { soTien: 6_250_000, hinhThuc: "CASH", nguoiThu: "toi" }), 201, "hướng dẫn viên thu 6.250.000");
 dung(await call(KT2, "POST", `/api/orders/${Z2.id}/delivered`, {}), 200, "bước chốt Z2");
@@ -463,6 +466,32 @@ for (const [khung, hau] of [[MOB, "390"], [RONG, "1280"]]) {
     await chup(p, `12-phieu-cong-ty-tra-${hau}`, khung);
   });
   p.close();
+}
+// ---- 8c. Trang đơn của ĐỐI TÁC (ADR-0289) khi đơn đã có khoản trả lại: còn nợ thì «Quét QR thanh toán»; Tour Đảo nợ lại hoặc đã trả hết thì «Xem phiếu công nợ» ----
+{
+  const congTy = sql("SELECT party_id AS p FROM v_pty_owner_company LIMIT 1")[0].p; // có tài khoản nhận tiền thì phiếu mới có mã QR
+  dung(await call(CHU, "PUT", `/api/parties/${congTy}/tai-khoan-nhan-tien`, { maNganHang: "VCB", soTaiKhoan: "0011001234567", chuTaiKhoan: "CONG TY TNHH TOUR DAO", truocDo: null }), 200, "tài khoản nhận tiền");
+  const mo = async (ai, o, ten, nut, dong) => {
+    const p = await moTrang(ai, `/order?id=${o.id}`, MOB);
+    await p.waitFor(`!!document.querySelector('[data-action="cong-no-dai-ly"]')`, "nút phiếu của đối tác", 15000);
+    await b.step(ten, `390: đối tác xem đơn — «${dong}», nút «${nut}» ngay dưới`, async () => {
+      assert.equal(await p.ev(chu('[data-action="cong-no-dai-ly"]')), nut);
+      assert.equal(await p.ev(chu('[data-khoi="no-doi-tac"]')), dong);
+      await p.ev(bam('[data-action="cong-no-dai-ly"]'));
+      await p.waitFor(`!!document.querySelector('[data-so="con-lai"]')`, "phiếu mở", 8000);
+      await sleep(400);
+      assert.equal(await p.ev(`document.querySelector('.qr-khung canvas').hidden`), nut !== "Quét QR thanh toán", "chỉ còn nợ mới có mã QR");
+      await chup(p, `15-doi-tac-${ten}`, MOB);
+    });
+    p.close();
+  };
+  await mo(DL.Z, Z2, "tra-mot-phan", "Xem phiếu công nợ", "Tour Đảo cần trả lại đối tác 1.000.000 ₫");
+  dung(await call(KT2, "POST", "/api/ledger/settlements", { chieu: "tra", partyId: BEN.Z, phanBo: [{ orderId: Z2.id, soTien: 1_000_000 }] }), 201, "Công ty trả nốt 1.000.000");
+  await mo(DL.Z, Z2, "tra-het", "Xem phiếu công nợ", "Bạn còn phải trả Tour Đảo 0 ₫");
+  const y = await call(KT2, "POST", "/api/ledger/adjustments", { loai: "dieu_chinh", orderId: Z2.id, benNo: BEN.Z, benDuocNo: congTy, soTien: 200_000, loaiDong: "HELD", lyDo: "Điều chỉnh theo biên bản đối soát" });
+  dung(y, 201, "yêu cầu điều chỉnh 200.000");
+  dung(await call(CHU, "POST", `/api/ledger/adjustment-requests/${y.json.yeuCauId}/approve`), 201, "duyệt điều chỉnh");
+  await mo(DL.Z, Z2, "no-tang-lai", "Quét QR thanh toán", "Bạn còn phải trả Tour Đảo 200.000 ₫");
 }
 // ---- 9. Danh sách dài, tên không dấu cách, nhóm khách lẻ có số: nhân bản câu trả lời THẬT của máy chủ ngay trong trang (không dựng 60 đối tác) ----
 for (const [khung, hau] of [[MOB, "390"], [RONG, "1280"]]) {

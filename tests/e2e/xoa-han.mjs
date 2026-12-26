@@ -44,3 +44,31 @@ const dem = async (cau) => JSON.stringify(await sqlRows(cau));
 assert.match(await dem(`SELECT (SELECT count(*) FROM bil_payment_receipt WHERE order_id = '${x.id}') + (SELECT count(*) FROM bil_debt_line WHERE order_id = '${x.id}') + (SELECT count(*) FROM order_service WHERE order_id = '${x.id}') + (SELECT count(*) FROM ord_purge_ticket) AS con_lai`), /"con_lai":\s*0/);
 assert.match(await dem(`SELECT count(*) AS so_dong FROM ord_purge_log WHERE order_id IN ('${x.id}', '${y.id}')`), /"so_dong":\s*2/);
 console.log("✓ Toàn quyền và Quản trị xoá hẳn trên D1 thật: không còn dòng tiền, dịch vụ, vé xoá; sổ xoá hai dòng");
+
+// Thẻ «Đối tác nợ» của Sổ công nợ (bản 3.123) trên D1 thật: đơn còn nợ có trên thẻ đúng số của Phiếu; vào «Dữ liệu đã xoá» thì rời thẻ, xoá hẳn thì tổng của thẻ không đổi thêm.
+const KT = await session(ACCOUNTS.accountant);
+const docThe = async () => {
+  const t = await call(KT, "GET", "/api/ledger/doi-tac-no");
+  assert.equal(t.status, 200, hinh(t));
+  const hang = [...t.body.doiTac, ...t.body.khachLe.hang];
+  return { don: new Map(hang.flatMap((h) => h.don.map((d) => [d.orderId, d]))), no: hang.reduce((s, h) => s + h.no, 0) };
+};
+const truoc = await docThe();
+r = await call(SALES, "POST", "/api/orders", orderInput({ customerName: `Khách Thẻ Nợ ${tag}`, customerPhone: "0913570089", services: [catalogService({ departDate: vnDate(6) })] }));
+assert.equal(r.status, 201, hinh(r));
+const z = r.body.order;
+r = await call(SALES, "POST", `/api/orders/${z.id}/status`, { status: "confirmed" });
+assert.equal(r.status, 200, hinh(r));
+const co = await docThe();
+r = await call(KT, "GET", `/api/orders/${z.id}/cong-no-dai-ly`);
+assert.equal(r.status, 200, hinh(r));
+assert.ok(r.body.phieu.conLai > 0, "chống bài rỗng: đơn còn nợ");
+assert.deepEqual([co.don.get(z.id)?.conLai, co.no - truoc.no], [r.body.phieu.conLai, r.body.phieu.conLai], "thẻ = Phiếu");
+r = await call(SUPER, "POST", `/api/orders/${z.id}/xoa`, { lyDo: "Đơn thử" });
+assert.equal(r.status, 200, hinh(r));
+const daXoa = await docThe();
+r = await xoaHan(SUPER, [z.id], ACCOUNTS.superAdmin.pin);
+assert.equal(r.status, 200, hinh(r));
+const xong = await docThe();
+assert.deepEqual([daXoa.don.has(z.id), daXoa.no, xong.don.has(z.id), xong.no], [false, truoc.no, false, truoc.no]);
+console.log("✓ Thẻ «Đối tác nợ»: đơn rời thẻ khi xoá, xoá hẳn xong tổng về đúng như trước khi có đơn");
