@@ -41,6 +41,15 @@ Chủ tự chạy `day-len` rồi `npm run trien-khai` chiều 25/12/2026. Các 
 - Lỗ còn mở, định vá ở bản sau: gỡ loại đối tác của hồ sơ còn nợ thì đơn về luật cũ (vé có thể mở sớm, sửa số khách có thể vượt hạn mức); Kế toán sửa tay hoa hồng của đơn trả sau có thể làm nợ vượt hạn mức.
 - Hoàn tác: phát hành lại 3.118 là về luật cũ, không có dữ liệu phải lùi.
 
+## RUNBOOK — Phiên bản 3.125 (số tạm), CHƯA PHÁT HÀNH (đợt 2a nhập kho nhóm Tdbooking: PR 6, 7; ADR-0292) — không migration
+
+Soạn 26/12/2026, nền 3.124. Nhánh `nhap-kho-nhom-dot-2`. Nhánh `claude/cong-no-voi-tour-dao` cũng đang mang số 3.125: bản nhập sau phải đổi số.
+
+- **Phát hành:** `npm run day-len -- nhap-kho-nhom-dot-2`, chọn `c` (ADR-0269 Đ3), rồi `npm run trien-khai`.
+- **Bấm thử:** Quản lý bán hàng mở Phiếu đăng ký đối tác (danh sách có tên, số điện thoại, không email; mở phiếu có email); gửi một phiếu thử thì chuông có tin, Bán hàng không có.
+- **Lùi bản:** lùi mã về 3.124, không đụng dữ liệu.
+- **Còn nợ (nhỏ):** ô tìm phiếu không khớp khi số lưu và số gõ khác dấu cách; câu gợi ý ô tìm và câu dẫn ngăn «Của tôi» chưa nhắc số điện thoại, phiếu đăng ký (chờ chủ chọn chữ).
+
 ## RUNBOOK — Phiên bản 3.124, ĐÃ PHÁT HÀNH 26/12/2026 (ADR-0291: «Xoá hẳn» mọi loại; hai migration `0244_xoa_han_moi_loai`, `0245_xoa_han_moi_loai_tiep`)
 
 Soạn 26/12/2026, nền 3.123 trên bản chính. Nhánh `worktree-xoa-han-don-ghi-chep`.

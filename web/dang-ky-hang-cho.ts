@@ -145,7 +145,7 @@ export function dungHangChoDangKy(goc: HTMLElement, staff: Staff): void {
     return h("button", { type: "button", class: "dong", "data-phieu": p.id, "aria-current": String(p.id === dangMo), onclick: () => void moChiTiet(p) },
       h("span", { class: "dong-chu" },
         h("span", { class: "hang" }, h("strong", null, p.id), h("span", { class: "huy-hieu", "data-tong": p.trangThai === "DA_DUYET" ? "cat" : "bien" }, nhan)),
-        p.hoTen ? h("span", null, p.hoTen) : null,
+        p.hoTen ? h("strong", null, p.hoTen) : null,
         p.soDienThoai ? h("span", { class: "o-phu" }, p.soDienThoai) : null,
         h("span", null, p.tenLoai),
         p.guiLuc ? h("span", { class: "o-phu" }, `Gửi lúc ${vnDateTimeText(p.guiLuc)}`) : null,

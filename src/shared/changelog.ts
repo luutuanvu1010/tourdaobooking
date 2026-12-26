@@ -23,6 +23,7 @@ export const CHANGELOG: readonly ReleaseNote[] = [
     items: [
       { kind: "moi", text: "Có đối tác gửi phiếu đăng ký mới thì Quản lý bán hàng và Quản trị hệ thống nhận tin ở chuông và màn hình khoá." },
       { kind: "doi", text: "Danh sách Phiếu đăng ký đối tác hiện họ tên và số điện thoại ở phiếu bạn xử lý được; mở phiếu thì thấy thêm email." },
+      { kind: "sua", text: "Trên điện thoại, khung mở phiếu đăng ký không còn tràn ngang làm mất chữ cuối dòng." },
     ],
   },
   {
