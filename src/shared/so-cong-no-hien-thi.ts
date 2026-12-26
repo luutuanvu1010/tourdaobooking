@@ -95,6 +95,13 @@ export type TheSoCongNo = "giu" | "no";
 export const TEN_THE: Record<TheSoCongNo, string> = { giu: "Tiền đang giữ", no: "Đối tác nợ" };
 /** Câu dẫn của từng thẻ: nói số lấy từ đâu, để hai nhóm số có thể trái chiều nhau không bị đọc lẫn (đặc tả ví dụ 3). */
 export const CAU_DAN_THE: Record<TheSoCongNo, string> = { giu: "Theo sổ: ai đang cầm tiền của Công ty.", no: "Theo Phiếu công nợ: đối tác còn phải trả Tour Đảo." };
+/** Mỗi thẻ một câu nói vì sao số có thể khác thẻ kia (người đánh giá giao diện 26/12/2026). Các ca khác số: docs/SYSTEM-DESIGN.md, đoạn Sổ công nợ. */
+export const CAU_KHAC_THE: Record<TheSoCongNo, string> = {
+  giu: "Số có thể khác thẻ «Đối tác nợ»: sổ chỉ ghi đủ số đối tác phải trả sau bước «Đối tác đã trả đủ».",
+  no: "Số có thể khác thẻ «Tiền đang giữ»: ở đây tính nợ ngay khi đơn được xác nhận, còn sổ ghi dần khi có tiền thu, tiền nộp.",
+};
+/** Thứ tự danh sách thẻ «Đối tác nợ» (đặc tả mục 2) — máy chủ xếp (`gomDoiTacNo`), câu này nói ra cho người đọc. */
+export const CAU_THU_TU_NO = "Xếp theo: quá hạn trước, rồi ngày đi gần nhất, rồi số nợ lớn.";
 /** Bốn ô tổng của thẻ «Đối tác nợ». Tên chiều ngược lấy từ MỘT nguồn (`nhanNoDoiTac` — cùng chữ với cột «Còn thu», trang đơn và Phiếu công nợ). */
 export const O_TONG_NO = { quaHan: "Quá hạn", traSauTrongHan: "Trả sau trong hạn", thanhToanNgay: "Thanh toán ngay chưa trả", canTraLai: nhanNoDoiTac(-1).nhan } as const;
 
@@ -107,20 +114,29 @@ type HangNo = Pick<DoiTacNoHangDto, "soDon" | "no" | "canTraLai" | "traSau" | "t
 export const quaLocNo = (loc: Exclude<LocDoiTacNo, "khach_le">, h: HangNo): boolean =>
   loc === "tat_ca" || (loc === "qua_han" ? h.quaHan : loc === "tra_sau" ? h.traSau : loc === "thanh_toan_ngay" ? h.thanhToanNgay : loc === "can_tra_lai" ? h.canTraLai : h.choXacNhan) > 0;
 
+const cauTrongDoTraSau = (h: Pick<HangNo, "traSau" | "no">, dinhDang: (n: number) => string): string | false => h.traSau > 0 && h.traSau < h.no && `trong đó trả sau ${dinhDang(h.traSau)}`;
+/** Dòng phụ của hàng trong DANH SÁCH: số nợ đã đứng riêng ở cột số nên ở đây chỉ còn số đơn, phần trả sau và phần Tour Đảo cần trả lại. */
+export const phuHangNo = (h: HangNo, dinhDang: (n: number) => string): string[] => [
+  [`${h.soDon} đơn`, cauTrongDoTraSau(h, dinhDang)].filter(Boolean).join(" · "),
+  ...(h.canTraLai > 0 ? [`${O_TONG_NO.canTraLai} ${dinhDang(h.canTraLai)}`] : []),
+];
 /**
  * Câu của một hàng (đặc tả ví dụ 1, 3, 4): chỉ nợ ⇒ «2 đơn · 1.447.500 ₫»; có cả hai chiều ⇒ gọi tên từng chiều «Đối tác nợ Tour Đảo … · Tour Đảo cần trả lại đối tác …»
- * (không tự trừ giữa các đơn); có đơn trả sau còn nợ ⇒ thêm «trong đó trả sau …» (bằng số «Đang nợ» ở màn Hạn mức trả sau — ví dụ 8).
+ * (không tự trừ giữa các đơn); chỉ MỘT PHẦN nợ là trả sau ⇒ thêm «trong đó trả sau …» (cả hàng là trả sau thì hai số bằng nhau, không lặp lại). Số trả sau bằng «Đang nợ» ở màn
+ * Hạn mức trả sau CHỈ KHI đối tác không có đơn trả sau còn nợ đã «Hoàn thành» hay ở Thùng rác: màn đó tính cả hai loại đơn này, thẻ thì không.
  */
 export function cauHangNo(h: HangNo, dinhDang: (n: number) => string): string {
   const haiChieu = h.no > 0 && h.canTraLai > 0;
   return [
     h.no > 0 && (haiChieu ? `${nhanNoDoiTac(h.no).nhan} ${dinhDang(h.no)}` : `${h.soDon} đơn · ${dinhDang(h.no)}`),
-    h.traSau > 0 && `trong đó trả sau ${dinhDang(h.traSau)}`,
+    cauTrongDoTraSau(h, dinhDang),
     h.canTraLai > 0 && `${O_TONG_NO.canTraLai} ${dinhDang(h.canTraLai)}`,
   ].filter(Boolean).join(" · ");
 }
 /** Khoản đối tác đã bấm «Đã chuyển tiền», Kế toán chưa xác nhận (đặc tả ví dụ 6) — ghi ngay trên hàng và trên đơn để không ai gọi đòi người đã chuyển. `soTien` đã định dạng. */
 export const cauChoXacNhan = (soTien: string): string => `trong đó ${soTien} chờ Kế toán xác nhận`;
+/** Bản vá L1: tiền khách đang ở tay người của đối tác (không phải chính bên đặt) — đối tác vẫn nợ đủ tới khi họ nộp về Công ty. Không nêu tên người giữ. `soTien` đã định dạng. */
+export const cauNguoiDoiTacGiu = (soTien: string): string => `Người của đối tác đang giữ ${soTien} tiền khách, chưa nộp về Công ty`;
 /** Số còn lại của MỘT đơn nói bằng lời (không dấu âm): âm = Tour Đảo cần trả lại đối tác. Tên cột là tên của Phiếu công nợ. */
 export const TEN_SO_PHIEU = { tong: "Tổng công nợ", daThu: "Đã thu", conLai: "Công nợ còn lại", hanTra: "Hạn trả", ngayDi: "Ngày đi" } as const;
 export const conLaiCuaDonNo = (conLai: number): { nhan: string; soTien: number } => (conLai < 0 ? nhanNoDoiTac(conLai) : { nhan: TEN_SO_PHIEU.conLai, soTien: conLai });

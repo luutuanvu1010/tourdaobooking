@@ -165,6 +165,7 @@ try { for (const [khung, hau] of [[MOB, "390"], [RONG, "1280"]]) {
     await sleep(500);
     assert.deepEqual(await p.ev(`[...document.querySelectorAll('#scn-the [role=tab]')].map((x) => [x.innerText.trim(), x.getAttribute('aria-selected')])`), [["Tiền đang giữ", "true"], ["Đối tác nợ", "false"]]);
     assert.match(await p.ev(chu("#scn-the-giu .doan-dan")), /^Theo sổ: ai đang cầm tiền của Công ty\. Mỗi bên còn bao nhiêu tiền chưa nộp về công ty/);
+    assert.ok((await p.ev(chu("#scn-the-giu .doan-dan"))).includes("Số có thể khác thẻ «Đối tác nợ»: sổ chỉ ghi đủ số đối tác phải trả sau bước «Đối tác đã trả đủ»."));
     assert.equal(await p.ev(`document.querySelector('#scn-the-no').hidden`), true);
     assert.equal(await p.ev(chu(`#scn-ds [data-ben="${BEN.B}"]`)), "Đại Lý B Đang giữ 50.000 ₫", "thẻ «Tiền đang giữ» vẫn ghi B đang giữ 50.000 như trước");
     assert.equal(await p.ev(`document.querySelector('#scn-ds [data-ben="${BEN.Y}"]')`), null, "Y chưa có dòng sổ nào ⇒ không có ở thẻ «Tiền đang giữ»");
@@ -180,18 +181,21 @@ try { for (const [khung, hau] of [[MOB, "390"], [RONG, "1280"]]) {
     await sleep(500);
     assert.equal(await p.ev("location.hash"), "#doi-tac-no");
     assert.equal(await p.ev(`document.querySelector('#scn-the-giu').hidden`), true, "hai dải ô tổng không bao giờ cùng hiện");
-    assert.equal(await p.ev(chu("#scn-dan-no")), "Theo Phiếu công nợ: đối tác còn phải trả Tour Đảo.");
-    assert.equal(await p.ev(chu("#dtn-tong")), "Quá hạn 300.000 ₫ Trả sau trong hạn 5.450.000 ₫ Thanh toán ngay chưa trả 2.295.000 ₫ Tour Đảo cần trả lại đối tác 50.000 ₫");
+    assert.equal(await p.ev(chu("#scn-the-no .doan-dan")), "Theo Phiếu công nợ: đối tác còn phải trả Tour Đảo. Số có thể khác thẻ «Tiền đang giữ»: ở đây tính nợ ngay khi đơn được xác nhận, còn sổ ghi dần khi có tiền thu, tiền nộp.");
+    assert.equal(await p.ev(chu("#dtn-thu-tu")), "Xếp theo: quá hạn trước, rồi ngày đi gần nhất, rồi số nợ lớn.");
+    assert.equal(await p.ev(chu("#dtn-tong")), "Quá hạn 300.000 ₫ Trả sau trong hạn 5.450.000 ₫ Thanh toán ngay chưa trả 2.295.000 ₫ trong đó 997.500 ₫ chờ Kế toán xác nhận Tour Đảo cần trả lại đối tác 50.000 ₫");
     assert.deepEqual(await p.ev(`[...document.querySelectorAll('#dtn-tong [data-nhan-manh]')].map((x) => x.dataset.oTong)`), ["quaHan"], "«Quá hạn» là số duy nhất được nhấn");
     assert.equal(await p.ev(chu("#dtn-loc")), "Tất cả (5) Quá hạn (1) Trả sau (3) Thanh toán ngay (3) Cần trả lại (1) Có khoản chờ (1) Khách lẻ (0)");
     assert.deepEqual(await p.ev(tenHang), ["Đại Lý X", "Đại Lý Y", "Đại Lý A", "Đại Lý B", "Đại Lý Z"], "ví dụ 7: quá hạn trước, rồi ngày đi gần nhất");
-    assert.equal(await p.ev(hangNo("A")), "Đại Lý A 2 đơn · 1.447.500 ₫ · trong đó trả sau 450.000 ₫ trong đó 997.500 ₫ chờ Kế toán xác nhận", "ví dụ 1, 6: dòng khoản chờ đứng sau con số");
-    assert.equal(await p.ev(hangNo("B")), "Đại Lý B Đối tác nợ Tour Đảo 300.000 ₫ · Tour Đảo cần trả lại đối tác 50.000 ₫", "ví dụ 3, 4");
-    assert.equal(await p.ev(hangNo("X")), "Đại Lý X Quá hạn 300.000 ₫ 1 đơn · 300.000 ₫ · trong đó trả sau 300.000 ₫");
-    assert.equal(await p.ev(hangNo("Y")), "Đại Lý Y 1 đơn · 997.500 ₫", "ví dụ 2: đơn chưa có dòng sổ vẫn có ở thẻ này");
-    assert.equal(await p.ev(hangNo("Z")), "Đại Lý Z 1 đơn · 5.000.000 ₫ · trong đó trả sau 5.000.000 ₫");
+    assert.equal(await p.ev(hangNo("A")), "Đại Lý A Đối tác nợ Tour Đảo 1.447.500 ₫ 2 đơn · trong đó trả sau 450.000 ₫ trong đó 997.500 ₫ chờ Kế toán xác nhận", "ví dụ 1, 6: dòng khoản chờ đứng sau con số");
+    assert.equal(await p.ev(hangNo("B")), "Đại Lý B Đối tác nợ Tour Đảo 300.000 ₫ 2 đơn Tour Đảo cần trả lại đối tác 50.000 ₫", "ví dụ 3, 4");
+    assert.equal(await p.ev(hangNo("X")), "Đại Lý X Đối tác nợ Tour Đảo 300.000 ₫ Quá hạn 300.000 ₫ 1 đơn");
+    assert.equal(await p.ev(hangNo("Y")), "Đại Lý Y Đối tác nợ Tour Đảo 997.500 ₫ 1 đơn", "ví dụ 2: đơn chưa có dòng sổ vẫn có ở thẻ này");
+    assert.equal(await p.ev(hangNo("Z")), "Đại Lý Z Đối tác nợ Tour Đảo 5.000.000 ₫ 1 đơn");
     assert.equal(await p.ev(noCode), "");
     assert.equal(await p.ev(noOverflowX), true, "không cuộn ngang");
+    const phai = await p.ev(`[...document.querySelectorAll('#dtn-ds [data-hang-so] > [data-so]')].map((x) => Math.round(x.getBoundingClientRect().right))`);
+    assert.equal(new Set(phai).size, 1, `số nợ thẳng một mép phải: ${phai}`);
     await chup(p, `02-the-no-${hau}`, khung);
     await axe(p, `Sổ công nợ, thẻ Đối tác nợ ${hau}`);
   });
@@ -205,6 +209,8 @@ try { for (const [khung, hau] of [[MOB, "390"], [RONG, "1280"]]) {
     assert.equal(await p.ev(bamLoc("Khách lẻ")), true);
     await sleep(200);
     assert.equal(await p.ev(chu("#dtn-ds")), "Không có bên nào trong nhóm này.");
+    assert.equal(await p.ev(chu("#dtn-tong")), "Quá hạn 0 ₫ Trả sau trong hạn 0 ₫ Thanh toán ngay chưa trả 0 ₫ Tour Đảo cần trả lại đối tác 0 ₫", "lọc «Khách lẻ»: ô tổng là của khách lẻ, khớp danh sách");
+    assert.equal(await p.ev("document.activeElement.dataset.locNo"), "khach_le", "tiêu điểm ở lại nút lọc vừa bấm");
     assert.equal(await p.ev(bamLoc("Tất cả")), true);
     await p.ev(`(() => { const o = document.querySelector('#dtn-tim'); o.value = 'dai ly z'; o.dispatchEvent(new Event('input', { bubbles: true })); return true; })()`);
     await sleep(200);
@@ -225,6 +231,9 @@ try { for (const [khung, hau] of [[MOB, "390"], [RONG, "1280"]]) {
     assert.equal(dangBang, hau === "1280", `${hau}: ${hau === "1280" ? "bảng" : "mỗi đơn một thẻ con"}`);
     const goc = dangBang ? "#dtn-ct-khu > .bang" : "#dtn-ct-khu > .ds-dong";
     const so = (o, khoa) => chu(`${goc} [data-don-no="${o.id}"] [data-so-phieu="${khoa}"]`);
+    assert.equal(await p.ev("document.activeElement.tagName + ':' + document.activeElement.innerText"), "H2:Đại Lý A", "mở chi tiết: tiêu điểm ở tên đối tác");
+    assert.deepEqual(await p.ev(`[...document.querySelector('${goc} [data-don-no]').querySelectorAll('[data-so-phieu]')].map((x) => x.dataset.soPhieu)`), ["tong", "da-thu", "con-lai"], "ba số cùng thứ tự ở hai khổ");
+    assert.equal(await p.ev(`document.querySelector('${goc} [data-mo-phieu="${A1.id}"]').getAttribute('aria-label')`), `Mở Phiếu ${maDon(A1)}`);
     const tien = (nhan, s) => (dangBang ? s : `${nhan} ${s}`);
     // Bảng: dòng khoản chờ nằm ngay dưới số còn lại, trong cùng ô; thẻ con: nằm ngay dưới dòng «Công nợ còn lại».
     assert.deepEqual([await p.ev(so(A1, "tong")), await p.ev(so(A1, "da-thu")), await p.ev(so(A1, "con-lai"))], [tien("Tổng công nợ", "997.500 ₫"), tien("Đã thu", "0 ₫"), dangBang ? "997.500 ₫ trong đó 997.500 ₫ chờ Kế toán xác nhận" : "Công nợ còn lại 997.500 ₫"]);
@@ -242,6 +251,14 @@ try { for (const [khung, hau] of [[MOB, "390"], [RONG, "1280"]]) {
   // «‹ Danh sách» về lại danh sách; rồi mở B.
   assert.equal(await p.ev(`(() => { const el = [...document.querySelectorAll('#dtn-ct-khu button')].find((x) => x.innerText.includes('Danh sách')); if (!el) return false; el.click(); return true; })()`), true);
   await p.waitFor(`!document.querySelector('#dtn-ds-khu').hidden && location.hash === '#doi-tac-no'`, "về danh sách", 5000);
+  assert.equal(await p.ev("document.activeElement.dataset.doiTac"), BEN.A, "quay lại: tiêu điểm ở đúng hàng vừa rời");
+  // Đổi thẻ lúc đang xem một đối tác rồi quay lại: vẫn đúng đối tác đó.
+  assert.equal(await p.ev(bam(`#dtn-ds [data-doi-tac="${BEN.B}"]`)), true);
+  await p.ev(bam("#scn-tab-giu")); await sleep(200);
+  await p.ev(bam("#scn-tab-no")); await sleep(200);
+  assert.deepEqual([await p.ev(chu("#dtn-ct-khu h2")), await p.ev("location.hash")], ["Đại Lý B", `#doi-tac-no=${encodeURIComponent(BEN.B)}`], "đổi thẻ rồi quay lại giữ đối tác đang mở");
+  await p.ev("history.back()");
+  await p.waitFor(`!document.querySelector('#dtn-ds-khu').hidden && location.hash === '#doi-tac-no'`, "Back về danh sách sau khi đổi thẻ", 5000);
   assert.equal(await p.ev(bam(`#dtn-ds [data-doi-tac="${BEN.B}"]`)), true);
   await p.waitFor(`!!document.querySelector('#dtn-ct-khu [data-don-no="${B1.id}"]')`, "chi tiết B đã vẽ", 8000);
   await b.step(`${hau}-ct-b`, `${hau}: chi tiết B (ví dụ 3, 4) — đơn đã thu vượt ghi «Tour Đảo cần trả lại đối tác 50.000 ₫», đơn kia còn 300.000; không tự trừ${axeNote()}`, async () => {
@@ -307,7 +324,7 @@ try { for (const [khung, hau] of [[MOB, "390"], [RONG, "1280"]]) {
   await b.step(`${hau}-loi-the-giu`, `${hau}: route của thẻ «Tiền đang giữ» hỏng ⇒ thẻ «Đối tác nợ» vẫn mở và dùng được`, async () => {
     assert.equal(await p.ev(bam("#scn-tab-no")), true);
     await p.waitFor(`document.querySelectorAll('#dtn-ds [data-doi-tac]').length === 5`, "thẻ «Đối tác nợ» vẫn tải được", 15000);
-    assert.equal(await p.ev(chu("#dtn-tong")), "Quá hạn 300.000 ₫ Trả sau trong hạn 5.450.000 ₫ Thanh toán ngay chưa trả 2.295.000 ₫ Tour Đảo cần trả lại đối tác 50.000 ₫");
+    assert.equal(await p.ev(chu("#dtn-tong")), "Quá hạn 300.000 ₫ Trả sau trong hạn 5.450.000 ₫ Thanh toán ngay chưa trả 2.295.000 ₫ trong đó 997.500 ₫ chờ Kế toán xác nhận Tour Đảo cần trả lại đối tác 50.000 ₫");
   });
   p.close();
   // ---- 7. «Mở Phiếu» mở thẳng Phiếu công nợ của đơn; số trên Phiếu bằng số ở thẻ (ví dụ 8) ----
@@ -327,8 +344,47 @@ try { for (const [khung, hau] of [[MOB, "390"], [RONG, "1280"]]) {
   });
   p.close();
 }
+// ---- 7b. Ô tổng với số rất lớn, ở mọi khổ điện thoại: thay chữ số ngay trên màn rồi đo (hai thẻ dùng chung một khuôn) ----
+for (const rongPx of [320, 360, 390, 430, 768, 1280]) {
+  const khung = { width: rongPx, height: 860, mobile: rongPx < 700 };
+  const p = await moTrang(KT, "/so-cong-no", khung);
+  await p.waitFor(`document.querySelectorAll('#scn-tong > div').length > 0`, "ô tổng thẻ «Tiền đang giữ»", 15000);
+  await p.ev(bam("#scn-tab-no"));
+  await p.waitFor(`document.querySelectorAll('#dtn-tong > div').length === 4`, "ô tổng thẻ «Đối tác nợ»", 15000);
+  await b.step(`${rongPx}-o-tong`, `${rongPx}: ô tổng của hai thẻ không đè nhau với 45 triệu, 125 triệu, 999.999.999 và 9.999.999.999 ₫`, async () => {
+    for (const [tab, dl] of [["#scn-tab-no", "#dtn-tong"], ["#scn-tab-giu", "#scn-tong"]]) {
+      await p.ev(bam(tab));
+      if (rongPx < 1000) await p.ev(`(() => { document.querySelector('#scn-tong-khu').hidden = false; return true; })()`);
+      for (const so of ["45.000.000 ₫", "125.000.000 ₫", "999.999.999 ₫", "9.999.999.999 ₫"]) {
+        const loi = await p.ev(`(() => {
+          const dl = document.querySelector('${dl}');
+          const o = [...dl.children];
+          for (const x of o) x.querySelector('dd').textContent = ${JSON.stringify(so.replace(" ", "\u00a0"))};
+          const khung = dl.getBoundingClientRect();
+          const chu = (el) => { const r = document.createRange(); r.selectNodeContents(el); return r.getBoundingClientRect(); };
+          const hop = o.map((x) => chu(x.querySelector('dd')));
+          const ra = [];
+          hop.forEach((h, i) => { if (h.right > khung.right + 0.5) ra.push('tràn khối ' + i); hop.forEach((k, j) => { if (j > i && h.left < k.right - 0.5 && k.left < h.right - 0.5 && h.top < k.bottom - 1 && k.top < h.bottom - 1) ra.push('đè ' + i + ',' + j); }); });
+          if (document.documentElement.scrollWidth > window.innerWidth + 1) ra.push('cuộn ngang');
+          return ra;
+        })()`);
+        assert.deepEqual(loi, [], `${dl} ${so}`);
+      }
+      if (rongPx < 500 || rongPx === 1280) await chup(p, `10-o-tong-lon${dl.replace("#", "-")}-${rongPx}`, khung);
+    }
+  });
+  p.close();
+}
 // ---- 8. Cách ghi sổ mới: đối tác M có một đơn cũ còn nợ 300.000 và hai đơn theo cách mới ----
 const phanCong = (o) => sql(`INSERT INTO dsp_assignment (id, order_id, task_kind_code, party_id, status_code, valid_from_at, created_at, created_by, updated_at, updated_by) VALUES ('${crypto.randomUUID()}', '${o.id}', 'HANDLE', '${HDV_PARTY}', 'PENDING', '2026-12-01T00:00:00.000Z', '2026-12-01T00:00:00.000Z', NULL, '2026-12-01T00:00:00.000Z', NULL)`);
+// T: tổ chức đối tác; người quản lý của họ (tài khoản M) đang giữ 500.000 tiền khách ⇒ tổ chức vẫn nợ đủ, thẻ có dòng ghi chú (đơn cách cũ).
+BEN.T = "dda00000-0000-4000-8000-0000000000c1";
+sql(`INSERT INTO pty_party (id, party_kind, display_name, active, created_at, updated_at) VALUES ('${BEN.T}', 'ORGANIZATION', 'Khách Sạn Thử', 1, ${T}, ${T})`);
+sql(`INSERT INTO pty_party_role (id, party_id, role_type_code, valid_from_date, created_at, updated_at) VALUES ('r-to-chuc-the-no', '${BEN.T}', 'TRAVEL_AGENCY', '2026-01-01', ${T}, ${T})`);
+sql(`INSERT INTO pty_party_relationship (id, from_party_id, to_party_id, relationship_type_code, valid_from_date, created_at, updated_at) VALUES ('lk-the-no', '${BEN.M}', '${BEN.T}', 'MANAGER_OF', '2026-10-01', ${T}, ${T})`);
+await muc("T", "ZN1050", 500);
+const T1 = await lapGium("Khách T", "T", dv("ZN1050", 1_050_000, vnDate(8), false));
+dung(await call(KT2, "POST", `/api/orders/${T1.id}/payments`, { soTien: 500_000, hinhThuc: "CASH", nguoiThu: { partyId: BEN.M } }), 201, "Kế toán ghi người của tổ chức đã thu 500.000");
 const M0 = await lapGium("Khách M Cũ", "M", dv("ZN400", 400_000, vnDate(6), false));
 dung(await call(CHU, "POST", "/api/moc-so-luong-a", { ngay: vnDate(0), tuLucDaDoc: null }), 200, "đặt ngày bắt đầu trên D1 tạm");
 // M1: hướng dẫn viên thu hộ 1.050.000, Kế toán xác nhận, chốt ⇒ Tour Đảo nợ lại 52.500. M2: hướng dẫn viên báo thu 500.000, CHỜ Kế toán.
@@ -344,14 +400,15 @@ let conTraLai = 52_500;
 for (const [khung, hau] of [[MOB, "390"], [RONG, "1280"]]) {
   const p = await moTrang(KT, "/so-cong-no#doi-tac-no", khung);
   await p.waitFor(`!!document.querySelector('#dtn-ds [data-doi-tac="${BEN.M}"]')`, "hàng của M", 15000);
-  const cau = () => `Đối tác nợ Tour Đảo 1.297.500 ₫ · Tour Đảo cần trả lại đối tác ${conTraLai.toLocaleString("vi-VN")} ₫`;
+  const cau = () => `Đối tác nợ Tour Đảo 1.297.500 ₫ 3 đơn trong đó 500.000 ₫ chờ Kế toán xác nhận Tour Đảo cần trả lại đối tác ${conTraLai.toLocaleString("vi-VN")} ₫`;
   const moM = async () => {
     assert.equal(await p.ev(bam(`#dtn-ds [data-doi-tac="${BEN.M}"]`)), true);
     await p.waitFor(`!!document.querySelector('#dtn-ct-khu [data-don-no="${M1.id}"]')`, "chi tiết M", 8000);
     await sleep(300);
   };
   await b.step(`${hau}-so-moi`, `${hau}: đối tác lẫn đơn cũ và đơn mới — hàng cộng riêng hai chiều, ghi 500.000 tiền mặt đang chờ Kế toán; tên dài không tràn${axeNote()}`, async () => {
-    assert.equal(await p.ev(hangNo("M")), `${DL_M.name} ${cau()} trong đó 500.000 ₫ chờ Kế toán xác nhận`);
+    assert.equal(await p.ev(hangNo("M")), `${DL_M.name} ${cau()}`);
+    assert.equal(await p.ev(hangNo("T")), "Khách Sạn Thử Đối tác nợ Tour Đảo 997.500 ₫ 1 đơn Người của đối tác đang giữ 500.000 ₫ tiền khách, chưa nộp về Công ty");
     assert.equal(await p.ev(noOverflowX), true, "tên dài không làm cuộn ngang");
     await chup(p, `08-so-moi-danh-sach-${hau}`, khung);
     await axe(p, `thẻ Đối tác nợ, cách ghi sổ mới ${hau}`);
@@ -382,6 +439,42 @@ for (const [khung, hau] of [[MOB, "390"], [RONG, "1280"]]) {
     assert.equal(await p.ev(noOverflowX), true);
     await chup(p, `09-so-moi-chi-tiet-${hau}`, khung);
     await axe(p, `chi tiết đối tác, cách ghi sổ mới ${hau}`);
+  });
+  p.close();
+}
+// ---- 9. Danh sách dài, tên không dấu cách, nhóm khách lẻ có số: nhân bản câu trả lời THẬT của máy chủ ngay trong trang (không dựng 60 đối tác) ----
+for (const [khung, hau] of [[MOB, "390"], [RONG, "1280"]]) {
+  const p = await env.openPage(khung);
+  const c = await env.login(KT);
+  await p.send("Network.setCookie", { name: c.name, value: c.value, url: env.base, httpOnly: true });
+  await p.send("Page.addScriptToEvaluateOnNewDocument", { source: `(() => { const goc = window.fetch; window.fetch = async (u, i) => {
+    const r = await goc(u, i);
+    if (new URL(String(u && u.url ? u.url : u), location.href).pathname !== '/api/ledger/doi-tac-no') return r;
+    const d = await r.json(); const mau = d.doiTac[0];
+    const ban = (k, ten) => ({ ...mau, partyId: 'ban-' + k, ten, don: Array.from({ length: 35 }, (_, j) => ({ ...mau.don[0], orderId: 'don-' + k + '-' + j, maDon: 'TD-' + k + '-' + j })) });
+    d.khachLe = { no: 700000, tong: { quaHan: 0, traSauTrongHan: 0, thanhToanNgay: 700000, canTraLai: 0, cho: { quaHan: 0, traSauTrongHan: 0, thanhToanNgay: 0 } }, hang: [{ ...ban('le', 'Khách Lẻ Thử'), no: 700000, quaHan: 0, traSau: 0, thanhToanNgay: 700000 }] };
+    d.doiTac = [ban('dai', 'CongTyLuHanhVaDichVuDuLichBienDaoKhongCoDauCachNaoTrongTenCaHayQuaDaiChoManHinh'), ...Array.from({ length: 60 }, (_, k) => ban(k, 'Đối Tác Số ' + k))];
+    return new Response(JSON.stringify(d), { status: 200, headers: { 'content-type': 'application/json' } }); }; })()` });
+  await p.send("Page.navigate", { url: `${env.base}/so-cong-no#doi-tac-no` });
+  await p.waitFor(`document.querySelectorAll('#dtn-ds [data-doi-tac]').length === 50`, "50 hàng đầu", 15000);
+  await b.step(`${hau}-dai`, `${hau}: tên không dấu cách ngắt được; «Xem thêm» bên và đơn đưa tiêu điểm tới dòng mới; lọc «Khách lẻ» thì ô tổng khớp danh sách`, async () => {
+    const vua = "[...document.querySelectorAll('#scn-the-no strong, #scn-the-no h2')].filter((x) => x.getClientRects().length).every((x) => x.scrollWidth <= x.clientWidth + 1 || getComputedStyle(x).display === 'inline')";
+    assert.deepEqual([await p.ev(noOverflowX), await p.ev(vua)], [true, true]);
+    const bamThem = (goc) => p.ev(`(() => { const el = [...document.querySelectorAll('${goc} button')].find((x) => x.innerText.startsWith('Xem thêm')); el.click(); return true; })()`);
+    await bamThem("#dtn-ds");
+    assert.deepEqual([await p.ev("document.querySelectorAll('#dtn-ds [data-doi-tac]').length"), await p.ev("[...document.querySelectorAll('#dtn-ds [data-doi-tac]')].indexOf(document.activeElement)")], [61, 50]);
+    assert.equal(await p.ev(bam('#dtn-ds [data-doi-tac="ban-dai"]')), true);
+    await sleep(300);
+    assert.deepEqual([await p.ev(noOverflowX), await p.ev(vua), await p.ev("document.activeElement.tagName")], [true, true, "H2"]);
+    await chup(p, `11-ten-dai-${hau}`, khung);
+    await bamThem("#dtn-ct-khu");
+    assert.equal(await p.ev("document.activeElement.innerText"), "TD-dai-30", "tiêu điểm ở đơn đầu tiên vừa hiện thêm");
+    await p.ev("history.back()");
+    await p.waitFor("!document.querySelector('#dtn-ds-khu').hidden", "Back về danh sách", 5000);
+    assert.equal(await p.ev("document.activeElement.dataset.doiTac"), "ban-dai", "nút Back của trình duyệt cũng trả tiêu điểm về hàng vừa rời");
+    assert.equal(await p.ev(bamLoc("Khách lẻ")), true);
+    await sleep(200);
+    assert.deepEqual([await p.ev(tenHang), await p.ev(chu("#dtn-tong"))], [["Khách Lẻ Thử"], "Quá hạn 0 ₫ Trả sau trong hạn 0 ₫ Thanh toán ngay chưa trả 700.000 ₫ Tour Đảo cần trả lại đối tác 0 ₫"]);
   });
   p.close();
 } } finally { await env.stop(); }

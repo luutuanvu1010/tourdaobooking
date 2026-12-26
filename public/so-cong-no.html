@@ -17,7 +17,7 @@
       <button type="button" role="tab" id="scn-tab-no" aria-selected="false" aria-controls="scn-the-no" tabindex="-1" data-the="no"></button>
     </div>
     <div id="scn-the-giu" class="gop" role="tabpanel" aria-labelledby="scn-tab-giu">
-      <div class="dau-trang"><p class="doan-dan"><span id="scn-dan-giu"></span> Mỗi bên còn bao nhiêu tiền chưa nộp về công ty, hoặc công ty còn nợ bên đó bao nhiêu. Bấm một bên để đối chiếu từng đơn. <a href="/khoa-thang">Khoá sổ tháng ›</a></p></div>
+      <div class="dau-trang"><p class="doan-dan"><span id="scn-dan-giu"></span> Mỗi bên còn bao nhiêu tiền chưa nộp về công ty, hoặc công ty còn nợ bên đó bao nhiêu. Bấm một bên để đối chiếu từng đơn. <span id="scn-khac-giu"></span> <a href="/khoa-thang">Khoá sổ tháng ›</a></p></div>
       <div id="scn-canh-bao"></div>
       <section id="scn-tong-khu" class="khoi">
         <dl id="scn-tong" class="dai-so" data-o="dai"></dl>
@@ -36,7 +36,7 @@
       </div>
     </div>
     <div id="scn-the-no" class="gop" role="tabpanel" aria-labelledby="scn-tab-no" hidden>
-      <div class="dau-trang"><p id="scn-dan-no" class="doan-dan"></p></div>
+      <div class="dau-trang"><p class="doan-dan"><span id="scn-dan-no"></span> <span id="scn-khac-no"></span></p></div>
       <section id="dtn-tong-khu" class="khoi" hidden>
         <dl id="dtn-tong" class="dai-so" data-o="deu"></dl>
       </section>
@@ -45,6 +45,7 @@
           <input id="dtn-tim" class="o" type="search" placeholder="Tìm theo tên" autocomplete="off" aria-label="Tìm theo tên" hidden>
         </div>
         <div id="dtn-loc" class="thanh-loc" role="group" aria-label="Lọc nhanh"></div>
+        <p id="dtn-thu-tu" class="o-phu" hidden></p>
         <div id="dtn-ds" aria-live="polite"></div>
       </section>
       <section id="dtn-ct-khu" class="khoi" data-kieu="bang" aria-live="polite" hidden></section>

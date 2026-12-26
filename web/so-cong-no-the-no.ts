@@ -11,12 +11,15 @@ import { dateTime, vnd } from "./format";
 import { icon } from "./icons";
 import { trangThaiHeThong } from "./trang-thai-he-thong";
 import { ngayDayDu } from "../src/shared/vn-date";
+import { nhanNoDoiTac } from "../src/shared/nhan-no-doi-tac";
 import { CHU_THIEU_MUC, NHAN_DA_TRA_LAI, dongDaThu } from "../src/shared/cong-no-dai-ly";
 import {
-  BEN_MOI_LAN, CAU_KHONG_AI_NO, DON_MOI_LAN, NHAN_LOC_NO, NUT_MO_PHIEU, O_TONG_NO, TEN_SO_PHIEU, cauChoXacNhan, cauHangNo, conLaiCuaDonNo, khopTen, quaLocNo, type LocDoiTacNo,
+  BEN_MOI_LAN, CAU_KHONG_AI_NO, DON_MOI_LAN, NHAN_LOC_NO, NUT_MO_PHIEU, O_TONG_NO, TEN_SO_PHIEU, CAU_THU_TU_NO, cauChoXacNhan, cauHangNo, cauNguoiDoiTacGiu, conLaiCuaDonNo, khopTen, phuHangNo, quaLocNo, type LocDoiTacNo,
 } from "../src/shared/so-cong-no-hien-thi";
 
-export const HASH_THE_NO = "#doi-tac-no";
+const HASH_THE_NO = "#doi-tac-no";
+/** Địa chỉ của thẻ: danh sách (`null`) hoặc chi tiết một đối tác. */
+export const hashTheNo = (partyId: string | null): string => (partyId === null ? HASH_THE_NO : `${HASH_THE_NO}=${encodeURIComponent(partyId)}`);
 /** Mã hồ sơ trong địa chỉ `#doi-tac-no=<mã>`; null = đang ở danh sách (hoặc không phải địa chỉ của thẻ này). */
 export const benTuHash = (hash: string): string | null => (hash.startsWith(`${HASH_THE_NO}=`) ? decodeURIComponent(hash.slice(HASH_THE_NO.length + 1)) : null);
 export const laHashTheNo = (hash: string): boolean => hash === HASH_THE_NO || hash.startsWith(`${HASH_THE_NO}=`);
@@ -24,7 +27,7 @@ export const laHashTheNo = (hash: string): boolean => hash === HASH_THE_NO || ha
 type Hang = Api.DoiTacNoHangDto;
 type Don = Api.DoiTacNoDonDto;
 
-export function ganTheNo(): { mo: (partyId: string | null) => void; boSoCu: () => void } {
+export function ganTheNo(): { mo: (partyId: string | null) => void; boSoCu: () => void; dangMo: () => string | null } {
   const tongKhuEl = byId("dtn-tong-khu");
   const tongEl = byId("dtn-tong");
   const dsKhuEl = byId("dtn-ds-khu");
@@ -32,6 +35,8 @@ export function ganTheNo(): { mo: (partyId: string | null) => void; boSoCu: () =
   const locEl = byId("dtn-loc");
   const dsEl = byId("dtn-ds");
   const ctEl = byId("dtn-ct-khu");
+  const thuTuEl = byId("dtn-thu-tu");
+  thuTuEl.textContent = CAU_THU_TU_NO;
 
   let du: Api.DoiTacNoResponse | null = null;
   let dangTai = false;
@@ -45,10 +50,13 @@ export function ganTheNo(): { mo: (partyId: string | null) => void; boSoCu: () =
   const hangDangLoc = (d: Api.DoiTacNoResponse): Hang[] => (loc === "khach_le" ? d.khachLe.hang : d.doiTac.filter((b) => quaLocNo(loc as Exclude<LocDoiTacNo, "khach_le">, b)));
   const timHang = (d: Api.DoiTacNoResponse, partyId: string): Hang | undefined => [...d.doiTac, ...d.khachLe.hang].find((b) => b.partyId === partyId);
 
+  /** Ô tổng luôn là của danh sách đang xem: lọc «Khách lẻ» thì bốn ô là của khách lẻ, còn lại là của đối tác. */
   function veTong(d: Api.DoiTacNoResponse): void {
+    const t = loc === "khach_le" ? d.khachLe.tong : d.tong;
     // «Quá hạn» là số DUY NHẤT được nhấn (màu cảnh báo, chỉ khi khác 0); ô «Tour Đảo cần trả lại đối tác» đứng riêng cuối dải.
-    const o = (khoa: keyof typeof O_TONG_NO, so: number, nhan = false) => h("div", { "data-o-tong": khoa, "data-nhan-manh": nhan && so > 0 ? "" : undefined }, h("dt", null, O_TONG_NO[khoa]), h("dd", null, vnd(so)));
-    replaceChildren(tongEl, o("quaHan", d.tong.quaHan, true), o("traSauTrongHan", d.tong.traSauTrongHan), o("thanhToanNgay", d.tong.thanhToanNgay), o("canTraLai", d.tong.canTraLai));
+    const o = (khoa: keyof typeof O_TONG_NO, so: number, cho = 0) => h("div", { "data-o-tong": khoa, "data-nhan-manh": khoa === "quaHan" && so > 0 ? "" : undefined },
+      h("dt", null, O_TONG_NO[khoa]), h("dd", null, vnd(so)), cho > 0 && h("dd", { class: "o-phu", "data-khoi": "cho-xac-nhan" }, cauChoXacNhan(vnd(cho))));
+    replaceChildren(tongEl, o("quaHan", t.quaHan, t.cho.quaHan), o("traSauTrongHan", t.traSauTrongHan, t.cho.traSauTrongHan), o("thanhToanNgay", t.thanhToanNgay, t.cho.thanhToanNgay), o("canTraLai", t.canTraLai));
   }
 
   function veLoc(d: Api.DoiTacNoResponse): void {
@@ -58,12 +66,20 @@ export function ganTheNo(): { mo: (partyId: string | null) => void; boSoCu: () =
         ? `${NHAN_LOC_NO[k]} (${d.khachLe.hang.length})${d.khachLe.no > 0 ? ` · ${vnd(d.khachLe.no)}` : ""}`
         : `${NHAN_LOC_NO[k]} (${d.doiTac.filter((b) => quaLocNo(k, b)).length})`;
       const b = h("button", { type: "button", class: "vien", "aria-pressed": String(loc === k), "data-loc-no": k }, chu);
-      b.addEventListener("click", () => { loc = k; soHien = BEN_MOI_LAN; veLoc(d); veDanhSach(); });
+      b.addEventListener("click", () => {
+        loc = k;
+        soHien = BEN_MOI_LAN;
+        veTong(d);
+        veLoc(d);
+        veDanhSach();
+        locEl.querySelector<HTMLElement>(`[data-loc-no="${k}"]`)?.focus(); // nút vừa bấm đã được vẽ lại: trả tiêu điểm về đúng nút đó
+      });
       return b;
     }));
   }
 
   const dongCho = (so: number): Child => (so > 0 ? h("span", { class: "o-phu", "data-khoi": "cho-xac-nhan" }, cauChoXacNhan(vnd(so))) : false);
+  const dongGiu = (so: number | undefined): Child => (so ? h("span", { class: "o-phu", "data-khoi": "nguoi-doi-tac-giu" }, cauNguoiDoiTacGiu(vnd(so))) : false);
   /** Huy hiệu «Quá hạn» (luôn có hình — không chỉ dựa vào màu). Bọc một lớp để huy hiệu giữ bề rộng theo chữ khi đứng trong cột chữ của dòng. */
   const huyHieuQuaHan = (chu: string): HTMLElement => h("span", null, h("span", { class: "huy-hieu", "data-tong": "do" }, icon("alertCircle", 14), chu));
 
@@ -72,27 +88,38 @@ export function ganTheNo(): { mo: (partyId: string | null) => void; boSoCu: () =
     const tim = timEl.value.trim();
     const d = du;
     // Không đối tác nào nợ: nói đúng câu của đặc tả, kể cả khi còn khách lẻ nợ (nhóm đó nằm sau nút lọc «Khách lẻ», có số đếm ngay trên nút).
+    thuTuEl.hidden = true;
     if (loc !== "khach_le" && d.doiTac.length === 0) { replaceChildren(dsEl, trangThaiHeThong("rong", { cau: CAU_KHONG_AI_NO })); return; }
     const hang = hangDangLoc(d).filter((b) => !tim || khopTen(b.ten, tim));
     if (hang.length === 0) { replaceChildren(dsEl, trangThaiHeThong("rong", { cau: tim ? `Không tìm thấy bên nào tên «${tim}».` : "Không có bên nào trong nhóm này." })); return; }
+    thuTuEl.hidden = hang.length < 2;
     const hien = hang.slice(0, soHien);
     const ds = dsDong(null, ...hien.map((b) => {
-      const nut = h("button", { type: "button", class: "dong scn-ben", "data-doi-tac": b.partyId },
-        h("span", { class: "dong-chu" }, h("strong", null, b.ten), b.quaHan > 0 ? huyHieuQuaHan(`${O_TONG_NO.quaHan} ${vnd(b.quaHan)}`) : false),
-        // Dòng «trong đó … chờ Kế toán xác nhận» đứng SAU con số nó nói tới (người đánh giá giao diện 24/12: «trong đó» chưa có gì để trỏ khi đứng trước tổng).
-        h("span", null, h("span", { "data-khoi": "cau-hang" }, cauHangNo(b, vnd)), dongCho(b.choXacNhan)));
+      // Hàng hai cột ở mọi khổ: tên bên trái, SỐ NỢ là một cột riêng thẳng mép phải; mọi chữ khác nằm ở dòng phụ bên dưới, kín bề ngang.
+      const [phuNo, ...phuKhac] = phuHangNo(b, vnd);
+      const nut = h("button", { type: "button", class: "dong", "data-hang-so": "", "data-doi-tac": b.partyId },
+        h("strong", null, b.ten),
+        h("span", { "data-so": "" }, h("span", { class: "visually-hidden" }, `${nhanNoDoiTac(0).nhan} `), vnd(b.no)),
+        h("span", { class: "dong-chu" }, b.quaHan > 0 ? huyHieuQuaHan(`${O_TONG_NO.quaHan} ${vnd(b.quaHan)}`) : false,
+          // «trong đó … chờ» là phần của SỐ NỢ nên đứng ngay sau số đơn, trước dòng «cần trả lại» (chiều ngược, không liên quan tới khoản chờ).
+          h("span", { class: "o-phu" }, phuNo), dongCho(b.choXacNhan), dongGiu(b.nguoiDoiTacGiu), ...phuKhac.map((x) => h("span", { class: "o-phu" }, x))));
       nut.addEventListener("click", () => chon(b.partyId));
       return nut;
     }));
     const con = hang.length - hien.length;
     const them = con > 0 && h("button", { type: "button", class: "nut", "data-cap": "phu" }, `Xem thêm ${Math.min(BEN_MOI_LAN, con)} bên`);
-    if (them) them.addEventListener("click", () => { soHien += BEN_MOI_LAN; veDanhSach(); });
+    if (them) them.addEventListener("click", () => {
+      const daHien = hien.length;
+      soHien += BEN_MOI_LAN;
+      veDanhSach();
+      dsEl.querySelectorAll<HTMLElement>("[data-doi-tac]")[daHien]?.focus(); // hàng đầu tiên vừa hiện thêm
+    });
     replaceChildren(dsEl, ds, them);
   }
 
   /** Liên kết mở đơn (mã đơn) và nút «Mở Phiếu»: trang đơn tự bật Phiếu công nợ một lần khi mang `phieu=1` (ADR-0271 Đ2). */
   const maDon = (d: Don): HTMLElement => h("a", { href: `/order?id=${encodeURIComponent(d.orderId)}` }, d.maDon);
-  const nutPhieu = (d: Don): HTMLElement => h("a", { class: "nut", "data-cap": "phu", href: `/order?phieu=1&id=${encodeURIComponent(d.orderId)}`, "data-mo-phieu": d.orderId }, NUT_MO_PHIEU);
+  const nutPhieu = (d: Don): HTMLElement => h("a", { class: "nut", "data-cap": "phu", href: `/order?phieu=1&id=${encodeURIComponent(d.orderId)}`, "data-mo-phieu": d.orderId, "aria-label": `${NUT_MO_PHIEU} ${d.maDon}` }, NUT_MO_PHIEU);
   /** Dòng phụ dưới mã đơn. `thayCot`: chữ này đã có cột riêng ở bảng rộng (từ 1040) nên bảng rộng ẩn nó đi. */
   function phuCuaDon(d: Don, thayCot: boolean): Child[] {
     const o = (chu: string, thay = false) => h("span", { class: "o-phu", "data-thay-cot": thay && thayCot ? "" : undefined }, chu);
@@ -112,10 +139,10 @@ export function ganTheNo(): { mo: (partyId: string | null) => void; boSoCu: () =
     const quay = h("button", { type: "button", class: "nut", "data-cap": "loi" }, "‹ Danh sách");
     quay.addEventListener("click", () => {
       if (daThemLichSu) history.back();
-      else { history.replaceState(null, "", HASH_THE_NO); mo(null); }
+      else { history.replaceState(null, "", hashTheNo(null)); mo(null); }
     });
     const dau = (ten: string | null): Child[] => [
-      h("header", { class: "khoi-dau" }, ten === null ? h("h2", { class: "visually-hidden" }, "Chi tiết") : h("h2", null, ten)),
+      h("header", { class: "khoi-dau" }, ten === null ? h("h2", { class: "visually-hidden" }, "Chi tiết") : h("h2", { tabindex: "-1" }, ten)),
       h("div", { class: "khoi-viec", "data-cho": "dau" }, quay),
     ];
     if (!b) {
@@ -126,11 +153,16 @@ export function ganTheNo(): { mo: (partyId: string | null) => void; boSoCu: () =
     const hien = b.don.slice(0, soDonHien);
     const con = b.don.length - hien.length;
     const them = con > 0 && h("button", { type: "button", class: "nut", "data-cap": "phu" }, `Xem thêm ${Math.min(DON_MOI_LAN, con)} đơn`);
-    if (them) them.addEventListener("click", () => { soDonHien += DON_MOI_LAN; veChiTiet(); });
+    if (them) them.addEventListener("click", () => {
+      const daHien = hien.length;
+      soDonHien += DON_MOI_LAN;
+      veChiTiet();
+      [...ctEl.querySelectorAll<HTMLElement>("[data-don-no]")].filter((x) => x.getClientRects().length > 0)[daHien]?.querySelector<HTMLElement>("a")?.focus();
+    });
     // Ô «Công nợ còn lại» của bảng: SỐ đứng trước để thẳng hàng với hai số cạnh nó; chữ chiều ngược và dòng khoản chờ nằm dưới con số chúng nói tới.
     const soConLai = (d: Don): Child[] => {
       const c = conLaiCuaDonNo(d.conLai);
-      return [vnd(c.soTien), d.conLai < 0 ? h("span", { class: "o-phu" }, c.nhan) : false, dongCho(d.choXacNhan)];
+      return [vnd(c.soTien), d.conLai < 0 ? h("span", { class: "o-phu" }, c.nhan) : false, dongCho(d.choXacNhan), dongGiu(d.nguoiDoiTacGiu)];
     };
     const bang = h("table", { class: "bang", "data-chu-phu": "xuong" },
       h("thead", null, h("tr", null,
@@ -144,16 +176,16 @@ export function ganTheNo(): { mo: (partyId: string | null) => void; boSoCu: () =
         h("td", { "data-so": "", "data-so-phieu": "da-thu" }, vnd(dongThu(d)[0]!.so), ...dongThu(d).slice(1).map((x) => h("span", { class: "o-phu", "data-khoi": x.khoa }, `${x.nhan} ${vnd(x.so)}`))),
         h("td", { "data-so": "", "data-so-phieu": "con-lai" }, ...soConLai(d)),
         h("td", null, nutPhieu(d))))));
-    // Khổ hẹp: mỗi đơn một dòng thẻ, «Công nợ còn lại» là số chính (đặc tả mục 2).
+    // Khổ hẹp: mỗi đơn một dòng thẻ, «Công nợ còn lại» là số chính (đặc tả mục 2) nên in đậm; ba số cùng thứ tự với bảng và với Phiếu.
     const the = dsDong({ "data-thay-bang": "" }, ...hien.map((d) => {
       const c = conLaiCuaDonNo(d.conLai);
       return h("div", { class: "dong", "data-don-no": d.orderId, "data-nut-xuong": "" }, // khối hẹp: phần chữ kín hàng, nút «Mở Phiếu» xuống dưới
         h("div", { class: "dong-chu" },
           h("span", null, maDon(d)), ...phuCuaDon(d, false),
-          cap(c.nhan, vnd(c.soTien), { kieu: "so", manh: true, thuoc: { "data-so-phieu": "con-lai" } }),
-          dongCho(d.choXacNhan),
           cap(TEN_SO_PHIEU.tong, vnd(d.tong), { kieu: "so", thuoc: { "data-so-phieu": "tong" } }),
-          ...dongThu(d).map((x) => cap(x.nhan, vnd(x.so), { kieu: "so", thuoc: { "data-so-phieu": x.khoa } }))),
+          ...dongThu(d).map((x) => cap(x.nhan, vnd(x.so), { kieu: "so", thuoc: { "data-so-phieu": x.khoa } })),
+          cap(c.nhan, vnd(c.soTien), { kieu: "so", manh: true, thuoc: { "data-so-phieu": "con-lai" } }),
+          dongCho(d.choXacNhan), dongGiu(d.nguoiDoiTacGiu)),
         nutPhieu(d));
     }));
     replaceChildren(ctEl, ...dau(b.ten),
@@ -183,6 +215,7 @@ export function ganTheNo(): { mo: (partyId: string | null) => void; boSoCu: () =
       // Lỗi của RIÊNG thẻ này: báo ngay trong khối đang mở, «Thử lại» chỉ tải lại thẻ (không tải lại trang — thẻ «Tiền đang giữ» giữ nguyên).
       replaceChildren(dangChon ? ctEl : dsEl, trangThaiHeThong("loi-may-chu", { loi: err instanceof ApiError ? err : null, thuLai: () => void tai() }));
       replaceChildren(locEl);
+      thuTuEl.hidden = true;
       tongKhuEl.hidden = true;
       timEl.hidden = true; // chưa có gì để tìm
       return;
@@ -193,25 +226,37 @@ export function ganTheNo(): { mo: (partyId: string | null) => void; boSoCu: () =
   }
 
   function chon(partyId: string): void {
-    history.pushState({ doiTacNo: partyId }, "", `${HASH_THE_NO}=${encodeURIComponent(partyId)}`);
+    history.pushState({ doiTacNo: partyId }, "", hashTheNo(partyId));
     daThemLichSu = true;
     mo(partyId);
     ctEl.scrollIntoView({ block: "nearest" });
   }
 
+  /** Chi tiết: tên đối tác. Danh sách: đúng hàng vừa rời; hàng đó không còn trên màn thì nút lọc đang chọn. */
+  function datTieuDiem(vuaRoi: string | null): void {
+    const hang = [...dsEl.querySelectorAll<HTMLElement>("[data-doi-tac]")].find((x) => x.dataset.doiTac === vuaRoi);
+    const dich = dangChon !== null ? ctEl.querySelector<HTMLElement>("h2") : hang ?? locEl.querySelector<HTMLElement>('[aria-pressed="true"]');
+    dich?.focus({ preventScroll: dangChon !== null });
+  }
+
   /** Mở thẻ ở danh sách (`null`) hoặc ở chi tiết một đối tác. Lần đầu thì tải; đang tải thì chỉ ghi nhớ chỗ cần mở. */
   function mo(partyId: string | null): void {
     if (partyId === null) daThemLichSu = false;
+    const truoc = dangChon;
+    // Mở hoặc quay lại thì phần đang có tiêu điểm bị ẩn: ghi nhớ để đặt lại. Tiêu điểm đang ở nơi khác (ví dụ người dùng vừa bấm tên thẻ) thì không giành.
+    const giuTieuDiem = partyId !== truoc && [dsKhuEl, ctEl].some((e) => e.contains(document.activeElement));
     if (partyId !== dangChon) soDonHien = DON_MOI_LAN;
     dangChon = partyId;
     dsKhuEl.hidden = partyId !== null;
     ctEl.hidden = partyId === null;
-    if (du) veBo();
-    else if (!dangTai) void tai();
+    if (du) {
+      veBo();
+      if (giuTieuDiem) datTieuDiem(truoc);
+    } else if (!dangTai) void tai();
   }
 
   timEl.addEventListener("input", () => { soHien = BEN_MOI_LAN; veDanhSach(); });
   /** Vừa ghi tiền ở thẻ kia (nút «Công ty trả»): bỏ số đã tải để lần mở thẻ tới đọc lại từ máy chủ. */
   const boSoCu = (): void => { du = null; };
-  return { mo, boSoCu };
+  return { mo, boSoCu, dangMo: () => dangChon };
 }

@@ -11,10 +11,10 @@ import { ApiError, api, type Api } from "./api";
 import { can, holdsPartner } from "../src/shared/permissions";
 import { CAU_CHUA_CO_DONG, NHAN_CAN_SOAT, NUT_DA_SOAT, cauTrangThaiSoat } from "../src/shared/tach-nhiem-vu";
 import {
-  BEN_MOI_LAN, CAU_DAN_THE, CAU_LECH, DON_MOI_LAN, NHAN_LOC, NHAN_XEP, TEN_NO_THEO_SO, TEN_NOP_TRUOC, TEN_NOP_TRUOC_NGAN, TEN_THE, cauSoDuCuaBen, cauSoDuRong, khoanSoDuCuaBen, khopTen, qua, xepBen,
+  BEN_MOI_LAN, CAU_DAN_THE, CAU_KHAC_THE, CAU_LECH, DON_MOI_LAN, NHAN_LOC, NHAN_XEP, TEN_NO_THEO_SO, TEN_NOP_TRUOC, TEN_NOP_TRUOC_NGAN, TEN_THE, cauSoDuCuaBen, cauSoDuRong, khoanSoDuCuaBen, khopTen, qua, xepBen,
   type LocSoCongNo, type TheSoCongNo, type XepSoCongNo,
 } from "../src/shared/so-cong-no-hien-thi";
-import { HASH_THE_NO, benTuHash, ganTheNo, laHashTheNo } from "./so-cong-no-the-no";
+import { benTuHash, ganTheNo, hashTheNo, laHashTheNo } from "./so-cong-no-the-no";
 import { ngayDayDu } from "../src/shared/vn-date";
 import { TEN_KHOAN_NOP } from "../src/shared/cong-no-dai-ly";
 import { nutCongTyTra } from "./cong-ty-tra";
@@ -66,6 +66,8 @@ if (!can(staff, "ledger.view")) {
   for (const k of THE) tabEl[k].textContent = TEN_THE[k];
   byId("scn-dan-giu").textContent = CAU_DAN_THE.giu;
   byId("scn-dan-no").textContent = CAU_DAN_THE.no;
+  if (coTheNo) byId("scn-khac-giu").textContent = CAU_KHAC_THE.giu; // không có thẻ kia thì không nhắc tới nó
+  byId("scn-khac-no").textContent = CAU_KHAC_THE.no;
   theEl.hidden = !coTheNo;
   const theNo = coTheNo ? ganTheNo() : null;
   let theDangMo: TheSoCongNo = "giu";
@@ -81,10 +83,10 @@ if (!can(staff, "ledger.view")) {
     if (t === "no") theNo?.mo(benTuHash(location.hash));
     if (lay) tabEl[t].focus();
   }
-  /** Người dùng chọn thẻ: thay địa chỉ tại chỗ (không thêm bước lịch sử cho việc đổi thẻ). Về «Tiền đang giữ» thì bỏ `#…` của thẻ kia; bên đang mở ở thẻ này giữ nguyên. */
+  /** Người dùng chọn thẻ: thay địa chỉ tại chỗ (không thêm bước lịch sử cho việc đổi thẻ). Quay lại thẻ «Đối tác nợ» thì mở đúng đối tác đang xem dở; bấm thẻ lúc đang ở chi tiết của chính nó thì về danh sách. Về «Tiền đang giữ» thì bỏ `#…` của thẻ kia; bên đang mở ở thẻ này giữ nguyên. */
   function chonThe(t: TheSoCongNo, lay = false): void {
     if (t === theDangMo && !(t === "no" && benTuHash(location.hash))) { if (lay) tabEl[t].focus(); return; }
-    history.replaceState(null, "", t === "no" ? HASH_THE_NO : dangChon ? `#ben=${encodeURIComponent(dangChon)}` : location.pathname + location.search);
+    history.replaceState(null, "", t === "no" ? hashTheNo(t === theDangMo ? null : theNo?.dangMo() ?? null) : dangChon ? `#ben=${encodeURIComponent(dangChon)}` : location.pathname + location.search);
     hienThe(t, lay);
   }
   THE.forEach((k, i) => {

@@ -107,7 +107,7 @@ test("Ví dụ 1, 8 — hai đơn (thanh toán ngay chưa trả; trả sau đã 
   const h = hangCua(r);
   assert.deepEqual([h.soDon, h.no, h.traSau, h.thanhToanNgay, h.quaHan, h.canTraLai, h.choXacNhan], [2, GIA_ZB1 + GIA_ZA1 - 400_000, GIA_ZA1 - 400_000, GIA_ZB1, 0, 0, 0]);
   assert.equal(h.ngayDiGanNhat, inDays(2), "ngày đi gần nhất = ngày đi sớm nhất trong hai đơn");
-  assert.deepEqual(r.json.tong, { quaHan: 0, traSauTrongHan: GIA_ZA1 - 400_000, thanhToanNgay: GIA_ZB1, canTraLai: 0 });
+  assert.deepEqual(r.json.tong, { quaHan: 0, traSauTrongHan: GIA_ZA1 - 400_000, thanhToanNgay: GIA_ZB1, canTraLai: 0, cho: { quaHan: 0, traSauTrongHan: 0, thanhToanNgay: 0 } });
   // Số của từng đơn bằng Phiếu công nợ của đơn đó…
   const conThu = await w.call("POST", "/api/ledger/balances", { as: ACC, body: { orderIds: [ngay, sau] } });
   assert.equal(conThu.status, 200, conThu.text);
@@ -147,7 +147,7 @@ test("Quá hạn — đơn trả sau đã hết ân hạn còn nợ: vào ô «Q
   w.sqlite.prepare("UPDATE order_service SET depart_date = ? WHERE order_id = ?").run(inDays(-30), ngay);
   datQuaHan(w.sqlite, sau);
   const r = await doc(w);
-  assert.deepEqual(r.json.tong, { quaHan: GIA_ZA1, traSauTrongHan: 0, thanhToanNgay: GIA_ZB1, canTraLai: 0 });
+  assert.deepEqual(r.json.tong, { quaHan: GIA_ZA1, traSauTrongHan: 0, thanhToanNgay: GIA_ZB1, canTraLai: 0, cho: { quaHan: 0, traSauTrongHan: 0, thanhToanNgay: 0 } });
   const h = hangCua(r);
   assert.deepEqual([h.quaHan, h.traSau, h.no], [GIA_ZA1, GIA_ZA1, GIA_ZA1 + GIA_ZB1]);
   assert.deepEqual((h.don as any[]).map((d) => [d.orderId, d.quaHan]), [[sau, true], [ngay, false]], "đơn quá hạn đứng đầu hàng");
@@ -182,16 +182,16 @@ test("Khách lẻ — bên đặt chỉ mang loại «Khách lẻ» nằm riêng
   const benLe = String(w.q("SELECT booker_party_id FROM orders WHERE id = ?", le)[0].booker_party_id);
   const r = await doc(w);
   assert.deepEqual((r.json.doiTac as any[]).map((h) => h.partyId), [BEN], "khách lẻ không nằm trong danh sách đối tác");
-  assert.deepEqual(r.json.tong, { quaHan: 0, traSauTrongHan: 0, thanhToanNgay: GIA_ZB1, canTraLai: 0 }, "bốn ô tổng chỉ của đối tác");
+  assert.deepEqual(r.json.tong, { quaHan: 0, traSauTrongHan: 0, thanhToanNgay: GIA_ZB1, canTraLai: 0, cho: { quaHan: 0, traSauTrongHan: 0, thanhToanNgay: 0 } }, "bốn ô tổng chỉ của đối tác");
   const p = await phieu(w, le);
-  assert.deepEqual([r.json.khachLe.no, r.json.khachLe.canTraLai, (r.json.khachLe.hang as any[]).map((h) => [h.partyId, h.no, h.don[0].orderId])], [p.conLai, 0, [[benLe, p.conLai, le]]]);
+  assert.deepEqual([r.json.khachLe.tong.thanhToanNgay, r.json.khachLe.tong.canTraLai, (r.json.khachLe.hang as any[]).map((h) => [h.partyId, h.no, h.don[0].orderId])], [p.conLai, 0, [[benLe, p.conLai, le]]]);
   assert.equal(p.conLai, 600_000);
   // Sửa sau lượt kiểm kế hoạch (điểm 2): bên đó mang THÊM một loại đối tác khác — kể cả loại không nằm trong danh sách được hưởng (tài xế đối tác) — thì thôi là «chỉ Khách lẻ»:
   // về danh sách đối tác và cộng vào ô tổng. Vị từ phí đưa đón (cách cũ) vẫn coi bên này là khách lẻ.
   w.sqlite.prepare("INSERT INTO pty_party_role (id, party_id, role_type_code, valid_from_date, created_at, updated_at) VALUES ('r-le-them-loai', ?, 'DRIVER_EXTERNAL', '2026-01-01', '2026-12-01T00:00:00.000Z', '2026-12-01T00:00:00.000Z')").run(benLe);
   const r2 = await doc(w);
   assert.deepEqual((r2.json.doiTac as any[]).map((h) => h.partyId).sort(), [BEN, benLe].sort(), "mang thêm loại đối tác khác ⇒ nằm ở danh sách đối tác");
-  assert.deepEqual([r2.json.khachLe.no, (r2.json.khachLe.hang as any[]).length], [0, 0]);
+  assert.deepEqual([r2.json.khachLe.tong.thanhToanNgay, (r2.json.khachLe.hang as any[]).length], [0, 0]);
   assert.equal(r2.json.tong.thanhToanNgay, GIA_ZB1 + 600_000, "và cộng vào ô tổng của đối tác");
 });
 

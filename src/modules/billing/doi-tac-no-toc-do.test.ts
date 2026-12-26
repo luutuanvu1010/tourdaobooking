@@ -94,8 +94,8 @@ test("V4 — tốc độ: 500 đơn đối tác còn nợ (cùng 50 đơn khách
   const kq = lan.reduce((a, b) => (b.ms < a.ms ? b : a));
   assert.equal(soDonHien(kq.json), soHien, "550 đơn hiện: 500 của đối tác + 50 của khách lẻ");
   assert.equal(kq.json.doiTac.length, SO_DOI_TAC);
-  assert.deepEqual(kq.json.tong, { quaHan: 100 * 600_000, traSauTrongHan: 100 * 600_000, thanhToanNgay: 300 * 600_000, canTraLai: 0 }, "bốn ô tổng: 100 quá hạn, 100 trả sau trong hạn, 300 thanh toán ngay");
-  assert.equal(kq.json.khachLe.no, 50 * 600_000);
+  assert.deepEqual(kq.json.tong, { quaHan: 100 * 600_000, traSauTrongHan: 100 * 600_000, thanhToanNgay: 300 * 600_000, canTraLai: 0, cho: { quaHan: 0, traSauTrongHan: 0, thanhToanNgay: 0 } }, "bốn ô tổng: 100 quá hạn, 100 trả sau trong hạn, 300 thanh toán ngay");
+  assert.equal(kq.json.khachLe.tong.thanhToanNgay, 50 * 600_000);
   console.log(`# V4 đo: ${kq.ms.toFixed(0)} ms (nhanh nhất trong 3 lần; các lần: ${lan.map((x) => x.ms.toFixed(0)).join(", ")} ms) cho ${soHien} đơn hiện / 750 đơn phải tính; ${kq.soCau} câu truy vấn (tải 100 đơn: ${kqNho.soCau} câu, ${kqNho.ms.toFixed(0)} ms)`);
   assert.ok(kq.ms <= TRAN_MS, `route mất ${kq.ms.toFixed(0)} ms cho ${soHien} đơn — trần của đặc tả là ${TRAN_MS} ms`);
   assert.equal(kq.soCau, kqNho.soCau, "gấp năm số đơn mà số câu truy vấn không đổi — không có vòng lặp câu đọc theo từng đơn");

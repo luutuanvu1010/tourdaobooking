@@ -2,14 +2,15 @@
 // KHÔNG tính tiền của đơn: ba số (Tổng công nợ, Đã thu, Công nợ còn lại) do hàm «Công nợ đại lý» (cong-no-dai-ly.ts) tính, tệp này chỉ CỘNG theo bên đặt và xếp thứ tự.
 // «Quá hạn» dùng CHÍNH hàm `quaHan` của màn Hạn mức trả sau (src/shared/tra-sau.ts — hết ân hạn còn nợ), không viết luật thứ hai. Không I/O; import kèm đuôi .ts (bài kiểm
 // cạnh tệp nạp thẳng bằng Node).
-import type { DoiTacNoDonDto, DoiTacNoHangDto, DoiTacNoResponse } from "../../shared/contracts.ts";
+import type { DoiTacNoDonDto, DoiTacNoHangDto, DoiTacNoResponse, DoiTacNoTongDto } from "../../shared/contracts.ts";
 import { quaHan } from "../../shared/tra-sau.ts";
 import { vnToday } from "../../shared/vn-date.ts";
 
 /**
  * Một đơn «được tính» đã kèm số của Phiếu. `phieu` null = đơn không có Phiếu công nợ (không phải đơn đại lý, hoặc chưa tính được tiền) ⇒ bỏ, không đoán số.
  * `daTraLai` = Tour Đảo đã trả lại đối tác (chỉ đơn theo cách ghi sổ mới sau bước chốt, ADR-0283 Đ7; đơn khác 0): Công nợ còn lại = Tổng − Đã thu + số này.
- * `choKeToan` = khoản nộp của đối tác, cộng tiền mặt nhân viên đã thu hộ (ADR-0287), đang chờ Kế toán xác nhận. `hanTra` / `hetAnHan`: mốc ISO UTC của đơn Trả sau (trống khi chưa có hạn).
+ * `choKeToan` = khoản nộp của đối tác, khoản «Công ty thu» chờ đối chiếu và tiền mặt nhân viên đã thu hộ (ADR-0287), đang chờ Kế toán xác nhận.
+ * `nguoiDoiTacGiu` = tiền khách mà người của đối tác (không phải chính bên đặt) đang giữ, chưa nộp về Công ty (`KetQuaCongNo.phiaDoiTacGiu`, bản vá L1): đơn vẫn nợ đủ. `hanTra` / `hetAnHan`: mốc ISO UTC của đơn Trả sau (trống khi chưa có hạn).
  */
 export interface DonDoiTacNo {
   orderId: string; maDon: string; partyId: string; ngayDi: string | null;
@@ -19,7 +20,7 @@ export interface DonDoiTacNo {
   chiKhachLe: boolean;
   traSau: boolean; hanTra: string | null; hetAnHan: string | null;
   phieu: { tong: number; daThu: number; daTraLai: number; conLai: number; thieuMuc: boolean } | null;
-  choKeToan: number;
+  choKeToan: number; nguoiDoiTacGiu: number;
 }
 
 /**
@@ -49,6 +50,7 @@ function hangCua(partyId: string, ten: string, don: DoiTacNoDonDto[], homNay: st
     thanhToanNgay: cong(duong.filter((d) => !d.traSau), (d) => d.conLai),
     quaHan: cong(duong.filter((d) => d.quaHan), (d) => d.conLai),
     choXacNhan: cong(don, (d) => d.choXacNhan),
+    nguoiDoiTacGiu: cong(don, (d) => d.nguoiDoiTacGiu ?? 0),
     ngayDiGanNhat: ngayDiGanNhat(don, homNay),
     don: xep,
   };
@@ -73,6 +75,7 @@ export function gomDoiTacNo(v: { don: readonly DonDoiTacNo[]; ten: (partyId: str
       quaHan: d.traSau && quaHan({ hanTra: d.hanTra, hetAnHan: d.hetAnHan, bayGio: v.bayGio, no: Math.max(0, conLai) }),
       // «trong đó … chờ Kế toán xác nhận» là một PHẦN của số còn lại ⇒ không vượt số còn lại; đơn Tour Đảo cần trả lại: 0.
       choXacNhan: Math.min(Math.max(0, d.choKeToan), Math.max(0, conLai)),
+      ...(d.nguoiDoiTacGiu > 0 ? { nguoiDoiTacGiu: d.nguoiDoiTacGiu } : {}),
       thieuMuc,
     };
     theoBen.set(d.partyId, [...(theoBen.get(d.partyId) ?? []), dto]);
@@ -82,14 +85,17 @@ export function gomDoiTacNo(v: { don: readonly DonDoiTacNo[]; ten: (partyId: str
   const doiTac = hang.filter((h) => !khachLe.has(h.partyId));
   const le = hang.filter((h) => khachLe.has(h.partyId));
   const cong = (ds: readonly DoiTacNoHangDto[], lay: (h: DoiTacNoHangDto) => number): number => ds.reduce((t, h) => t + lay(h), 0);
-  return {
-    tong: {
-      quaHan: cong(doiTac, (h) => h.quaHan),
-      traSauTrongHan: cong(doiTac, (h) => h.traSau - h.quaHan),
-      thanhToanNgay: cong(doiTac, (h) => h.thanhToanNgay),
-      canTraLai: cong(doiTac, (h) => h.canTraLai),
-    },
-    doiTac,
-    khachLe: { no: cong(le, (h) => h.no), canTraLai: cong(le, (h) => h.canTraLai), hang: le },
+  /** Bốn ô tổng của một nhóm; `cho` = phần đang chờ Kế toán xác nhận nằm trong từng ô nợ (cộng từ phần chờ đã cắt của từng đơn nên không vượt ô). */
+  const tongCua = (ds: readonly DoiTacNoHangDto[]): DoiTacNoTongDto => {
+    const don = ds.flatMap((h) => h.don);
+    const cho = (loc: (d: DoiTacNoDonDto) => boolean): number => don.filter(loc).reduce((t, d) => t + d.choXacNhan, 0);
+    return {
+      quaHan: cong(ds, (h) => h.quaHan),
+      traSauTrongHan: cong(ds, (h) => h.traSau - h.quaHan),
+      thanhToanNgay: cong(ds, (h) => h.thanhToanNgay),
+      canTraLai: cong(ds, (h) => h.canTraLai),
+      cho: { quaHan: cho((d) => d.quaHan), traSauTrongHan: cho((d) => d.traSau && !d.quaHan), thanhToanNgay: cho((d) => !d.traSau) },
+    };
   };
+  return { tong: tongCua(doiTac), doiTac, khachLe: { no: cong(le, (h) => h.no), tong: tongCua(le), hang: le } };
 }

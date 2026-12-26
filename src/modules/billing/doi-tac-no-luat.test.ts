@@ -13,7 +13,7 @@ let seq = 0;
 /** Một đơn đã có Phiếu: mặc định Thanh toán ngay, đi 30/12, chưa trả gì. */
 function don(partyId: string, tong: number, daThu = 0, them: Partial<DonDoiTacNo> = {}): DonDoiTacNo {
   const n = ++seq;
-  return { orderId: `don-${n}`, maDon: `TD-${String(n).padStart(4, "0")}`, partyId, ngayDi: "2026-12-30", nguoiLapId: `nv-${n}`, chiKhachLe: false, traSau: false, hanTra: null, hetAnHan: null, phieu: { tong, daThu, daTraLai: 0, conLai: tong - daThu, thieuMuc: false }, choKeToan: 0, ...them };
+  return { orderId: `don-${n}`, maDon: `TD-${String(n).padStart(4, "0")}`, partyId, ngayDi: "2026-12-30", nguoiLapId: `nv-${n}`, chiKhachLe: false, traSau: false, hanTra: null, hetAnHan: null, phieu: { tong, daThu, daTraLai: 0, conLai: tong - daThu, thieuMuc: false }, choKeToan: 0, nguoiDoiTacGiu: 0, ...them };
 }
 const TEN: Record<string, string> = { A: "Đại lý A", B: "Đại lý B", X: "Đại lý X", Y: "Đại lý Y", Z: "Đại lý Z", L: "Khách Lẻ L" };
 /** `khachLe`: các bên đặt chỉ mang loại «Khách lẻ» (cờ `chiKhachLe` của từng đơn — máy chủ đọc từ vai đang mở của bên đặt). */
@@ -41,7 +41,7 @@ test("Ví dụ 3 — chiều ngược: đơn đã thu vượt số phải trả 
   const b = r.doiTac[0]!;
   assert.deepEqual([b.no, b.canTraLai, b.soDon], [0, 50_000, 1]);
   assert.equal(b.don[0]!.conLai, -50_000);
-  assert.deepEqual(r.tong, { quaHan: 0, traSauTrongHan: 0, thanhToanNgay: 0, canTraLai: 50_000 });
+  assert.deepEqual(r.tong, { quaHan: 0, traSauTrongHan: 0, thanhToanNgay: 0, canTraLai: 50_000, cho: { quaHan: 0, traSauTrongHan: 0, thanhToanNgay: 0 } });
 });
 
 test("Ví dụ 4 — không tự trừ giữa các đơn: hàng của B ghi cả hai «Đối tác nợ Tour Đảo 300.000 ₫ · Tour Đảo cần trả lại đối tác 50.000 ₫»", () => {
@@ -50,7 +50,7 @@ test("Ví dụ 4 — không tự trừ giữa các đơn: hàng của B ghi cả
 });
 
 test("Ví dụ 5 — bốn ô tổng của A và B: quá hạn 0 · trả sau trong hạn 450.000 · thanh toán ngay chưa trả 1.297.500 · cần trả lại 50.000", () => {
-  assert.deepEqual(gom([...viDu1(), ...viDu34()]).tong, { quaHan: 0, traSauTrongHan: 450_000, thanhToanNgay: 1_297_500, canTraLai: 50_000 });
+  assert.deepEqual(gom([...viDu1(), ...viDu34()]).tong, { quaHan: 0, traSauTrongHan: 450_000, thanhToanNgay: 1_297_500, canTraLai: 50_000, cho: { quaHan: 0, traSauTrongHan: 0, thanhToanNgay: 0 } });
 });
 
 test("Ví dụ 6 — khoản chờ: đơn vẫn ghi còn 997.500, kèm «trong đó 997.500 ₫ chờ Kế toán xác nhận»; hàng mang cùng số để lọc «Có khoản chờ»", () => {
@@ -69,7 +69,7 @@ test("Ví dụ 7 — thứ tự mặc định: X (có đơn quá hạn) → Y (�
     don("X", 300_000, 0, { ...quaHan, ngayDi: "2027-01-15" }),
   ]);
   assert.deepEqual(r.doiTac.map((h) => h.partyId), ["X", "Y", "Z"]);
-  assert.deepEqual(r.tong, { quaHan: 300_000, traSauTrongHan: 5_000_000, thanhToanNgay: 997_500, canTraLai: 0 });
+  assert.deepEqual(r.tong, { quaHan: 300_000, traSauTrongHan: 5_000_000, thanhToanNgay: 997_500, canTraLai: 0, cho: { quaHan: 0, traSauTrongHan: 0, thanhToanNgay: 0 } });
   assert.deepEqual([r.doiTac[0]!.quaHan, r.doiTac[0]!.don[0]!.quaHan], [300_000, true]);
 });
 
@@ -126,8 +126,8 @@ test("Đầu ra cho màn KHÔNG mang mã người lập (chỉ là dữ liệu n
 test("Khách lẻ tách riêng: không vào bốn ô tổng của đối tác, không vào danh sách đối tác; có tổng riêng", () => {
   const r = gom([...viDu1(), don("L", 600_000), don("L", 200_000, 250_000)], ["L"]);
   assert.deepEqual(r.doiTac.map((h) => h.partyId), ["A"]);
-  assert.deepEqual(r.tong, { quaHan: 0, traSauTrongHan: 450_000, thanhToanNgay: 997_500, canTraLai: 0 }, "bốn ô tổng chỉ của đối tác");
-  assert.deepEqual([r.khachLe.no, r.khachLe.canTraLai, r.khachLe.hang.map((h) => [h.partyId, h.no, h.canTraLai, h.soDon])], [600_000, 50_000, [["L", 600_000, 50_000, 2]]]);
+  assert.deepEqual(r.tong, { quaHan: 0, traSauTrongHan: 450_000, thanhToanNgay: 997_500, canTraLai: 0, cho: { quaHan: 0, traSauTrongHan: 0, thanhToanNgay: 0 } }, "bốn ô tổng chỉ của đối tác");
+  assert.deepEqual([r.khachLe.tong.thanhToanNgay, r.khachLe.tong.canTraLai, r.khachLe.hang.map((h) => [h.partyId, h.no, h.canTraLai, h.soDon])], [600_000, 50_000, [["L", 600_000, 50_000, 2]]]);
 });
 
 test("Đơn không có Phiếu bị bỏ (không đoán số); đơn có Công nợ còn lại bằng 0 không hiện; bên không còn đơn nào thì không có hàng", () => {
@@ -142,13 +142,13 @@ test("Quá hạn theo ĐÚNG hàm của màn Hạn mức trả sau: đã qua h�
     don("A", 400_000, 0, { ngayDi: "2026-01-01" }), // thanh toán ngay, ngày đi đã qua lâu
     don("A", 800_000, 0, quaHan),
   ]);
-  assert.deepEqual(r.tong, { quaHan: 800_000, traSauTrongHan: 300_000, thanhToanNgay: 400_000, canTraLai: 0 });
+  assert.deepEqual(r.tong, { quaHan: 800_000, traSauTrongHan: 300_000, thanhToanNgay: 400_000, canTraLai: 0, cho: { quaHan: 0, traSauTrongHan: 0, thanhToanNgay: 0 } });
   assert.deepEqual(r.doiTac[0]!.don.filter((d) => d.quaHan).map((d) => d.conLai), [800_000]);
 });
 
 test("Đơn mà Tour Đảo cần trả lại không bao giờ là «quá hạn», dù là đơn trả sau đã hết ân hạn", () => {
   const r = gom([don("A", 950_000, 1_000_000, quaHan)]);
-  assert.deepEqual(r.tong, { quaHan: 0, traSauTrongHan: 0, thanhToanNgay: 0, canTraLai: 50_000 });
+  assert.deepEqual(r.tong, { quaHan: 0, traSauTrongHan: 0, thanhToanNgay: 0, canTraLai: 50_000, cho: { quaHan: 0, traSauTrongHan: 0, thanhToanNgay: 0 } });
   assert.equal(r.doiTac[0]!.don[0]!.quaHan, false);
 });
 
@@ -173,11 +173,17 @@ test("Trong một hàng: đơn quá hạn trước, rồi ngày đi sớm trư�
 });
 
 test("Không đơn nào ⇒ danh sách rỗng, bốn ô tổng bằng 0", () => {
-  assert.deepEqual(gom([]), { tong: { quaHan: 0, traSauTrongHan: 0, thanhToanNgay: 0, canTraLai: 0 }, doiTac: [], khachLe: { no: 0, canTraLai: 0, hang: [] } });
+  assert.deepEqual(gom([]), { tong: { quaHan: 0, traSauTrongHan: 0, thanhToanNgay: 0, canTraLai: 0, cho: { quaHan: 0, traSauTrongHan: 0, thanhToanNgay: 0 } }, doiTac: [], khachLe: { no: 0, tong: { quaHan: 0, traSauTrongHan: 0, thanhToanNgay: 0, canTraLai: 0, cho: { quaHan: 0, traSauTrongHan: 0, thanhToanNgay: 0 } }, hang: [] } });
 });
 
 test("đơn theo cách ghi sổ mới sau bước chốt: «đã trả lại» đi theo đơn khi khác 0, đơn khác thì không có khoá đó", () => {
   const a = gom([{ ...don("A", 950_000), phieu: { tong: 950_000, daThu: 1_000_000, daTraLai: 20_000, conLai: -30_000, thieuMuc: false } }, don("A", 300_000)]).doiTac[0]!;
   assert.deepEqual([a.no, a.canTraLai], [300_000, 30_000]);
   assert.deepEqual(a.don.map((d) => [d.conLai, d.daTraLai, "daTraLai" in d]).sort(), [[-30_000, 20_000, true], [300_000, undefined, false]].sort());
+});
+
+test("phần chờ Kế toán nằm TRONG từng ô nợ, chia theo loại đơn; khách lẻ có bốn ô riêng", () => {
+  const r = gom([don("A", 300_000, 0, { choKeToan: 100_000 }), don("A", 500_000, 0, { ...traSau, choKeToan: 900_000 }), don("X", 200_000, 0, { ...quaHan, choKeToan: 50_000 }), don("L", 80_000, 0, { choKeToan: 80_000 })], ["L"]);
+  assert.deepEqual(r.tong, { quaHan: 200_000, traSauTrongHan: 500_000, thanhToanNgay: 300_000, canTraLai: 0, cho: { quaHan: 50_000, traSauTrongHan: 500_000, thanhToanNgay: 100_000 } });
+  assert.deepEqual(r.khachLe.tong, { quaHan: 0, traSauTrongHan: 0, thanhToanNgay: 80_000, canTraLai: 0, cho: { quaHan: 0, traSauTrongHan: 0, thanhToanNgay: 80_000 } });
 });

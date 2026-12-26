@@ -5,7 +5,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 // tệp .mjs không có khai kiểu; typecheck không phủ *.test.ts
 import {
-  ADM, BEN, HDV, KT, KT2, ORG, SUP, capHanMuc, datMocSo, dauSo, dichVuDau, donA, donB, dongSo, dung, dvCoPhi, dvMau, ghiNop, ghiThay, huyKhoanThu, khoanCuoi, manHanMuc, ngayVN, nopThang, nopVaXacNhan, phuTrach,
+  ADM, BEN, DT, HDV, KT, KT2, ORG, QL, SUP, capHanMuc, datMocSo, dauSo, dichVuDau, donA, donB, donC, dongSo, dung, dvCoPhi, dvMau, ghiNop, ghiThay, huyKhoanThu, khoanCuoi, manHanMuc, ngayVN, nopThang, nopVaXacNhan, phuTrach,
   suaSoKhach, thu, xacNhanNop, xacNhanTienMat,
 } from "../tests/audit/cua-ve-han-muc-khung.mjs";
 import { docThe, hangCua, theKhopPhieu } from "../tests/audit/the-doi-tac-no-khop-phieu.mjs";
@@ -105,7 +105,7 @@ test("một đối tác lẫn đơn cũ và đơn mới, có đơn nợ, có đ�
   const the = await theKhopPhieu(w);
   assert.deepEqual(tom(hangCua(the, BEN)), { soDon: 4, no: 997_500 + 600_000 + 897_500, canTraLai: 498_750, choXacNhan: 0 });
   assert.deepEqual(tom(hangCua(the, ORG)), { soDon: 1, no: 997_500, canTraLai: 0, choXacNhan: 0 });
-  assert.deepEqual(the.tong, { quaHan: 0, traSauTrongHan: 0, thanhToanNgay: 2_495_000 + 997_500, canTraLai: 498_750 });
+  assert.deepEqual(the.tong, { quaHan: 0, traSauTrongHan: 0, thanhToanNgay: 2_495_000 + 997_500, canTraLai: 498_750, cho: { quaHan: 0, traSauTrongHan: 0, thanhToanNgay: 0 } });
   // Huỷ đơn mới, đơn cũ; xoá đơn của tổ chức: rời thẻ, các đơn khác không đổi số.
   for (const id of [cu, moi1]) ok(await w.call("POST", `/api/orders/${id}/status`, { as: ADM, body: { status: "cancelled", lyDo: "KHACH_DOI_Y" } }));
   ok(await w.call("POST", `/api/orders/${khac}/xoa`, { as: SUP, body: { lyDo: "Xoá thử để kiểm thẻ Đối tác nợ" } }));
@@ -182,4 +182,53 @@ test("đơn CŨ thu dư: trước bước chốt hai thẻ trái chiều (đặc
   ok(await nopThang(w, id, 1_050_000));
   const h = hangCua(await theKhopPhieu(w), BEN)!;
   assert.deepEqual([h.no, h.canTraLai], [0, 52_500], "đối tác nộp trọn tiền khách, chưa trừ hoa hồng");
+});
+
+test("«Công ty thu» do đối tác khai, chờ đối chiếu: nợ vẫn đủ, phần chờ ghi trên đơn, trên hàng và ở ô tổng; cộng với khoản nộp chờ không đếm trùng, không vượt số còn nợ; Kế toán xác nhận thì hết chờ", async () => {
+  const w = await dung();
+  const id = await donA(w);
+  ok(await thu(w, id, DT, 300_000, "cong_ty"), 201);
+  let the = await theKhopPhieu(w);
+  assert.deepEqual(tom(hangCua(the, BEN)), { soDon: 1, no: 997_500, canTraLai: 0, choXacNhan: 300_000 });
+  assert.deepEqual([the.tong.thanhToanNgay, the.tong.cho], [997_500, { quaHan: 0, traSauTrongHan: 0, thanhToanNgay: 300_000 }]);
+  ok(await ghiNop(w, id, 200_000), 201);
+  the = await theKhopPhieu(w);
+  assert.equal(hangCua(the, BEN)!.choXacNhan, 500_000, "300.000 Công ty thu + 200.000 khoản nộp, mỗi khoản một lần");
+  const khac = await donA(w);
+  ok(await thu(w, khac, DT, 1_050_000, "cong_ty"), 201);
+  the = await theKhopPhieu(w);
+  assert.equal(hangCua(the, BEN)!.don.find((d: any) => d.orderId === khac).choXacNhan, 997_500, "khai 1.050.000 nhưng đơn chỉ còn nợ 997.500");
+  assert.equal(the.tong.cho.thanhToanNgay, 1_497_500);
+  ok(await w.call("POST", `/api/ledger/company-receipts/${khoanThu(w, khac)}/confirm`, { as: KT, body: {} }));
+  const sau = hangCua(await theKhopPhieu(w), BEN)!.don.find((d: any) => d.orderId === khac);
+  assert.deepEqual([sau.conLai, sau.choXacNhan], [-52_500, 0], "xác nhận xong: vào «Đã thu», hết chờ");
+});
+
+test("người của tổ chức khai «Công ty thu» còn chờ: chỉ tính là chờ, không tính thêm là đang giữ (không đếm hai lần)", async () => {
+  const w = await dung();
+  const id = await donC(w);
+  ok(await thu(w, id, QL, 400_000, "cong_ty"), 201);
+  const h = hangCua(await theKhopPhieu(w), ORG)!;
+  assert.deepEqual([h.no, h.choXacNhan, h.nguoiDoiTacGiu], [997_500, 400_000, 0]);
+});
+
+test("người của tổ chức đối tác đang giữ tiền khách: tổ chức vẫn nợ đủ, đơn và hàng ghi số tiền đang ở người của đối tác, không tên không mã người đó; họ nộp về Công ty thì ghi chú hết", async () => {
+  const w = await dung();
+  const id = await donC(w);
+  ok(await thu(w, id, QL, 500_000, "toi"), 201);
+  const r = await w.call("GET", "/api/ledger/doi-tac-no", { as: KT });
+  let h = hangCua(await theKhopPhieu(w), ORG)!;
+  assert.deepEqual([h.no, h.choXacNhan, h.nguoiDoiTacGiu, h.don[0].nguoiDoiTacGiu], [997_500, 0, 500_000, 500_000]);
+  assert.ok(!r.text.includes(QL) && !r.text.includes("Quang Quản Lý"), "thân không mang mã hay tên người đang giữ tiền");
+  ok(await nopThang(w, id, 500_000, `pty-${QL}`), 201);
+  h = hangCua(await theKhopPhieu(w), ORG)!;
+  assert.deepEqual([h.no, h.nguoiDoiTacGiu, "nguoiDoiTacGiu" in h.don[0]], [497_500, 0, false]);
+});
+
+test("đơn không có ai phía đối tác giữ tiền thì không có ghi chú đó, kể cả khi hướng dẫn viên của Tour Đảo đang giữ tiền mặt", async () => {
+  const w = await dung();
+  const id = await donB(w, {}, [dvHomNay()]);
+  phuTrach(w, id);
+  ok(await thu(w, id, HDV, 100_000, "toi"), 201);
+  assert.equal(hangCua(await theKhopPhieu(w), BEN)!.nguoiDoiTacGiu, 0);
 });

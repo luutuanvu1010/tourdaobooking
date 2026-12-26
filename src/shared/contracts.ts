@@ -3257,14 +3257,15 @@ export interface MocSoLuongADto { ngay: string | null; tuLuc: string | null }
  * Một đơn của thẻ «Đối tác nợ» (màn Sổ công nợ — đặc tả docs/superpowers/specs/2026-12-24-man-tong-no-doi-tac.md). Ba số `tong`, `daThu`, `conLai` là ĐÚNG ba số của Phiếu
  * công nợ (hàm «Công nợ đại lý» của billing — không cách tính thứ hai); `conLai` giữ dấu: âm = Tour Đảo cần trả lại đối tác. Đơn đang ở Thùng rác KHÔNG có trong thẻ (số tính
  * từ đơn đi theo đơn — ADR-0165 Đ2, ADR-0238 Đ4). `hanTra` (ISO UTC) chỉ đơn Trả sau đã có hạn; `quaHan` = đã HẾT ÂN HẠN còn nợ (cùng hàm `quaHan` của màn Hạn mức trả sau —
- * đơn Thanh toán ngay không bao giờ «quá hạn»). `choXacNhan` = phần «Công nợ còn lại» đang chờ Kế toán xác nhận: khoản nộp của đối tác và tiền mặt nhân viên thu hộ (ADR-0287), không vượt số còn lại.
+ * đơn Thanh toán ngay không bao giờ «quá hạn»). `choXacNhan` = phần «Công nợ còn lại» đang chờ Kế toán xác nhận: khoản nộp của đối tác, khoản «Công ty thu» chờ đối chiếu và tiền mặt nhân viên thu hộ (ADR-0287), không vượt số còn lại.
+ * `nguoiDoiTacGiu` = tiền khách người của đối tác đang giữ, chưa nộp về Công ty; chỉ có khi khác 0, KHÔNG kèm tên hay mã người giữ.
  * `daTraLai` = «Tour Đảo đã trả lại đối tác», chỉ có khi khác 0 (đơn theo cách ghi sổ mới sau bước chốt, ADR-0283 Đ7): Công nợ còn lại = Tổng − Đã thu + số này.
  * `thieuMuc`: có dòng dịch vụ chưa có mức hoa hồng, dòng đó tính theo giá bán lẻ.
  */
 export interface DoiTacNoDonDto {
   orderId: string; maDon: string; ngayDi: string | null;
   tong: number; daThu: number; conLai: number; daTraLai?: number;
-  traSau: boolean; hanTra: string | null; quaHan: boolean; choXacNhan: number; thieuMuc: boolean;
+  traSau: boolean; hanTra: string | null; quaHan: boolean; choXacNhan: number; nguoiDoiTacGiu?: number; thieuMuc: boolean;
 }
 /**
  * Một bên đặt của thẻ «Đối tác nợ»: `no` = cộng «Công nợ còn lại» các đơn DƯƠNG; `canTraLai` = cộng phần các đơn ÂM, đứng riêng — không tự trừ giữa các đơn (đặc tả ví dụ 4).
@@ -3272,7 +3273,7 @@ export interface DoiTacNoDonDto {
  */
 export interface DoiTacNoHangDto {
   partyId: string; ten: string; soDon: number;
-  no: number; canTraLai: number; traSau: number; thanhToanNgay: number; quaHan: number; choXacNhan: number;
+  no: number; canTraLai: number; traSau: number; thanhToanNgay: number; quaHan: number; choXacNhan: number; nguoiDoiTacGiu: number;
   ngayDiGanNhat: string | null; don: DoiTacNoDonDto[];
 }
 /**
@@ -3280,9 +3281,14 @@ export interface DoiTacNoHangDto {
  * (có đơn quá hạn trước, rồi ngày đi gần nhất, rồi số nợ lớn). Bốn ô `tong` CHỈ cộng `doiTac`; bên đặt chỉ mang loại «Khách lẻ» nằm riêng ở `khachLe` với tổng riêng.
  */
 export interface DoiTacNoResponse {
-  tong: { quaHan: number; traSauTrongHan: number; thanhToanNgay: number; canTraLai: number };
+  tong: DoiTacNoTongDto;
   doiTac: DoiTacNoHangDto[];
-  khachLe: { no: number; canTraLai: number; hang: DoiTacNoHangDto[] };
+  khachLe: { no: number; tong: DoiTacNoTongDto; hang: DoiTacNoHangDto[] };
+}
+/** Bốn ô tổng của thẻ «Đối tác nợ». `cho` = phần của từng ô nợ đang chờ Kế toán xác nhận (nằm TRONG số của ô, không cộng thêm). */
+export interface DoiTacNoTongDto {
+  quaHan: number; traSauTrongHan: number; thanhToanNgay: number; canTraLai: number;
+  cho: { quaHan: number; traSauTrongHan: number; thanhToanNgay: number };
 }
 
 /**
