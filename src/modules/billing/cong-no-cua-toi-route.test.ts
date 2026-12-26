@@ -315,7 +315,7 @@ test("đơn trong Thùng rác — KHÔNG tính vào tổng, không có dòng nà
 
 /**
  * BÀI SO ĐÔI (kế hoạch luật 1, việc W2): với mỗi tài khoản thử, tập đơn trong mục = đúng tập đơn mà `GET /api/orders/:id/cong-no-dai-ly` trả 200 cho tài khoản đó, đơn
- * chưa «Hoàn thành» và Công nợ còn lại khác 0 — không thừa (mọi đơn trong mục đều mở được Phiếu) và không thiếu (không đơn nào mở được Phiếu mà số khác 0 lại vắng trong mục);
+ * Công nợ còn lại khác 0 (đã «Hoàn thành» thì phải là số còn nợ) — không thừa (mọi đơn trong mục đều mở được Phiếu) và không thiếu (không đơn nào mở được Phiếu mà số khác 0 lại vắng trong mục);
  * số của từng dòng bằng số của Phiếu. KHÔNG có ngoại lệ nào, kể cả đơn trong Thùng rác (ca cuối bài).
  */
 test("bài so đôi — mỗi tài khoản: đơn trong mục ⇔ đơn mở được Phiếu công nợ mà số khác 0, không ngoại lệ", async () => {
@@ -341,12 +341,12 @@ test("bài so đôi — mỗi tài khoản: đơn trong mục ⇔ đơn mở đ�
   assert.equal(tatCa.length, 13, "đủ 13 đơn gieo");
   const hoanThanh = new Set<string>(w.q("SELECT id FROM orders WHERE completed_at IS NOT NULL").map((r: { id: string }) => r.id));
 
-  /** Tập mong đợi của một tài khoản, đọc từ route Phiếu: mã đơn → Công nợ còn lại (chỉ đơn 200, chưa «Hoàn thành», số khác 0). */
+  /** Tập mong đợi của một tài khoản, đọc từ route Phiếu: mã đơn → Công nợ còn lại (chỉ đơn 200, số khác 0; đã «Hoàn thành» thì phải dương). */
   const tuPhieu = async (as: string): Promise<Map<string, number>> => {
     const ra = new Map<string, number>();
     for (const id of tatCa) {
       const r = await w.call("GET", `/api/orders/${id}/cong-no-dai-ly`, { as });
-      if (r.status === 200 && !hoanThanh.has(id) && r.json.phieu.conLai !== 0) ra.set(id, r.json.phieu.conLai);
+      if (r.status === 200 && (hoanThanh.has(id) ? r.json.phieu.conLai > 0 : r.json.phieu.conLai !== 0)) ra.set(id, r.json.phieu.conLai);
     }
     return ra;
   };

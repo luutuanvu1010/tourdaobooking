@@ -13,7 +13,7 @@ export const docThe = (w) => doc(w, "GET", "/api/ledger/doi-tac-no");
 export const hangCua = (the, ben) => [...the.doiTac, ...the.khachLe.hang].find((h) => h.partyId === ben);
 
 /**
- * So thẻ với Phiếu của mọi đơn «được tính» (đã xác nhận, chưa huỷ, chưa «Hoàn thành», không ở Thùng rác). Trả về thẻ đã đọc. Kiểm:
+ * So thẻ với Phiếu của mọi đơn «được tính» (đã xác nhận, chưa huỷ, không ở Thùng rác; đơn đã «Hoàn thành» chỉ khi còn nợ — chủ 26/12/2026). Trả về thẻ đã đọc. Kiểm:
  *  - đúng tập đơn: đơn có Phiếu mà Công nợ còn lại khác 0, không thừa không thiếu;
  *  - từng đơn: Tổng, Đã thu, «đã trả lại», Công nợ còn lại bằng Phiếu và bằng số nợ ở cột «Còn thu»; ba số tự cộng đúng;
  *  - từng hàng và bốn ô tổng: bằng tổng cộng lại từ Phiếu, nợ và phần cần trả lại đứng riêng;
@@ -23,15 +23,15 @@ export async function theKhopPhieu(w, cho = "") {
   const the = await docThe(w);
   const hang = [...the.doiTac, ...the.khachLe.hang];
   const tren = new Map(hang.flatMap((h) => h.don.map((d) => [d.orderId, { ...d, ben: h.partyId }])));
-  const dons = w.q("SELECT id, booker_party_id AS ben FROM orders WHERE status = 'confirmed' AND completed_at IS NULL AND booker_party_id IS NOT NULL AND id IN (SELECT id FROM v_ord_order_state WHERE is_trashed = 0)");
+  const dons = w.q("SELECT id, booker_party_id AS ben, completed_at IS NOT NULL AS xong FROM orders WHERE status = 'confirmed' AND booker_party_id IS NOT NULL AND id IN (SELECT id FROM v_ord_order_state WHERE is_trashed = 0)");
   const no = dons.length ? (await doc(w, "POST", "/api/ledger/balances", { orderIds: dons.map((d) => d.id) })).noDoiTac : {};
   const tong = new Map();
   const choCuaDon = new Map();
-  for (const { id, ben } of dons) {
+  for (const { id, ben, xong } of dons) {
     const r = await w.call("GET", `/api/orders/${id}/cong-no-dai-ly`, { as: KT });
     const p = r.status === 200 ? r.json.phieu : null;
     const d = tren.get(id);
-    if (!p || p.conLai === 0) { assert.equal(d, undefined, `${cho}: đơn không còn nợ (hoặc không có Phiếu) không có trong thẻ`); continue; }
+    if (!p || p.conLai === 0 || (xong && p.conLai < 0)) { assert.equal(d, undefined, `${cho}: đơn không còn nợ (hoặc không có Phiếu, hoặc đã «Hoàn thành» mà Tour Đảo cần trả lại) không có trong thẻ`); continue; }
     assert.ok(d, `${cho}: đơn còn ${p.conLai} trên Phiếu phải có trong thẻ`);
     assert.deepEqual([d.ben, d.tong, d.daThu, d.daTraLai ?? 0, d.conLai], [ben, p.tong, p.daThu, p.daTraLai ?? 0, p.conLai], `${cho}: số của đơn = Phiếu`);
     assert.equal(d.tong - d.daThu + (d.daTraLai ?? 0), d.conLai, `${cho}: các số trên thẻ tự cộng đúng`);

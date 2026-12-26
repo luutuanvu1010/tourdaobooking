@@ -21,10 +21,11 @@ export const mucTrong = (nhom: readonly Pick<CongNoCuaToiNhomDto, "don">[]): boo
 
 /**
  * Phần tổng của một nhóm: dòng chính (chữ lớn) rồi các dòng phụ, chỉ dòng khác 0. Nhóm không còn phải trả gì mà Tour Đảo cần trả lại thì dòng chính là số cần trả lại (không để «phải trả 0 ₫»
- * đứng to phía trên). Hai chiều tiền không bao giờ trừ cho nhau.
+ * đứng to phía trên). Nhóm trống đứng cạnh nhóm còn nợ: `chinh` null, màn ghi `CAU_KHONG_CON_NO`. Hai chiều tiền không bao giờ trừ cho nhau.
  */
-export function dongTongNhom(g: Pick<CongNoCuaToiNhomDto, "phaiTra" | "quaHan" | "choXacNhan" | "canTraLai">, tien: (n: number) => string): { chinh: { nhan: string; so: string }; phu: { khoa: "qua-han" | "cho-xac-nhan" | "can-tra-lai"; cau: string }[] } {
-  if (g.phaiTra === 0 && g.canTraLai > 0) return { chinh: { nhan: NHAN_CAN_TRA_LAI_BAN, so: tien(g.canTraLai) }, phu: [] };
+export function dongTongNhom(g: Pick<CongNoCuaToiNhomDto, "phaiTra" | "quaHan" | "choXacNhan" | "canTraLai">, tien: (n: number) => string): { chinh: { nhan: string; so: string } | null; phu: { khoa: "qua-han" | "cho-xac-nhan" | "can-tra-lai"; cau: string }[] } {
+  if (g.phaiTra === 0 && g.canTraLai === 0) return { chinh: null, phu: [] };
+  if (g.phaiTra === 0) return { chinh: { nhan: NHAN_CAN_TRA_LAI_BAN, so: tien(g.canTraLai) }, phu: [] };
   return {
     chinh: { nhan: NHAN_BAN_CON_PHAI_TRA, so: tien(g.phaiTra) },
     phu: [

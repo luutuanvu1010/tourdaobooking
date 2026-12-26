@@ -19,7 +19,7 @@ test("dòng tổng (ví dụ 1–4): dòng phụ chỉ hiện khi khác 0; phầ
   assert.deepEqual(tong({ quaHan: 450_000, choXacNhan: 997_500 }).phu.map((x) => x.cau), ["trong đó quá hạn 450.000 ₫", "trong đó 997.500 ₫ chờ Kế toán xác nhận"]);
   assert.deepEqual(tong({ phaiTra: 300_000, canTraLai: 50_000 }), { chinh: { nhan: "Bạn còn phải trả Tour Đảo", so: "300.000 ₫" }, phu: [{ khoa: "can-tra-lai", cau: "Tour Đảo cần trả lại bạn 50.000 ₫" }] });
   assert.deepEqual(tong({ phaiTra: 0, canTraLai: 50_000 }), { chinh: { nhan: "Tour Đảo cần trả lại bạn", so: "50.000 ₫" }, phu: [] });
-  assert.deepEqual(tong({ phaiTra: 0 }).chinh, { nhan: "Bạn còn phải trả Tour Đảo", so: "0 ₫" }, "nhóm trống đứng cạnh nhóm khác còn đơn");
+  assert.deepEqual(tong({ phaiTra: 0 }), { chinh: null, phu: [] }, "nhóm trống đứng cạnh nhóm khác còn đơn: màn ghi câu «không còn khoản nào», không có số 0 to");
 });
 
 test("một đơn: ngày đi, hạn trả của đơn Trả sau (giờ Việt Nam), khoản chờ, chiều ngược; đơn Trả sau chưa có hạn dùng câu của ADR-0278", () => {

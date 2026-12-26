@@ -1,5 +1,5 @@
 // Thẻ «Đối tác nợ» của màn Sổ công nợ — việc V1 của kế hoạch docs/superpowers/plans/2026-12-24-man-tong-no-doi-tac-ke-hoach.md; đặc tả
-// docs/superpowers/specs/2026-12-24-man-tong-no-doi-tac.md mục 3 gạch «Đơn nào được tính». Câu đọc «đơn được tính»: đơn ĐÃ XÁC NHẬN, chưa huỷ, chưa «Hoàn thành», có bên đặt —
+// docs/superpowers/specs/2026-12-24-man-tong-no-doi-tac.md mục 3 gạch «Đơn nào được tính». Câu đọc «đơn được tính»: đơn ĐÃ XÁC NHẬN, chưa huỷ, có bên đặt —
 // đọc qua view công bố của orders (billing không đọc thẳng bảng `orders`). Khung thử thật (tests/audit/xac-nhan-khung.mjs); đơn dựng thẳng bằng INSERT để có đủ mọi trạng thái
 // mà không phải lập qua form; «Đối tác đã trả đủ», «Hoàn thành» và Thùng rác đi qua route thật. Tên người, SĐT là GIẢ.
 import { test } from "node:test";
@@ -48,7 +48,7 @@ async function chot(w: W, id: string, hoanThanh: boolean): Promise<void> {
 }
 const doc = async (w: W) => new Map((await donTinhCongNo(w.env.DB)).map((r) => [r.order_code, r]));
 
-test("V1: đơn nháp, đơn chờ xác nhận (vẫn là nháp), đơn đã huỷ, đơn đã «Hoàn thành», đơn không bên đặt KHÔNG ra; đơn đã xác nhận có ra", async () => {
+test("V1: đơn nháp, đơn chờ xác nhận (vẫn là nháp), đơn đã huỷ, đơn không bên đặt KHÔNG ra; đơn đã xác nhận có ra, đơn cách cũ đã «Hoàn thành» cũng ra để tính nợ (chủ 26/12/2026 — còn nợ hay không do tầng trên lọc)", async () => {
   const w = setup();
   chen(w, { ma: "TD-NHAP", status: "draft" });
   chen(w, { ma: "TD-HUY", status: "cancelled" });
@@ -56,8 +56,8 @@ test("V1: đơn nháp, đơn chờ xác nhận (vẫn là nháp), đơn đã hu�
   chen(w, { ma: "TD-KHONG-BEN", booker: null });
   const mo = chen(w, { ma: "TD-MO" });
   const ra = await doc(w);
-  assert.deepEqual([...ra.keys()].sort(), ["TD-MO"], "chỉ đơn đã xác nhận, chưa «Hoàn thành», có bên đặt");
-  assert.deepEqual(ra.get("TD-MO"), { id: mo, order_code: "TD-MO", staff_id: A, booker_party_id: BEN, tra_sau: 0, credit_due_at: null, credit_grace_until: null, chi_khach_le: 0 });
+  assert.deepEqual([...ra.keys()].sort(), ["TD-MO", "TD-XONG"], "chỉ đơn đã xác nhận, có bên đặt");
+  assert.deepEqual(ra.get("TD-MO"), { id: mo, order_code: "TD-MO", staff_id: A, booker_party_id: BEN, tra_sau: 0, credit_due_at: null, credit_grace_until: null, da_hoan_thanh: 0, chi_khach_le: 0 });
 });
 
 test("V1: đơn đã qua bước «Đối tác đã trả đủ» mà chưa «Hoàn thành» VẪN ra", async () => {

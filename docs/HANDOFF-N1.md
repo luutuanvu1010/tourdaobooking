@@ -34,7 +34,7 @@ Chủ tự chạy `day-len` rồi `npm run trien-khai` chiều 25/12/2026. Các 
 
 Soạn 26/12/2026. Nền: 3.124 («Xoá hẳn» mọi loại) đang chạy, `origin/main` ở `163a7f4b7`. Nhánh `claude/cong-no-voi-tour-dao`. Số và ngày trong nhật ký thay đổi là tạm: có bản khác phát hành trước thì chỉnh.
 
-- **Trước khi phát hành:** không có lệnh nào phải chạy trên bản chạy thật. Bản này chỉ thêm hiển thị, không ghi dòng nào, không đổi cách tính số.
+- **Trước khi phát hành:** không có lệnh nào phải chạy trên bản chạy thật. Bản này chỉ đổi hiển thị, không ghi dòng nào, không đổi công thức.
 - **Phát hành:** `npm run day-len -- claude/cong-no-voi-tour-dao`, chờ GitHub kiểm xong, rồi `npm run trien-khai`. Lệnh hỏi áp migration thì DỪNG.
 - **Bấm thử sau khi phát hành:**
   1. Tài khoản một đối tác đang còn nợ: mở trang Tôi, mục «Công nợ với Tour Đảo» đứng ngay dưới tên. Tổng bằng hàng của đối tác đó ở thẻ «Đối tác nợ» của Kế toán. Bấm một đơn: Phiếu tự mở, cùng số.
@@ -42,7 +42,8 @@ Soạn 26/12/2026. Nền: 3.124 («Xoá hẳn» mọi loại) đang chạy, `ori
   3. Tài khoản Bán hàng, Kế toán mở trang Tôi: không có mục này.
   4. «Trả sau của tôi» (đối tác đang được trả sau) chỉ còn hai câu.
 - **Lùi bản:** lùi về mã 3.124 bất cứ lúc nào, không đụng dữ liệu. Chỉ muốn trả lại danh sách đơn ở «Trả sau của tôi» thì hoàn nguyên một lần lưu «Trả sau của tôi» giữ hai câu.
-- **Còn mở:** đơn trả sau đã «Hoàn thành» mà còn nợ không có trong mục mới (theo đặc tả) và cũng thôi hiện ở «Trả sau của tôi»: sổ thi công `docs/superpowers/plans/2026-12-26-doi-tac-xem-tong-phai-tra-thi-cong-nhat-ky.md`, «Chờ chủ» câu 1.
+- **Đổi cho Kế toán:** thẻ «Đối tác nợ» nay có cả đơn đã «Hoàn thành» còn nợ, nên tổng có thể tăng so với 3.124.
+- **Còn mở:** đơn đã «Hoàn thành» mà Tour Đảo cần trả lại đối tác vẫn không có ở thẻ và ở mục (chủ chưa được hỏi); xem thẻ «Tiền đang giữ».
 
 ## RUNBOOK — Phiên bản 3.124, CHƯA PHÁT HÀNH (ADR-0291: «Xoá hẳn» mọi loại; hai migration `0244_xoa_han_moi_loai`, `0245_xoa_han_moi_loai_tiep`)
 

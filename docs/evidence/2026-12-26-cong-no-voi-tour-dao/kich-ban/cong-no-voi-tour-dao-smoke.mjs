@@ -136,7 +136,7 @@ const DUONG = "/api/cong-no/cua-toi";
 const chu = (sel) => `((el) => el ? el.innerText.replace(/\\s+/g, ' ').trim() : null)(document.querySelector(${JSON.stringify(sel)}))`;
 const bam = (sel) => `(() => { const el = document.querySelector(${JSON.stringify(sel)}); if (!el) return false; el.click(); return true; })()`;
 const dongDon = `[...document.querySelectorAll('${MUC} [data-don-no]')].map((x) => x.innerText.replace(/\\s+/g, ' ').trim())`;
-const dongTong = (i = 0) => `((g) => g ? [...g.querySelectorAll(':scope > h3, :scope > p')].map((x) => x.innerText.replace(/\\s+/g, ' ').trim()) : null)(document.querySelectorAll('${MUC} .cn-nhom')[${i}])`;
+const dongTong = (i = 0) => `((g) => g ? [...g.querySelectorAll('h3, p')].map((x) => x.innerText.replace(/\\s+/g, ' ').trim()) : null)(document.querySelectorAll('${MUC} .cn-nhom')[${i}])`;
 /** Mở trang với phiên của `account`. `chan`: đường API bị làm hỏng ngay từ đầu (đặt `window.__chan = null` để thôi). `sua`: thân hàm sửa câu trả lời THẬT của mục (`d`) trước khi trang nhận. */
 async function moTrang(account, path, khung, { chan = null, sua = null } = {}) {
   const p = await env.openPage(khung);
@@ -304,7 +304,7 @@ try {
       const de = await p.ev(`[...document.querySelectorAll('${MUC} .dong')].filter((x) => { const a = x.querySelector(':scope > strong').getBoundingClientRect(), s = x.querySelector('[data-so]').getBoundingClientRect(); return a.right > s.left + 0.5 && a.top < s.bottom - 1 && s.top < a.bottom - 1; }).length`);
       assert.equal(de, 0, "mã đơn và số không đè nhau");
       assert.deepEqual((await p.ev(dongTong(1))).slice(1), ["Tour Đảo cần trả lại bạn 70.000 ₫"]);
-      assert.deepEqual((await p.ev(dongTong(2))).slice(1), ["Bạn còn phải trả Tour Đảo 0 ₫"]);
+      assert.deepEqual((await p.ev(dongTong(2))).slice(1), ["Bạn không còn khoản nào phải trả Tour Đảo."]);
       assert.equal(await p.ev(`document.querySelectorAll('${MUC} .cn-nhom:first-child [data-don-no]').length`), 30);
       assert.equal(await p.ev(`(() => { const el = [...document.querySelectorAll('${MUC} button')].find((x) => x.innerText === 'Xem thêm 5 đơn'); if (!el) return false; el.click(); return true; })()`), true);
       assert.deepEqual([await p.ev(`document.querySelectorAll('${MUC} .cn-nhom:first-child [data-don-no]').length`), await p.ev("document.activeElement.dataset.donNo")], [35, "don-30"]);
@@ -314,6 +314,36 @@ try {
     });
     p.close();
   }
+  // Đơn đã «Hoàn thành» rồi Kế toán điều chỉnh cho đối tác nợ thêm 100.000 (chủ 26/12/2026): mục có đơn đó, mở Phiếu và trả được như mọi đơn; Kế toán xác nhận thì hết.
+  await muc("F", "ZN1050", 500);
+  const F1 = await tuLap(DL.F, dv("ZN1050", vnDate(0)));
+  const nop = async (so) => { const f = await phieu(F1, DL.F); return call(DL.F, "POST", `/api/orders/${F1.id}/khoan-nop`, { soTien: so, ngayChuyen: vnDate(0), khachDaTra: f.nop.theoCongNo && so < f.nop.tran ? 0 : f.nop.khachDaTra ?? 0, bienLai: { noiDung: PNG } }); };
+  dung(await nop(997_500), 201, "F chuyển đủ");
+  await keToanXacNhan(F1, 997_500);
+  for (const buoc of ["delivered", "completed"]) dung(await call(KT, "POST", `/api/orders/${F1.id}/${buoc}`, {}), 200, `F ${buoc}`);
+  const yc = dung(await call(KT, "POST", "/api/ledger/adjustments", { loai: "dieu_chinh", orderId: F1.id, benNo: BEN.F, benDuocNo: congTy, soTien: 100_000, loaiDong: "MUA_GIA_DAI_LY", lyDo: "Điều chỉnh theo biên bản đối soát" }), 201, "yêu cầu điều chỉnh").json.yeuCauId;
+  dung(await call(CHU, "POST", `/api/ledger/adjustment-requests/${yc}/approve`), 201, "duyệt điều chỉnh");
+  await xem(DL.F, "14-hoan-thanh", "đơn đã «Hoàn thành» nợ thêm 100.000 ⇒ có trong mục, lối «Quét QR thanh toán»", async (p) => {
+    assert.deepEqual([await p.ev(dongTong()), await p.ev(dongDon)], [["Bạn còn phải trả Tour Đảo 100.000 ₫"], [`${maDon(F1)} 100.000 ₫ Đi ${ngan(0)} Quét QR thanh toán`]]);
+  });
+  for (const [khung, hau] of KHO) {
+    const p = await moTrang(DL.F, "/account", khung);
+    await xongMuc(p);
+    await b.step(`${hau}-14-tra`, `${hau}: từ đơn «Hoàn thành» bấm vào là mở Phiếu 100.000 kèm mã QR và nút «Đã chuyển tiền»`, async () => {
+      assert.equal(await p.ev(bam(`${MUC} [data-don-no="${F1.id}"]`)), true);
+      await p.waitFor(`!!document.querySelector('[data-so="con-lai"]')`, "Phiếu tự mở", 15000);
+      await sleep(400);
+      assert.deepEqual([await p.ev(chu('[data-so="con-lai"]')), await p.ev(`document.querySelector('.qr-khung canvas').hidden`)], ["Công nợ còn lại: 100.000 ₫", false]);
+      assert.equal(await p.ev(`[...document.querySelectorAll('button')].some((x) => x.getClientRects().length && x.innerText.trim() === 'Đã chuyển tiền')`), true);
+      await chup(p, `14-phieu-hoan-thanh-${hau}`, khung);
+    });
+    p.close();
+  }
+  await b.step("14-tra-xong", "đối tác nộp 100.000, Kế toán xác nhận ⇒ đơn rời mục", async () => {
+    dung(await nop(100_000), 201, "F chuyển 100.000");
+    await keToanXacNhan(F1, 100_000);
+    assert.deepEqual((await call(DL.F, "GET", DUONG)).json.nhom[0].don, []);
+  });
   // Nhân viên kiêm Đối tác: hồ sơ nhân viên không đứng tên đơn mới được (chỉ còn trong dữ liệu cũ) nên đổi bên đặt của đơn trả sau thẳng ở D1 tạm.
   datHan(-5, 7);
   sql(`UPDATE orders SET booker_party_id = '${partyCua(LAI)}' WHERE id = '${A2.id}'`);
@@ -323,7 +353,7 @@ try {
     await b.step(`${hau}-13-lai`, `${hau}: nhân viên kiêm Đối tác không có mục mới, «Trả sau của tôi» vẫn liệt kê đơn kèm hạn trả và lời báo ân hạn`, async () => {
       assert.deepEqual([await p.ev(`document.querySelector('${MUC}').hidden`), await p.ev("window.__soLan")], [true, 0]);
       const t = await p.ev(chu("#tra-sau-cua-toi"));
-      assert.ok(t.includes(`${MA.A2} · nợ 450.000 ₫ · hạn trả `) && t.includes("Quá hạn, đang trong ân hạn tới "), t);
+      assert.ok(t.includes(`${MA.A2} · nợ 950.000 ₫ · hạn trả `) && t.includes("Quá hạn, đang trong ân hạn tới "), t);
       assert.equal(await p.ev(noOverflowX), true);
       await chup(p, `13-kiem-doi-tac-${hau}`, khung);
     });

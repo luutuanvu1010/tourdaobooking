@@ -1,7 +1,8 @@
 // Thẻ «Đối tác nợ» — việc V4 của kế hoạch docs/superpowers/plans/2026-12-24-man-tong-no-doi-tac-ke-hoach.md: ĐO TỐC ĐỘ. Đặc tả docs/superpowers/specs/2026-12-24-man-tong-no-doi-tac.md
 // mục 3 gạch «Tốc độ»: với 500 đơn được tính, thẻ hiện xong trong 2 giây ở bài đo trên máy phát triển. Bài đo phần MÁY CHỦ của con số đó (route trên SQLite trong bộ nhớ của khung
 // thử); phần vẽ của trình duyệt đo ở kịch bản Chrome. Tải gieo gồm cả đơn KHÔNG hiện mà hàm vẫn phải tính (đơn đã trả đủ, đơn không có Phiếu) và đơn của khách lẻ — đúng tải thật:
-// route tính MỌI đơn đã xác nhận chưa «Hoàn thành», không chỉ đơn sẽ hiện.
+// route tính MỌI đơn đã xác nhận (đơn «Hoàn thành» theo cách ghi sổ mới đã hết nợ thì câu đọc bỏ trước), không chỉ đơn sẽ hiện.
+// Đo thêm 26/12/2026 (kịch bản tạm, nhân bản một đơn «Hoàn thành» hết nợ thành 3.000): đơn cách ghi sổ mới 14 ms, 4 câu; đơn cách cũ khoảng 450 ms, 21 câu; số câu không tăng theo số đơn.
 // Bài còn khoá điều làm nên tốc độ: SỐ CÂU TRUY VẤN không lớn theo số đơn (gấp năm số đơn, số câu không đổi) — đo thời gian một mình thì máy nhanh che được vòng lặp câu đọc.
 // GIỚI HẠN: SQLite trong bộ nhớ nhanh hơn D1 thật (mỗi câu trên D1 mất thêm một lượt mạng), nên con số mili giây ở đây KHÔNG phải số của bản chạy thật; số câu truy vấn mới là
 // thứ chuyển sang D1 được. Tên người, SĐT là GIẢ.

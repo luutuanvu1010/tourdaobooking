@@ -129,3 +129,8 @@ Người soạn đã tự mở mã kiểm ba điểm của bản thẩm định 
 
 - Lời chủ 25/12/2026 (phiên trên máy của chủ, nguyên văn): «tôi đã quyết «Không tính» đơn trong Thùng rác (25/12, ở phiên thi công thẻ «Đối tác nợ»). Thẻ và mục của đối tác (phần 1b) đều không tính đơn đã xoá; không thêm ngoại lệ vào bài canh Thùng rác. Hai nhánh tham khảo claude/doi-tac-no và claude/doi-tac-xem-tong còn tính, đừng theo chúng ở điểm này.»
 - Thay các câu «Đơn trong Thùng rác vẫn tính» ở mục 3 và các gạch liên quan (kể cả gạch «Đơn trong Thùng rác» ở mục 11). Thẻ không cộng, không hiện dòng nào cho đơn đã xoá; khôi phục đơn thì đơn trở lại thẻ.
+
+## 13. Sửa đổi 26/12/2026: đơn đã «Hoàn thành» còn nợ thì được tính
+
+- Lời chủ 26/12/2026: được hỏi «Bạn đồng ý tính cả đơn «Hoàn thành» còn nợ vào mục của đối tác và thẻ «Đối tác nợ» của Kế toán chứ?», chủ trả lời «đồng ý» (phiên điều phối trên máy của chủ).
+- Thay chữ «chưa «Hoàn thành»» ở mục 3, gạch «Đơn nào được tính»: đơn đã «Hoàn thành» mà Công nợ còn lại vẫn dương thì được tính, cả Thanh toán ngay lẫn Trả sau, đơn cách cũ lẫn đơn theo cách ghi sổ mới. Đơn «Hoàn thành» đã hết nợ không hiện. Đơn «Hoàn thành» mà Tour Đảo cần trả lại đối tác: chủ chưa được hỏi, giữ như trước (không tính). Đơn đã huỷ, trong Thùng rác, đã xoá hẳn vẫn không tính.

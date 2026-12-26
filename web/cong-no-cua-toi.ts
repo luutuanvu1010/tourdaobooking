@@ -41,9 +41,10 @@ function veNhom(g: Api.CongNoCuaToiNhomDto): HTMLElement {
   };
   if (g.don.length > 0) veDs();
   return h("div", { class: "muc-con cn-nhom", "data-nhom": g.loai },
-    g.tenToChuc !== null && h("h3", null, g.tenToChuc, g.chiDonToiLap && h("span", { class: "o-phu" }, CHU_CHI_DON_BAN_LAP)),
-    h("p", { class: "cn-tong" }, `${t.chinh.nhan} `, h("strong", null, t.chinh.so)),
-    ...t.phu.map((x) => h("p", { class: "cn-phu", "data-khoi": x.khoa }, x.cau)),
+    h("div", { class: "muc-con" }, // phần tổng và phần đơn là hai phần con: khung tự kẻ đường giữa hai phần
+      g.tenToChuc !== null && h("h3", null, g.tenToChuc, g.chiDonToiLap && h("span", { class: "o-phu" }, CHU_CHI_DON_BAN_LAP)),
+      t.chinh ? h("p", { class: "cn-tong" }, `${t.chinh.nhan} `, h("strong", null, t.chinh.so)) : h("p", { class: "muted" }, CAU_KHONG_CON_NO),
+      ...t.phu.map((x) => h("p", { class: "cn-phu", "data-khoi": x.khoa }, x.cau))),
     g.don.length > 0 && khoDon);
 }
 
