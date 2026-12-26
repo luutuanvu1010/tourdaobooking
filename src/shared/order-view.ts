@@ -212,11 +212,3 @@ export function cauKhoaXacNhan(suaChuyen: boolean, suaKhach: boolean, suaSoKhach
 export function cauChuaCoNgay(services: readonly Pick<OrderServiceDto, "departDate">[]): string | null {
   return services.some((s) => !s.departDate) ? "Chưa chọn ngày khởi hành — chưa xác nhận được. Bấm «Sửa» để chọn ngày." : null;
 }
-
-/**
- * Khối «Đưa đón» ở trang đơn chi tiết có cần hiện không: ẩn khi đơn có dịch vụ và MỌI dịch vụ đều không có đưa đón (máy chủ gắn `transferEnabled = false` — nhóm tắt hoặc ô riêng «Không đón»,
- * ADR-0118 / ADR-0149) và không còn chặng nào. Còn chặng (đơn cũ) hoặc vắng cờ (dịch vụ nhập tay, bản cũ) thì vẫn hiện để không giấu dữ liệu.
- */
-export function coKhoiDuaDon(services: readonly { legs: readonly unknown[]; transferEnabled?: boolean }[]): boolean {
-  return services.length === 0 || services.some((s) => s.legs.length > 0 || s.transferEnabled !== false);
-}

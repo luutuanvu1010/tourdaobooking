@@ -455,8 +455,6 @@ export interface OrderServiceDto extends TripInfoDto {
   legs: LegDto[];
   /** Lựa chọn đón (ADR-0134 Đ1): "Đón" / "Không đón"; null = chưa chọn hoặc đơn lập trước ADR. Nhãn ở `NHAN_LUA_CHON_DON` — không hiện mã. */
   pickupChoice: LuaChonDon | null;
-  /** Dịch vụ có được đưa đón không (nhóm hiện hành bật và ô riêng không «Không đón»; ADR-0118, ADR-0149). Máy chủ gắn khi trả chi tiết đơn; vắng / nhập tay = có. Trang đơn dùng để ẩn khối «Đưa đón». */
-  transferEnabled?: boolean;
 }
 
 export interface OrderDto {
